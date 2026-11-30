@@ -464,7 +464,13 @@ export class BarModelEditor {
       const hit = this._hitTest(x, y, "text");
       if (hit) {
         this.selectedId = hit.obj.id;
-        this.drag = { mode: "move", obj: hit.obj, startX: x, startY: y, orig: { ...hit.obj }, pendingTextMove: true };
+        if (hit.handle) {
+          this._resolvePendingGesture("resize", hit.obj, hit.handle, {
+            pointerId: e.pointerId, startX: x, startY: y,
+          });
+        } else {
+          this.drag = { mode: "move", obj: hit.obj, startX: x, startY: y, orig: { ...hit.obj }, pendingTextMove: true };
+        }
         return;
       }
       this.selectedId = null;
@@ -611,7 +617,10 @@ export class BarModelEditor {
       const orig = this.drag.orig;
       const dx = x - this.drag.startX;
       const dy = y - this.drag.startY;
-      if (obj.type === "bar" || obj.type === "frame") {
+      if (obj.type === "text") {
+        const width = this._textWidth(orig);
+        obj.fontSize = Math.max(10, Math.min(240, orig.fontSize * (1 + dx / width)));
+      } else if (obj.type === "bar" || obj.type === "frame") {
         // Only the bottom-right handle is reachable (see _hitTest), so
         // growing/shrinking always keeps the top-left corner anchored.
         const MIN = 20;
@@ -700,6 +709,14 @@ export class BarModelEditor {
     if (hit && hit.obj) this._editLabelFor(hit.obj);
   }
 
+  _textWidth(obj) {
+    this.ctx.save();
+    this.ctx.font = `bold ${obj.fontSize}px Kanit, sans-serif`;
+    const width = Math.max(20, this.ctx.measureText(obj.text).width);
+    this.ctx.restore();
+    return width;
+  }
+
   _hitTest(px, py, type) {
     const tol = 8 / this.scale;
     for (let i = this.objects.length - 1; i >= 0; i--) {
@@ -740,10 +757,10 @@ export class BarModelEditor {
           return { obj: o };
         }
       } else if (o.type === "text") {
-        this.ctx.save();
-        this.ctx.font = `bold ${o.fontSize}px Kanit, sans-serif`;
-        const w = Math.max(20, this.ctx.measureText(o.text).width);
-        this.ctx.restore();
+        const w = this._textWidth(o);
+        if (o.id === this.selectedId && Math.hypot(px - (o.x + w + 15), py - (o.y - o.fontSize / 2)) <= 14) {
+          return { obj: o, handle: "resize" };
+        }
         const padding = o.border ? 7 : 4;
         if (px >= o.x - padding && px <= o.x + w + padding && py >= o.y - o.fontSize - padding && py <= o.y + padding + 3) {
           return { obj: o };
@@ -1015,12 +1032,13 @@ export class BarModelEditor {
       ctx.textAlign = "left";
       ctx.textBaseline = "alphabetic";
       ctx.fillText(o.text, o.x, o.y);
+      const w = Math.max(20, ctx.measureText(o.text).width);
       if (o.border) {
-        const w = Math.max(20, ctx.measureText(o.text).width);
         ctx.strokeStyle = o.color;
         ctx.lineWidth = 1.5;
         ctx.strokeRect(o.x - 7, o.y - o.fontSize - 4, w + 14, o.fontSize + 11);
       }
+      if (selected) drawResizeHandle(ctx, o.x + w + 15, o.y - o.fontSize / 2);
     }
     ctx.restore();
   }
