@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {bank,derive,validProblem,estimateError} from '../src/wat-bank.js';
+import {coachHint} from '../src/wat-coach.js';
+import {validWork,validReview,criteria} from '../src/wat-peer.js';
+import {summarize} from '../src/wat-review.js';
+test('all built-in tasks validate and calculate expected totals',()=>{assert.ok(bank.every(validProblem));assert.deepEqual(bank.map(p=>derive(p).total),[260.5,314,393]);});
+test('estimate tolerance and zero handling',()=>{assert.ok(estimateError(270,260.5)<5);assert.equal(estimateError(0,0),0);assert.equal(estimateError(1,0),Infinity);});
+test('coach distinguishes intermediate values and units',()=>{const p=derive(bank[0]);assert.match(coachHint(2,{folders:1},p),/ช่อง/);assert.match(coachHint(2,{folders:171,subtotal:1},p),/กระดาษ/);assert.match(coachHint(3,{unit:'เมตร'},p),/หน่วย/);});
+test('peer review rejects own work and wrong rooms',()=>{const id={room:'P6',learner:'P6-01'},w={schema:'wat-practice-1',roomCode:'P6',learnerCode:'P6-02',problem:'starter',answers:{equation:'6 × 28.5',total:260.5}};assert.ok(validWork(w,id,'starter'));assert.ok(!validWork({...w,learnerCode:id.learner},id,'starter'));assert.ok(!validWork({...w,roomCode:'P5'},id,'starter'));const r={schema:'wat-peer-review-1',problem:'starter',roomCode:'P6',recipient:id.learner,reviewer:'P6-02',criteria:criteria.map(()=> 'ผ่าน'),comment:'ตรวจแล้ว'};assert.ok(validReview(r,id,'starter'));assert.ok(!validReview({...r,recipient:'P6-03'},id,'starter'));});
+test('ungraded scores stay null',()=>{const rows=summarize({attempts:[],results:{},teacherScores:{0:0,1:3}});assert.equal(rows[0].score,0);assert.equal(rows[1].score,3);assert.equal(rows[2].score,null);});
