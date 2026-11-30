@@ -143,7 +143,12 @@ export function createPageBuilder(root, onActivate) {
   }
 
   return {
-    addEquation: () => add("equation", "", true),
+    addEquation() {
+      const heading = "ประโยคสัญลักษณ์ ";
+      const equation = add("equation", heading, true);
+      equation.input.setSelectionRange(heading.length, heading.length);
+      add("text", "ตอบ ");
+    },
     toggleTextBorder: () => active.editor.toggleSelectedTextBorder(),
     rotateBrace: () => active.editor.rotateSelectedBrace(),
     addText: () => add("text", "", true),
