@@ -1,3 +1,4 @@
+import {mountSemantic} from './wat-semantic.js';
 import {coachHint,makeCoach} from './wat-coach.js';
 import {mountPeer} from './wat-peer.js';
 import {renderMarks} from './wat-marks.js';
@@ -37,6 +38,7 @@ if(i===2){field('folders','ค่าแฟ้มทั้งหมด (บาท
 if(i===3){field('equation','ประโยคสัญลักษณ์และวิธีทำ','textarea');field('total','เงินที่ต้องจ่าย','number');field('unit','หน่วยคำตอบ')}
 if(i===4){choices('peer',checks);field('reverse','ยอดจ่าย + ส่วนลดที่ได้รับจริง ได้เท่าไร (บาท)','number');field('comment','บันทึกสิ่งที่ได้จากการตรวจร่วมกับเพื่อน','textarea');const ownerState=state;mountPeer($('fields'),{...identity},problem.id,state,()=>{if(state===ownerState){delete state.results[4];save();updateNav()}})}
 if(i===5){field('estimate','ค่าประมาณ (บาท)','number');field('reason','อธิบายวิธีประมาณและความสมเหตุสมผล','textarea');field('conclusion','เขียนตอบทวนคำถาม','textarea')}
+if(i===0||i===5){const activeState=state;mountSemantic($('fields'),()=>i===0?activeState.answers.goal:activeState.answers.reason,i===0?'goal':'reason')}
 if(!$('drawing').hidden&&!initialized){initialized=true;editor.restore(state.drawing);editor.setColor(color.value)}
 }
 function go(i){save();state.step=i;render();save()}
