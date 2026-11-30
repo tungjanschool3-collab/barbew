@@ -1,3 +1,4 @@
+import {criteria} from './wat-peer.js';
 import {renderMarks} from './wat-marks.js';
 import {summarize,rubric} from './wat-review.js';
 const $=id=>document.getElementById(id);
@@ -20,6 +21,7 @@ function render(){const root=$('report');root.replaceChildren();const r=$('recor
 function refresh(){const scores=summarize(r).map(s=>s.score);const count=scores.filter(s=>s!==null).length;total.textContent='ตรวจแล้ว '+count+'/6 ขั้น · คะแนน '+scores.reduce((a,b)=>a+(b??0),0)+'/18'+(count<6?' (ยังไม่ครบ)':'')}
 for(const s of summarize(r)){const i=s.step-1,sec=node('section',undefined,root);node('h3',(i+1)+'. '+titles[i],sec);node('p','ตรวจ '+s.checks+' ครั้ง · คำใบ้ '+s.hints+' ครั้ง · ครั้งแรก '+(status[s.first]||'ไม่ทราบ')+' · ล่าสุด '+(status[s.last]||'ไม่ทราบ'),sec);for(const k of fields[i]){node('strong',labels[k],sec);const v=r.answers[k];node('pre',Array.isArray(v)?v.join('\n'):String(v??'ยังไม่ตอบ'),sec)}
 if(i===2&&typeof r.drawingPreview==='string'&&r.drawingPreview.length<5000000&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(r.drawingPreview)){const img=node('img',undefined,sec);img.src=r.drawingPreview;img.alt='ภาพบาร์โมเดลของผู้เรียน';img.style.maxWidth='100%';img.style.height='auto';img.style.border='1px solid #ddd';}if(i===2&&r.drawing){const details=node('details',undefined,sec);node('summary','ข้อมูลโครงสร้างภาพบาร์ (JSON)',details);node('pre',JSON.stringify(r.drawing,null,2),details)}
+if(i===4&&Array.isArray(r.peerReviews)){for(const feedback of r.peerReviews){if(!feedback||!Array.isArray(feedback.criteria))continue;const d=node('details',undefined,sec);node('summary','ข้อเสนอแนะจากเพื่อน '+String(feedback.reviewer||''),d);criteria.forEach((t,j)=>node('p',t+' : '+String(feedback.criteria[j]||'ไม่ระบุ'),d));node('p',String(feedback.comment||''),d)}}
 const first=r.attempts.find(a=>a.step===s.step&&!a.hint);if(first?.answers){const d=node('details',undefined,sec);node('summary','คำตอบครั้งแรก',d);for(const k of fields[i])if(first.answers[k]!==undefined)node('p',labels[k]+': '+String(first.answers[k]),d)}
 const l=node('label','คะแนนที่ครูประเมิน ',sec),sel=node('select',undefined,l);const empty=node('option','ยังไม่ประเมิน',sel);empty.value='';rubric.forEach((t,n)=>{const o=node('option',n+' — '+t,sel);o.value=n});sel.value=s.score??'';sel.onchange=()=>{if(sel.value==='')delete r.teacherScores[i];else r.teacherScores[i]=Number(sel.value);persist();refresh()};}
 refresh()}
