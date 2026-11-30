@@ -1,0 +1,21 @@
+import {summarize,rubric} from './wat-review.js';
+const $=id=>document.getElementById(id);
+const titles=['ระบุสิ่งที่ต้องการหา','คัดกรองข้อมูล','วิเคราะห์และวาดบาร์','แสดงวิธีทำ','ตรวจร่วมกับเพื่อน','คาดคะเนและสรุป'];
+const fields=[['question','goal'],['facts','quality'],['folders','subtotal'],['equation','total','unit'],['peer','reverse','comment'],['estimate','reason','conclusion']];
+const labels={question:'คำถาม',goal:'เป้าหมาย',facts:'ข้อมูล',quality:'ประเภทข้อมูล',folders:'ค่าแฟ้ม',subtotal:'ยอดก่อนลด',equation:'วิธีทำ',total:'ยอดจ่าย',unit:'หน่วย',peer:'รายการตรวจ',reverse:'คิดย้อนกลับ',comment:'ข้อเสนอแนะ',estimate:'ค่าประมาณ',reason:'เหตุผล',conclusion:'ข้อสรุป'};
+const status={correct:'ถูกต้อง',retry:'ควรทบทวน',review:'รอครูตรวจ',none:'ยังไม่ตรวจ'};
+let records=[];
+function node(tag,txt,parent){const el=document.createElement(tag);if(txt!==undefined)el.textContent=txt;parent?.append(el);return el}
+function valid(r){return r&&typeof r==='object'&&typeof r.problem==='string'&&r.answers&&typeof r.answers==='object'&&Array.isArray(r.attempts)&&r.attempts.length<=10000&&r.attempts.every(a=>a&&Number.isInteger(a.step)&&a.step>=1&&a.step<=6)&&r.results&&typeof r.results==='object'}
+$('files').onchange=async()=>{let bad=0;for(const f of $('files').files){try{if(f.size>8e6)throw Error();const r=JSON.parse(await f.text());if(!valid(r))throw Error();r.teacherScores={};records.push(r)}catch{bad++}}$('status').textContent='นำเข้า '+records.length+' ผลงาน · ไฟล์ไม่ถูกต้อง '+bad+' ไฟล์';$('records').replaceChildren();records.forEach((r,i)=>{const o=node('option',(r.learnerCode||'ไม่ระบุรหัส')+' — '+(r.problemName||r.problem),$('records'));o.value=i});render()};
+function render(){const root=$('report');root.replaceChildren();const r=records[Number($('records').value)];if(!r)return;const head=node('section',undefined,root);node('h2',(r.learnerCode||'ไม่ระบุรหัส')+' · '+(r.problemName||r.problem),head);node('p',r.level||'',head);node('p',r.story||'',head);const total=node('h3','',head);
+function refresh(){const scores=summarize(r).map(s=>s.score);const count=scores.filter(s=>s!==null).length;total.textContent='ตรวจแล้ว '+count+'/6 ขั้น · คะแนน '+scores.reduce((a,b)=>a+(b??0),0)+'/18'+(count<6?' (ยังไม่ครบ)':'')}
+for(const s of summarize(r)){const i=s.step-1,sec=node('section',undefined,root);node('h3',(i+1)+'. '+titles[i],sec);node('p','ตรวจ '+s.checks+' ครั้ง · คำใบ้ '+s.hints+' ครั้ง · ครั้งแรก '+(status[s.first]||'ไม่ทราบ')+' · ล่าสุด '+(status[s.last]||'ไม่ทราบ'),sec);for(const k of fields[i]){node('strong',labels[k],sec);const v=r.answers[k];node('pre',Array.isArray(v)?v.join('\n'):String(v??'ยังไม่ตอบ'),sec)}
+if(i===2&&r.drawing){const details=node('details',undefined,sec);node('summary','ข้อมูลโครงสร้างภาพบาร์ (JSON)',details);node('pre',JSON.stringify(r.drawing,null,2),details)}
+const first=r.attempts.find(a=>a.step===s.step&&!a.hint);if(first?.answers){const d=node('details',undefined,sec);node('summary','คำตอบครั้งแรก',d);for(const k of fields[i])if(first.answers[k]!==undefined)node('p',labels[k]+': '+String(first.answers[k]),d)}
+const l=node('label','คะแนนที่ครูประเมิน ',sec),sel=node('select',undefined,l);const empty=node('option','ยังไม่ประเมิน',sel);empty.value='';rubric.forEach((t,n)=>{const o=node('option',n+' — '+t,sel);o.value=n});sel.value=s.score??'';sel.onchange=()=>{if(sel.value==='')delete r.teacherScores[i];else r.teacherScores[i]=Number(sel.value);refresh()};}
+refresh()}
+$('records').onchange=render;
+$('print').onclick=()=>window.print();
+function cell(v){let s=String(v??'');if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'}
+$('csv').onclick=()=>{if(!records.length)return;const rows=[['รหัส','โจทย์','ระดับ','ขั้น','จำนวนตรวจ','คำใบ้','ผลครั้งแรก','ผลล่าสุด','คะแนนครู']];for(const r of records)for(const s of summarize(r))rows.push([r.learnerCode,r.problemName||r.problem,r.level,s.step,s.checks,s.hints,status[s.first],status[s.last],s.score]);const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(row=>row.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=node('a');a.href=url;a.download='wat-report.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
