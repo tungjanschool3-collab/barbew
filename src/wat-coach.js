@@ -14,8 +14,9 @@ export function coachHint(step,a,p,attempt=0){
 export function makeCoach(root){
  const message=root.querySelector('[data-coach-message]'),avatar=root.querySelector('[data-coach-avatar]'),sound=root.querySelector('[data-coach-sound]'),speak=root.querySelector('[data-coach-speak]');
  let current='พร้อมแล้ว ลองอ่านโจทย์ให้ครบก่อนนะ';
+ let owl=null;import('./wat-owl.js').then(m=>{owl=m.mountOwl(avatar)}).catch(()=>{});
  function say(){if(!('speechSynthesis' in window))return;const voice=window.speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith('th')&&v.localService);if(!voice){message.textContent=current+' (อุปกรณ์นี้ไม่มีเสียงภาษาไทยแบบออฟไลน์)';return}window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(current);u.voice=voice;u.lang='th-TH';u.rate=.9;window.speechSynthesis.speak(u)}
  function chime(ok){if(!sound.checked)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const ctx=new C();const osc=ctx.createOscillator(),gain=ctx.createGain();osc.connect(gain);gain.connect(ctx.destination);osc.frequency.setValueAtTime(ok?660:440,ctx.currentTime);osc.frequency.setValueAtTime(ok?880:520,ctx.currentTime+.12);gain.gain.setValueAtTime(.045,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.28);osc.start();osc.stop(ctx.currentTime+.3);osc.onended=()=>ctx.close()}catch{}}
  speak.onclick=say;
- return {show(text,kind='neutral',play=false){current=text;message.textContent=text;avatar.dataset.mood=kind;if(play){avatar.classList.remove('bounce');void avatar.offsetWidth;avatar.classList.add('bounce');chime(kind==='correct')}}};
+ return {show(text,kind='neutral',play=false){current=text;message.textContent=text;avatar.dataset.mood=kind;if(play){avatar.classList.remove('bounce');void avatar.offsetWidth;avatar.classList.add('bounce');owl?.react(kind);chime(kind==='correct')}}};
 }
