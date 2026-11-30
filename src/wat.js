@@ -1,3 +1,4 @@
+import {mountPeer} from './wat-peer.js';
 import {renderMarks} from './wat-marks.js';
 import {thaiCues} from './wat-review.js';
 import {createPageBuilder} from './page-builder.js';
@@ -32,7 +33,7 @@ if(i===0){choices('question',['ร้านค้ามีโปรโมชั�
 if(i===1){choices('facts',problem.options);field('quality','ข้อมูลเป็นอย่างไร','select',['ครบถ้วน','เกินความจำเป็น','ไม่เพียงพอ'])}
 if(i===2){field('folders','ค่าแฟ้มทั้งหมด (บาท)','number');field('subtotal','ยอดรวมก่อนลด (บาท)','number')}
 if(i===3){field('equation','ประโยคสัญลักษณ์และวิธีทำ','textarea');field('total','เงินที่ต้องจ่าย','number');field('unit','หน่วยคำตอบ')}
-if(i===4){choices('peer',checks);field('reverse','ยอดจ่าย + ส่วนลดที่ได้รับจริง ได้เท่าไร (บาท)','number');field('comment','ข้อเสนอแนะจากเพื่อน','textarea')}
+if(i===4){choices('peer',checks);field('reverse','ยอดจ่าย + ส่วนลดที่ได้รับจริง ได้เท่าไร (บาท)','number');field('comment','บันทึกสิ่งที่ได้จากการตรวจร่วมกับเพื่อน','textarea');const ownerState=state;mountPeer($('fields'),{...identity},problem.id,state,()=>{if(state===ownerState){delete state.results[4];save();updateNav()}})}
 if(i===5){field('estimate','ค่าประมาณ (บาท)','number');field('reason','อธิบายวิธีประมาณและความสมเหตุสมผล','textarea');field('conclusion','เขียนตอบทวนคำถาม','textarea')}
 if(!$('drawing').hidden&&!initialized){initialized=true;editor.restore(state.drawing);editor.setColor(color.value)}
 }
@@ -43,7 +44,7 @@ if(i===0){if((a.question||[]).length!==1||a.question[0]!==problem.question||!a.g
 if(i===1)result(problem.facts.every(v=>(a.facts||[]).includes(v))&&(a.facts||[]).length===problem.facts.length&&a.quality===problem.quality,'คัดกรองข้อมูลถูกต้อง!','ลองตรวจตัวเลขและเงื่อนไขส่วนลดอีกครั้ง');
 if(i===2){if(!eq(a.folders,problem.folders)||!eq(a.subtotal,problem.subtotal))result(false,'','ลองตรวจค่าตัวกลางอีกครั้ง');else if(!editor.snapshot().blocks.some(b=>b.type==='drawing'&&Array.isArray(b.value)&&b.value.length))result(false,'','ค่าตัวกลางถูกต้องแล้ว ลองวาดบาร์ประกอบ');else message='ค่าตัวกลางถูกต้องและมีภาพวาด รอครูตรวจความสัมพันธ์ของบาร์'}
 if(i===3){if(!eq(a.total,problem.total)||a.unit?.trim()!=='บาท'||!a.equation?.trim())result(false,'','ตรวจผลคำนวณ หน่วย และวิธีทำอีกครั้ง');else message='ผลคำนวณและหน่วยถูกต้อง รอครูตรวจวิธีทำ'}
-if(i===4){if(!eq(a.reverse,problem.subtotal)||!checks.every(v=>(a.peer||[]).includes(v))||!a.comment?.trim())result(false,'','ตรวจรายการร่วมกับเพื่อนและการคิดย้อนกลับให้ครบ');else message='การคิดย้อนกลับถูกต้อง รอครูตรวจหลักฐานการแลกเปลี่ยน'}
+if(i===4){if(!eq(a.reverse,problem.subtotal)||!checks.every(v=>(a.peer||[]).includes(v))||!a.comment?.trim())result(false,'','ตรวจรายการร่วมกับเพื่อนและการคิดย้อนกลับให้ครบ');else message=state.peerReviews?.length?'การคิดย้อนกลับถูกต้องและมีไฟล์ข้อเสนอแนะจากเพื่อน รอครูยืนยัน':'การคิดย้อนกลับถูกต้อง กรุณาแลกเปลี่ยนผลงานหรือให้ครูยืนยันกิจกรรมร่วมกับเพื่อน'}
 if(i===5){const v=Number(a.estimate),error=estimateError(v,problem.total);if(!String(a.estimate??'').trim()||!Number.isFinite(v)||v<0||!a.reason?.trim()||!a.conclusion?.trim())result(false,'','เติมค่าประมาณ เหตุผล และคำตอบให้ครบ');else if(error>problem.tolerance)result(false,'','คลาดเคลื่อน '+error.toFixed(2)+'% ลองทบทวนวิธีประมาณ');else message='ค่าประมาณใกล้เคียง คลาดเคลื่อน '+error.toFixed(2)+'% · '+thaiCues(a.reason,'reason')+' · '+thaiCues(a.conclusion,'conclusion')}
 state.results[i]={status,message};state.attempts.push({step:i+1,status,marks:{...state.marks},answers:JSON.parse(JSON.stringify(a)),at:new Date().toISOString()});$('feedback').textContent=message;save();updateNav()}
 $('check').onclick=check;$('hint').onclick=()=>{$('feedback').textContent=hints[state.step];state.attempts.push({step:state.step+1,hint:true,at:new Date().toISOString()});save()};$('prev').onclick=()=>go(state.step-1);$('next').onclick=()=>{if(state.step<5)go(state.step+1);else{save();const s=$('summary');s.hidden=false;s.replaceChildren();const h=document.createElement('h2');h.textContent='สรุปผลการฝึก';s.append(h);titles.forEach((t,i)=>{const p=document.createElement('p');p.textContent=t+' : '+(state.results[i]?.message||'ยังไม่ได้ตรวจ');s.append(p)});s.scrollIntoView({behavior:'smooth'})}};
