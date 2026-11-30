@@ -1,6 +1,6 @@
 // Touch-friendly marking of meaningful text fragments, with separate modes.
 export function storyParts(story){
- return String(story).split(/(\d+(?:[.,]\d+)*\s*(?:บาท|อัน|น\.|ชั้น)?|บีมต้องจ่ายเงินกี่บาท)/u).filter(Boolean);
+ return String(story).split(/(\bA4\b\s*|\d+(?:[.,]\d+)*\s*(?:บาท|อัน|น\.|ชั้น)?|บีมต้องจ่ายเงินกี่บาท)/u).filter(Boolean);
 }
 export function renderMarks(root,story,marks={},mode,onChange){
  root.replaceChildren();
