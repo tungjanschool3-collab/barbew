@@ -29,7 +29,18 @@ function field(name,label,type='text',opts=[]){const l=document.createElement('l
 function choices(name,values){for(const v of values){const l=document.createElement('label'),el=document.createElement('input');el.type='checkbox';el.checked=(state.answers[name]||[]).includes(v);el.onchange=()=>{const s=new Set(state.answers[name]||[]);el.checked?s.add(v):s.delete(v);state.answers[name]=[...s];delete state.results[state.step];save();updateNav()};l.append(el,document.createTextNode(' '+v));$('fields').append(l)}}
 function updateNav(){ $('steps').replaceChildren();titles.forEach((t,i)=>{const b=document.createElement('button');b.textContent=(state.results[i]?.status==='correct'?'✓ ':'')+t;b.setAttribute('aria-current',i===state.step?'step':'false');b.onclick=()=>go(i);$('steps').append(b)});}
 let markMode='underline';
-function paintMarks(){const active=state.step<2; $('markTools').hidden=!active;renderMarks($('story'),problem.story,state.marks||{},active?markMode:null,(i,m)=>{state.marks??={};if(m)state.marks[i]=m;else delete state.marks[i];paintMarks();save()});}
+const markHelp=document.createElement('p');
+markHelp.setAttribute('role','status');
+$('markTools').after(markHelp);
+function paintMarks(){const active=state.step<2; $('markTools').hidden=!active;
+markHelp.hidden=!active;
+if(active){
+ const tool=$('markTools').querySelector('[aria-pressed="true"]').textContent;
+ markHelp.textContent=markMode==='erase'
+  ? 'ยางลบ: แตะข้อความที่มีเครื่องหมายในโจทย์ด้านล่างเพื่อลบ'
+  : tool+': แตะคำหรือกลุ่มคำในโจทย์ด้านล่างเพื่อทำเครื่องหมาย';
+}
+renderMarks($('story'),problem.story,state.marks||{},active?markMode:null,(i,m)=>{state.marks??={};if(m)state.marks[i]=m;else delete state.marks[i];paintMarks();save()});}
 $('markTools').addEventListener('click',e=>{const b=e.target.closest('[data-mark]');if(!b)return;markMode=b.dataset.mark;for(const x of $('markTools').querySelectorAll('button'))x.setAttribute('aria-pressed',String(x===b));paintMarks()});
 function render(){const i=state.step;coach.show('ขั้นที่ '+(i+1)+' จาก 6 — '+titles[i].slice(3));paintMarks();$('problemName').textContent=problem.name;$('title').textContent=titles[i];$('fields').replaceChildren();$('drawing').hidden=i!==2&&i!==3;$('prev').disabled=i===0;$('next').textContent=i===5?'สรุปผล':'ขั้นถัดไป →';$('summary').hidden=true;$('feedback').textContent=state.results[i]?.message||'';updateNav();
 if(i===0){choices('question',['ร้านค้ามีโปรโมชัน','บีมซื้อแฟ้ม '+problem.count+' อัน',problem.question]);field('goal','เขียนสิ่งที่โจทย์ต้องการทราบด้วยภาษาของตนเอง','textarea')}
