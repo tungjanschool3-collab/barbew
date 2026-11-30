@@ -74,37 +74,33 @@ logoUpload.addEventListener("change", async () => {
   }
 });
 
-// Typing a math symbol character directly into a label/text box that's
-// currently open should just insert it there, instead of stamping a
-// separate standalone symbol object onto the canvas.
+// Insert toolbar symbols into the active text field, if any.
 function insertAtCursor(el, text) {
-  const start = el.selectionStart ?? el.value.length;
-  const end = el.selectionEnd ?? el.value.length;
-  el.value = el.value.slice(0, start) + text + el.value.slice(end);
-  const pos = start + text.length;
-  el.setSelectionRange(pos, pos);
+  el.setRangeText(text, el.selectionStart, el.selectionEnd, "end");
   el.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-const symbolInput = () => document.activeElement?.matches(".text-edit-box, .equation-input");
+function activeSymbolInput() {
+  const field = document.activeElement;
+  return field?.matches('textarea, input[type="text"], input:not([type]), input[type="search"]')
+    && !field.readOnly && !field.matches(":disabled") ? field : null;
+}
+
 const toolButtons = document.querySelectorAll(".tool-btn[data-tool]");
 toolButtons.forEach((btn) => {
   if (btn.dataset.symbol) {
     // Keep whatever inline editor is currently focused from losing focus
     // when this button is pressed, so we can insert into it instead.
     btn.addEventListener("pointerdown", (e) => {
-      if (document.activeElement && symbolInput()) {
+      if (activeSymbolInput()) {
         e.preventDefault();
       }
     });
   }
   btn.addEventListener("click", () => {
-    if (
-      btn.dataset.symbol &&
-      document.activeElement &&
-      symbolInput()
-    ) {
-      insertAtCursor(document.activeElement, btn.dataset.symbol);
+    const field = btn.dataset.symbol ? activeSymbolInput() : null;
+    if (field) {
+      insertAtCursor(field, btn.dataset.symbol);
       return;
     }
     toolButtons.forEach((b) => b.classList.remove("active"));
