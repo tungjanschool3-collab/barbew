@@ -370,6 +370,10 @@ export class BarModelEditor {
       }
     }, { signal: this.listeners.signal });
     c.addEventListener("pointercancel", (e) => { this._onUp(e); this._scheduleDraw(); });
+    c.addEventListener("contextmenu", (event) => {
+      const { x, y } = this._toWorld(event.clientX, event.clientY);
+      if (this._hitTest(x, y, "text")) event.preventDefault();
+    });
     c.addEventListener("dblclick", (e) => { this._onDblClick(e); this._scheduleDraw(); });
     c.addEventListener(
       "wheel",
@@ -387,6 +391,7 @@ export class BarModelEditor {
     // Prevent the browser's default mousedown focus-shifting behavior so a
     // freshly created inline text editor doesn't lose focus right away.
     e.preventDefault();
+    if (e.button !== 0 || this.pointers.size >= 2) return;
     this.canvas.setPointerCapture(e.pointerId);
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
@@ -394,6 +399,8 @@ export class BarModelEditor {
       const pts = [...this.pointers.values()];
       this.pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       this.pinchStartScale = this.scale;
+      clearTimeout(this._pendingGesture?.timer);
+      this._pendingGesture = null;
       this.drag = null;
       return;
     }
@@ -518,6 +525,7 @@ export class BarModelEditor {
   }
 
   _onMove(e) {
+    if (!this.pointers.has(e.pointerId)) return;
     if (this.pointers.has(e.pointerId)) {
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     }
@@ -657,7 +665,7 @@ export class BarModelEditor {
   }
 
   _onUp(e) {
-    this.pointers.delete(e.pointerId);
+    if (!this.pointers.delete(e.pointerId)) return;
     if (this.pointers.size < 2) this.pinchStartDist = null;
 
     if (this._pendingGesture && this._pendingGesture.pointerId === e.pointerId) {

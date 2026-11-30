@@ -52,12 +52,27 @@ export function createPageBuilder(root, onActivate) {
     onActivate();
   }
 
-  function add(type, value, focus = false, savedHeight) {
+  function add(type, value, focus = false, savedHeight, savedBorder = true) {
     const node = document.createElement("section");
     node.className = "page-block";
     const controls = document.createElement("div");
     controls.className = "block-controls";
     const block = { node, type, height: Number.isFinite(savedHeight) ? Math.max(44, Math.min(1600, savedHeight)) : undefined };
+    if (type === "text") {
+      const borderButton = document.createElement("button");
+      borderButton.type = "button";
+      borderButton.textContent = "กรอบ";
+      borderButton.setAttribute("aria-label", "กรอบข้อความ");
+      const setBorder = (visible) => {
+        block.border = visible;
+        node.classList.toggle("text-block-bordered", visible);
+        node.classList.toggle("text-block-borderless", !visible);
+        borderButton.setAttribute("aria-pressed", String(visible));
+      };
+      setBorder(savedBorder);
+      borderButton.addEventListener("click", () => setBorder(!block.border));
+      controls.append(borderButton);
+    }
     for (const [label, icon, change] of [["เลื่อนบล็อกขึ้น", "▲", -1], ["เลื่อนบล็อกลง", "▼", 1], ["ลบบล็อก", "×", 0]]) {
       const button = document.createElement("button");
       button.type = "button";
@@ -153,14 +168,14 @@ export function createPageBuilder(root, onActivate) {
     rotateBrace: () => active.editor.rotateSelectedBrace(),
     addText: () => add("text", "", true),
     addDrawing: () => add("drawing", [], true),
-    snapshot: () => ({ blocks: blocks.map(({ type, input, editor, height }) => ({ type, height, value: input ? input.value : editor.getObjects() })) }),
+    snapshot: () => ({ blocks: blocks.map(({ type, input, editor, height, border }) => ({ type, height, border, value: input ? input.value : editor.getObjects() })) }),
     restore(saved) {
       for (const block of blocks) block.editor?.destroy();
       blocks.length = 0;
       active = null;
       root.replaceChildren();
       if (Array.isArray(saved?.blocks)) {
-        for (const block of saved.blocks) add(block.type, block.value, false, block.height);
+        for (const block of saved.blocks) add(block.type, block.value, false, block.height, block.border);
       }
       if (!blocks.some((block) => block.editor)) add("drawing", Array.isArray(saved) ? saved : []);
       activate(blocks.find((block) => block.editor));
@@ -204,7 +219,7 @@ export function createPageBuilder(root, onActivate) {
       const ctx = output.getContext("2d");
       const parts = blocks.map((block) => block.editor
         ? { image: block.editor.createExportCanvas(worksheet) }
-        : { text: block.input.value, ruled: block.type === "equation" });
+        : { text: block.input.value, ruled: block.type === "equation", border: block.border });
       const width = Math.max(320, ...parts.map((part) => part.image?.width || 0));
       const font = worksheet ? "28px Sarabun, Tahoma, sans-serif" : "28px Kanit, Tahoma, sans-serif";
       ctx.font = font;
@@ -240,6 +255,10 @@ export function createPageBuilder(root, onActivate) {
           ctx.drawImage(part.image, 0, top);
           top += part.image.height;
         } else {
+          if (part.border) {
+            ctx.strokeStyle = "#444";
+            ctx.strokeRect(4, top + 4, width - 8, part.lines.length * 38 + 8);
+          }
           for (const line of part.lines) {
             if (part.ruled) {
               ctx.fillStyle = "#c5cfe0";

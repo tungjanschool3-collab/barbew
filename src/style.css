@@ -872,3 +872,14 @@ body.compact-header .problem-panel {
     -webkit-print-color-adjust: exact;
   }
 }
+
+.text-block-borderless { border-color: transparent; }
+.text-block-bordered textarea,
+.text-block-borderless textarea { padding-right: 130px; }
+.text-block-bordered .block-controls button[aria-pressed="true"] {
+  background: #ede4f8;
+}
+@media print {
+  .page-block.text-block-bordered { border: 1px solid #444; }
+  .text-block-bordered .block-print-text { padding: 4px 8px; }
+}
