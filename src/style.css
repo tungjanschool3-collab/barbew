@@ -889,3 +889,18 @@ body.compact-header .problem-panel {
   .page-block.text-block-bordered { border: 1px solid #444; }
   .text-block-bordered .block-print-text { padding: 4px 8px; }
 }
+
+.wat-scratch { margin: 16px 0; padding: 12px; background: #f5f0ff; border-radius: 12px; }
+.wat-scratch summary { cursor: pointer; font-weight: 700; }
+.wat-scratch canvas { display: block; width: 100%; height: auto; margin-top: 10px; background: white; border: 1px solid #bdb0dc; touch-action: none; }
+.wat-print-report { display: none; }
+@media print {
+  body.wat.wat-printing { border: 0; padding: 0; background: white; }
+  body.wat.wat-printing > :not(.wat-print-report) { display: none !important; }
+  body.wat.wat-printing > .wat-print-report { display: block; color: #222; font-family: Sarabun, Tahoma, sans-serif; font-size: 12pt; }
+  .wat-print-report h1 { text-align: center; font-size: 20pt; color: #493078; }
+  .wat-print-report h2, .wat-print-report h3 { padding: 7px; background: #e8efff; border: 1px solid #a8b4ce; font-size: 13pt; break-after: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .wat-print-report section { border: 1px solid #ccd3e0; padding: 8px; break-inside: avoid; }
+  .wat-print-report img { display: block; max-width: 100%; max-height: 110mm; object-fit: contain; }
+  .wat-print-report p { margin: 8px 0; overflow-wrap: anywhere; }
+}
