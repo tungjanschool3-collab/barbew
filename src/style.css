@@ -183,7 +183,7 @@ body.compact-header .problem-panel {
   align-items: center;
 }
 
-.print-sheet-header { display: none; }
+.print-sheet-header, #printWorksheetImage { display: none; }
 
 /* Toolbar */
 .toolbar {
@@ -680,6 +680,12 @@ body.compact-header .problem-panel {
    problem text, and the bar-model drawing. Every editing control (the
    toolbar, buttons, the student answer-check box, etc.) is hidden. */
 @media print {
+  body.print-export-sheet { border: 0; padding: 0; }
+  body.print-export-sheet > :not(#printWorksheetImage) { display: none !important; }
+  body.print-export-sheet #printWorksheetImage { display: block !important; width: 100%; height: auto; }
+  body { border: 2px solid #daac80; padding: 12px; }
+  .print-sheet-header { position: relative; padding-top: 85px; }
+  .print-worksheet-logo { position: absolute; right: 0; top: 0; width: 75px; height: 75px; object-fit: contain; }
   @page {
     size: A4;
     margin: 14mm 12mm;
