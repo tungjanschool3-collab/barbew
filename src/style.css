@@ -680,6 +680,9 @@ body.compact-header .problem-panel {
    problem text, and the bar-model drawing. Every editing control (the
    toolbar, buttons, the student answer-check box, etc.) is hidden. */
 @media print {
+  body { border: 2px solid #daac80; padding: 12px; }
+  .print-sheet-header { position: relative; padding-right: 90px; }
+  .print-worksheet-logo { position: absolute; right: 0; top: 0; width: 75px; height: 75px; object-fit: contain; }
   @page {
     size: A4;
     margin: 14mm 12mm;
