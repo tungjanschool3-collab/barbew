@@ -651,12 +651,12 @@ function createWorksheetCanvas() {
   ctx.fillStyle = "#2d3142";
   ctx.textAlign = "center";
   ctx.font = "bold 38px Sarabun, Tahoma, sans-serif";
-  ctx.fillText("แบบฝึกหัดโจทย์ปัญหา Bar Model", page.width / 2, 70);
+  ctx.fillText("แบบฝึกหัดโจทย์ปัญหา Bar Model", page.width / 2, 200);
   ctx.font = "30px Sarabun, Tahoma, sans-serif";
   const lines = wrapCanvasText(ctx, `ข้อ ${currentIndex + 1}  ${problemText.value.trim()}`, 1000);
-  lines.slice(0, 6).forEach((line, i) => ctx.fillText(line, page.width / 2, 125 + i * 44));
+  lines.slice(0, 6).forEach((line, i) => ctx.fillText(line, page.width / 2, 255 + i * 44));
 
-  const top = Math.max(190, 155 + Math.min(lines.length, 6) * 44);
+  const top = 285 + Math.min(lines.length, 6) * 44;
   const maxW = 1100;
   const maxH = page.height - top - 70;
   const ratio = Math.min(maxW / drawing.width, maxH / drawing.height, 1);
