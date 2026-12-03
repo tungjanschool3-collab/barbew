@@ -587,8 +587,12 @@ const worksheetFonts = Promise.all([
 ]).catch(() => []);
 document.getElementById("btnPrintPdf").addEventListener("click", async () => {
   await worksheetFonts;
+  await worksheetLogoReady;
+  document.getElementById("printWorksheetImage").src = createWorksheetCanvas().toDataURL("image/png");
+  document.body.classList.add("print-export-sheet");
   window.print();
 });
+window.addEventListener("afterprint", () => document.body.classList.remove("print-export-sheet"));
 
 // ---- save image / create PDF / append to an existing PDF ----
 const existingPdfInput = document.getElementById("existingPdfInput");
@@ -652,11 +656,19 @@ function createWorksheetCanvas() {
   ctx.textAlign = "center";
   ctx.font = "bold 38px Sarabun, Tahoma, sans-serif";
   ctx.fillText("แบบฝึกหัดโจทย์ปัญหา Bar Model", page.width / 2, 200);
-  ctx.font = "30px Sarabun, Tahoma, sans-serif";
-  const lines = wrapCanvasText(ctx, `ข้อ ${currentIndex + 1}  ${problemText.value.trim()}`, 1000);
-  lines.slice(0, 6).forEach((line, i) => ctx.fillText(line, page.width / 2, 255 + i * 44));
+  let fontSize = 30;
+  let lines;
+  let lineHeight;
+  do {
+    ctx.font = `${fontSize}px Sarabun, Tahoma, sans-serif`;
+    lineHeight = Math.ceil(fontSize * 1.47);
+    lines = wrapCanvasText(ctx, `ข้อ ${currentIndex + 1}  ${problemText.value.trim()}`, 1000);
+    if (255 + lines.length * lineHeight < 1100 || fontSize <= 12) break;
+    fontSize -= 2;
+  } while (true);
+  lines.forEach((line, i) => ctx.fillText(line, page.width / 2, 255 + i * lineHeight));
 
-  const top = 285 + Math.min(lines.length, 6) * 44;
+  const top = Math.min(285 + lines.length * lineHeight, page.height - 100);
   const maxW = 1100;
   const maxH = page.height - top - 70;
   const ratio = Math.min(maxW / drawing.width, maxH / drawing.height, 1);
@@ -688,7 +700,9 @@ async function worksheetPdfBytes(existingBytes = null) {
 
 document.getElementById("btnSaveImage").addEventListener("click", async () => {
   try {
-    const blob = await canvasToBlob(editor.createExportCanvas());
+    await worksheetFonts;
+    await worksheetLogoReady;
+    const blob = await canvasToBlob(createWorksheetCanvas());
     downloadBlob(blob, `${safeFilename(`barbew-ข้อ-${currentIndex + 1}`)}.png`);
   } catch {
     alert("บันทึกภาพไม่สำเร็จ กรุณาลองใหม่");
