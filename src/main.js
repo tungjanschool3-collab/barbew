@@ -2,6 +2,25 @@ import { createPageBuilder } from "./page-builder.js";
 import { ScratchPad } from "./scratchpad.js";
 import { PDFDocument } from "pdf-lib";
 
+// Convert typed arithmetic operators in editable fields, including canvas labels.
+document.addEventListener("beforeinput", (event) => {
+  if (event.inputType !== "insertText" || !["/", "*"].includes(event.data) || event.isComposing) return;
+  const target = event.target;
+  const replacement = event.data === "/" ? "÷" : "×";
+  if (target instanceof HTMLTextAreaElement || (target instanceof HTMLInputElement && ["text", "search"].includes(target.type))) {
+    event.preventDefault();
+    target.setRangeText(replacement, target.selectionStart, target.selectionEnd, "end");
+    target.dispatchEvent(new Event("input", { bubbles: true }));
+  } else if (target.isContentEditable) {
+    event.preventDefault();
+    document.execCommand("insertText", false, replacement);
+  }
+}, true);
+
+const worksheetLogo = new Image();
+worksheetLogo.src = `${import.meta.env.BASE_URL}worksheet-logo.png`;
+const worksheetLogoReady = worksheetLogo.decode().catch(() => {});
+
 // ---- editor ----
 const editor = createPageBuilder(document.getElementById("pageBlocks"), updateZoomLabel);
 document.getElementById("addEquationBlock").addEventListener("click", editor.addEquation);
@@ -568,8 +587,12 @@ const worksheetFonts = Promise.all([
 ]).catch(() => []);
 document.getElementById("btnPrintPdf").addEventListener("click", async () => {
   await worksheetFonts;
+  await worksheetLogoReady;
+  document.getElementById("printWorksheetImage").src = createWorksheetCanvas().toDataURL("image/png");
+  document.body.classList.add("print-export-sheet");
   window.print();
 });
+window.addEventListener("afterprint", () => document.body.classList.remove("print-export-sheet"));
 
 // ---- save image / create PDF / append to an existing PDF ----
 const existingPdfInput = document.getElementById("existingPdfInput");
@@ -621,16 +644,32 @@ function createWorksheetCanvas() {
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, page.width, page.height);
 
+  ctx.strokeStyle = "#daac80";
+  ctx.lineWidth = 5;
+  ctx.strokeRect(34, 34, page.width - 68, page.height - 68);
+  ctx.strokeStyle = "#f3dfc9";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(44, 44, page.width - 88, page.height - 88);
+  if (worksheetLogo.naturalWidth) ctx.drawImage(worksheetLogo, 1060, 48, 125, 125);
+
   ctx.fillStyle = "#2d3142";
   ctx.textAlign = "center";
   ctx.font = "bold 38px Sarabun, Tahoma, sans-serif";
-  ctx.fillText("แบบฝึกหัดโจทย์ปัญหา Bar Model", page.width / 2, 70);
-  ctx.font = "30px Sarabun, Tahoma, sans-serif";
-  const lines = wrapCanvasText(ctx, `ข้อ ${currentIndex + 1}  ${problemText.value.trim()}`, 1100);
-  lines.slice(0, 6).forEach((line, i) => ctx.fillText(line, page.width / 2, 125 + i * 44));
+  ctx.fillText("แบบฝึกหัดโจทย์ปัญหา Bar Model", page.width / 2, 200);
+  let fontSize = 30;
+  let lines;
+  let lineHeight;
+  do {
+    ctx.font = `${fontSize}px Sarabun, Tahoma, sans-serif`;
+    lineHeight = Math.ceil(fontSize * 1.47);
+    lines = wrapCanvasText(ctx, `ข้อ ${currentIndex + 1}  ${problemText.value.trim()}`, 1000);
+    if (255 + lines.length * lineHeight < 1100 || fontSize <= 12) break;
+    fontSize -= 2;
+  } while (true);
+  lines.forEach((line, i) => ctx.fillText(line, page.width / 2, 255 + i * lineHeight));
 
-  const top = 155 + Math.min(lines.length, 6) * 44;
-  const maxW = 1140;
+  const top = Math.min(285 + lines.length * lineHeight, page.height - 100);
+  const maxW = 1100;
   const maxH = page.height - top - 70;
   const ratio = Math.min(maxW / drawing.width, maxH / drawing.height, 1);
   const width = drawing.width * ratio;
@@ -642,6 +681,7 @@ function createWorksheetCanvas() {
 async function worksheetPdfBytes(existingBytes = null) {
   const pdf = existingBytes ? await PDFDocument.load(existingBytes) : await PDFDocument.create();
   await worksheetFonts;
+  await worksheetLogoReady;
   const worksheet = createWorksheetCanvas();
   const png = await pdf.embedPng(await canvasToBlob(worksheet).then((b) => b.arrayBuffer()));
   const page = pdf.addPage([595.28, 841.89]);
@@ -660,7 +700,9 @@ async function worksheetPdfBytes(existingBytes = null) {
 
 document.getElementById("btnSaveImage").addEventListener("click", async () => {
   try {
-    const blob = await canvasToBlob(editor.createExportCanvas());
+    await worksheetFonts;
+    await worksheetLogoReady;
+    const blob = await canvasToBlob(createWorksheetCanvas());
     downloadBlob(blob, `${safeFilename(`barbew-ข้อ-${currentIndex + 1}`)}.png`);
   } catch {
     alert("บันทึกภาพไม่สำเร็จ กรุณาลองใหม่");
