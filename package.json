@@ -25,6 +25,8 @@
   },
   "homepage": "https://github.com/tungjanschool3-collab/barbew#readme",
   "dependencies": {
+    "@google/genai": "^3.7.0",
+    "google-auth-library": "^11.3.4",
     "pdf-lib": "^1.17.1",
     "three": "^0.186.1"
   },

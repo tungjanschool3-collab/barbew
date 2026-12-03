@@ -6,6 +6,7 @@ import {thaiCues} from './wat-review.js';
 import {createPageBuilder} from './page-builder.js';
 import {bank,derive,validProblem,estimateError} from './wat-bank.js';
 const $=id=>document.getElementById(id);
+const adultGate=document.createElement('dialog');adultGate.setAttribute('aria-labelledby','adult-gate-title');const gateTitle=document.createElement('h2');gateTitle.id='adult-gate-title';gateTitle.textContent='แบบฝึกสำหรับผู้ใหญ่อายุ 18 ปีขึ้นไป';const gateText=document.createElement('p');gateText.textContent='แบบฝึกนี้จัดทำสำหรับการศึกษาของผู้ใหญ่ ผู้มีอายุต่ำกว่า 18 ปีไม่ควรใช้หน้านี้';const gateButton=document.createElement('button');gateButton.type='button';gateButton.textContent='ฉันอายุ 18 ปีขึ้นไปและต้องการเข้าใช้งาน';gateButton.onclick=()=>adultGate.close();adultGate.append(gateTitle,gateText,gateButton);adultGate.addEventListener('cancel',event=>event.preventDefault());document.body.append(adultGate);adultGate.showModal();
 const coach=makeCoach($('coach'));
 $('coach').querySelector('[data-coach-sound]').checked=true;
 let custom=[];try{custom=JSON.parse(localStorage.getItem('barbew.wat.bank')||'[]').filter(validProblem)}catch{}

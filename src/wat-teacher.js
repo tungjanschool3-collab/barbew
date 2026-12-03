@@ -38,3 +38,32 @@ $('restore').onchange=async()=>{try{const f=$('restore').files[0];if(!f||f.size>
 $('removeRecord').onclick=()=>{const value=$('records').value;if(value===''||!confirm('ลบผลงานและคะแนนรายการนี้จากเครื่องหรือไม่?'))return;records.splice(Number(value),1);persist();refreshList()};
 try{const saved=JSON.parse(localStorage.getItem(archiveKey)||'[]');if(Array.isArray(saved))saved.filter(valid).forEach(r=>mergeRecord(r,true))}catch{}
 refreshList();
+
+// AI review is optional, teacher-authorized, and never includes learner identifiers.
+let teacherToken=null,reviewPayload=null,reviewRecord=null;
+const aiStatus=$('ai-status'),aiSend=$('ai-send'),aiData=$('ai-data');
+function clearAI(){reviewPayload=null;reviewRecord=null;aiSend.disabled=true;$('ai-consent').checked=false;aiData.replaceChildren();$('ai-result').textContent='';}
+$('records').addEventListener('change',clearAI);
+$('roomFilter').addEventListener('change',clearAI);
+$('files').addEventListener('change',clearAI);
+$('ai-consent').onchange=()=>{aiSend.disabled=!(teacherToken&&reviewPayload&&$('ai-consent').checked)};
+$('ai-preview').onclick=()=>{
+ clearAI();const r=$('records').value===''?null:records[Number($('records').value)];
+ if(!r){aiStatus.textContent='เลือกไฟล์ผลงานก่อน';return}
+ const count=Math.max(0,Math.min(8,Number(r.answers.planCount)||0));
+ if(!count){aiStatus.textContent='ผลงานนี้ยังไม่มีแผนแบบทีละขั้น';return}
+ const steps=Array.from({length:count},(_,j)=>{const n=j+1,a=r.answers;const mixed=a['numerator'+n]&&a['denominator'+n]?[a['whole'+n]||'',a['numerator'+n]+'/'+a['denominator'+n]].filter(Boolean).join(' '):'';return {plan:String(a['plan'+n]||'').slice(0,700),equation:String(a['equation'+n]||'').slice(0,700),answer:String(a['answer'+n]||mixed).slice(0,700),unit:String(a['unit'+n]||'').slice(0,700)}});
+ const images=[];for(let n=1;n<=count;n++){const data=r.drawingPreviews?.[n];if(typeof data==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(data)){const encoded=data.split(',')[1];if(encoded.length<=350000)images.push({step:n,data:encoded});else{aiStatus.textContent='ภาพขั้นที่ '+n+' ใหญ่เกินกำหนด จึงไม่รวมภาพนี้';}}}
+ reviewPayload={story:String(r.story||'').slice(0,4000),steps,images,consent:true};reviewRecord=r;
+ const preview=node('pre',JSON.stringify({โจทย์:reviewPayload.story,ขั้นตอน:steps},null,2),aiData);preview.setAttribute('aria-label','ข้อความที่จะส่ง');
+ for(const image of images){node('p','ภาพขั้นที่ '+image.step,aiData);const img=node('img',undefined,aiData);img.alt='ภาพที่จะส่ง ขั้นที่ '+image.step;img.src='data:image/png;base64,'+image.data;img.style.maxWidth='100%';}
+ node('p','ภาพที่แนบ '+images.length+' จาก '+count+' ขั้น โปรดตรวจข้อความและภาพด้านบนทั้งหมดก่อนยืนยัน',aiData);
+ aiStatus.textContent=teacherToken?'ตรวจข้อมูลและยืนยันก่อนส่ง':'ตรวจข้อมูล จากนั้นเข้าสู่ระบบด้วยบัญชีครู';
+};
+$('ai-send').onclick=async()=>{
+ if(!teacherToken||!reviewPayload||!$('ai-consent').checked||reviewRecord!==records[Number($('records').value)])return;
+ aiSend.disabled=true;aiStatus.textContent='กำลังส่งข้อมูลที่ตรวจแล้วให้ Gemini';
+ try{const response=await fetch('/api/teacher-review',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+teacherToken},body:JSON.stringify(reviewPayload)});const result=await response.json();if(!response.ok){const errors={unauthorized:'การเข้าสู่ระบบหมดอายุ กรุณาเข้าสู่ระบบใหม่',forbidden:'บัญชีนี้ไม่ได้รับสิทธิ์ครู',not_configured:'ยังไม่ได้ตั้งค่าระบบ Gemini',quota_exceeded:'โควตาการใช้งาน Gemini หมด กรุณาลองภายหลัง',image_too_large:'ภาพรวมมีขนาดใหญ่เกินกำหนด'};throw Error(errors[result.error]||'ไม่สามารถตรวจได้ กรุณาลองภายหลัง')}$('ai-result').textContent=result.feedback;aiStatus.textContent='เป็นคำแนะนำจาก AI ครูต้องตรวจและให้คะแนนเอง';}catch(err){aiStatus.textContent=err.message||'ไม่สามารถตรวจได้';}finally{aiSend.disabled=!(teacherToken&&reviewPayload&&$('ai-consent').checked)}
+};
+async function initTeacherSignIn(){try{const response=await fetch('/api/teacher-config',{cache:'no-store'});const config=await response.json();if(!config.clientId){aiStatus.textContent='ยังไม่ได้ตั้งค่าเข้าสู่ระบบครูและ Gemini';return}const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';script.async=true;script.onload=()=>{google.accounts.id.initialize({client_id:config.clientId,callback:credential=>{teacherToken=credential.credential;aiStatus.textContent='เข้าสู่ระบบแล้ว กรุณาตรวจข้อมูลที่จะส่ง';aiSend.disabled=!(reviewPayload&&$('ai-consent').checked)}});google.accounts.id.renderButton($('teacher-signin'),{theme:'outline',size:'large',text:'signin_with'})};script.onerror=()=>{aiStatus.textContent='โหลดระบบเข้าสู่ระบบไม่สำเร็จ'};document.head.append(script)}catch{aiStatus.textContent='ยังไม่ได้ตั้งค่าระบบครู'}}
+initTeacherSignIn();
