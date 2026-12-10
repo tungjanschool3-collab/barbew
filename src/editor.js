@@ -1,6 +1,7 @@
 // BarModel canvas editor — bars, lines, brackets, braces, text, equal divisions, copy/paste, undo.
 
 const GRID_CM = 40;
+const DISTANCE_TICK = 10;
 const SPAN_LABEL_SIZE = 26;
 const SPAN_LABEL_COLOR = "#17468f";
 
@@ -249,7 +250,7 @@ export class BarModelEditor {
 
   // Bottom edge (world/unscaled coordinates) of one object.
   _objectBottom(o) {
-    if (o.type === "line") return Math.max(o.y1, o.y2);
+    if (o.type === "line") return Math.max(o.y1, o.y2) + (o.distance ? DISTANCE_TICK : 0);
     if (o.type === "bracket" || o.type === "brace") {
       if (o.type === "brace" && o.rotation % 2) {
         return o.y + Math.max(o.w / 2, (o.label?.length || 0) * SPAN_LABEL_SIZE * 0.35);
@@ -439,7 +440,7 @@ export class BarModelEditor {
         this.selectedId = null;
         this.drag = { mode: "pan", startClientY: e.clientY, startScrollTop: window.scrollY };
       }
-    } else if (["bar", "line", "dashed", "bracket", "brace"].includes(this.tool)) {
+    } else if (["bar", "line", "dashed", "distance", "bracket", "brace"].includes(this.tool)) {
       const hit = this._hitTest(x, y);
       this.drag = null;
       const base = { pointerId: e.pointerId, startX: x, startY: y, startClientY: e.clientY, shiftKey: e.shiftKey };
@@ -494,8 +495,14 @@ export class BarModelEditor {
   _beginCreateDrag(x, y, shiftKey) {
     if (this.tool === "bar") {
       this.drag = { mode: "create-bar", startX: x, startY: y, obj: null };
-    } else if (this.tool === "line" || this.tool === "dashed") {
-      this.drag = { mode: "create-line", startX: x, startY: y, dashed: this.tool === "dashed" };
+    } else if (["line", "dashed", "distance"].includes(this.tool)) {
+      this.drag = {
+        mode: "create-line",
+        startX: x,
+        startY: y,
+        dashed: this.tool === "dashed",
+        distance: this.tool === "distance",
+      };
     } else if (this.tool === "bracket" || this.tool === "brace") {
       this.drag = { mode: "create-span", spanType: this.tool, startX: x, startY: y, shift: shiftKey };
     }
@@ -589,9 +596,10 @@ export class BarModelEditor {
         x1: this.drag.startX,
         y1: this.drag.startY,
         x2: x,
-        y2: y,
-        color: this.color,
+        y2: this.drag.distance ? this.drag.startY : y,
+        color: this.drag.distance ? "#171717" : this.color,
         dashed: this.drag.dashed,
+        distance: this.drag.distance,
       };
     } else if (this.drag.mode === "create-span") {
       const sx = this.drag.startX;
@@ -655,10 +663,10 @@ export class BarModelEditor {
       } else if (obj.type === "line") {
         if (this.drag.handle === "p1") {
           obj.x1 = orig.x1 + dx;
-          obj.y1 = orig.y1 + dy;
+          if (!obj.distance) obj.y1 = orig.y1 + dy;
         } else if (this.drag.handle === "p2") {
           obj.x2 = orig.x2 + dx;
-          obj.y2 = orig.y2 + dy;
+          if (!obj.distance) obj.y2 = orig.y2 + dy;
         }
       }
     }
@@ -997,6 +1005,12 @@ export class BarModelEditor {
       ctx.beginPath();
       ctx.moveTo(o.x1, o.y1);
       ctx.lineTo(o.x2, o.y2);
+      if (o.distance) {
+        ctx.moveTo(o.x1, o.y1 - DISTANCE_TICK);
+        ctx.lineTo(o.x1, o.y1 + DISTANCE_TICK);
+        ctx.moveTo(o.x2, o.y2 - DISTANCE_TICK);
+        ctx.lineTo(o.x2, o.y2 + DISTANCE_TICK);
+      }
       ctx.stroke();
       ctx.setLineDash([]);
       if (selected) {

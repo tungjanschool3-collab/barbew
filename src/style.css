@@ -159,20 +159,38 @@ body.compact-header .problem-panel {
   margin-left: auto;
 }
 
+.problem-label {
+  display: block;
+  margin: 10px 0 4px;
+  color: #583089;
+  font-weight: 700;
+}
+
 .problem-text {
   width: 100%;
-  min-height: 70px;
-  resize: none;
-  border: 2px solid var(--yellow);
+  min-height: 150px;
+  min-height: max(150px, 5em);
+  resize: vertical;
+  border: 3px solid var(--purple);
   border-radius: var(--radius);
-  padding: 10px 14px;
-  font-size: 22px;
+  padding: 14px 18px;
+  font-size: 26px;
   font-family: inherit;
+  font-weight: 600;
+  line-height: 1.5;
   color: var(--ink);
   background: #fffdf6;
   text-align: center;
 }
 .problem-text:focus { outline: 3px solid var(--pink); }
+
+.distance-icon {
+  display: inline-block;
+  width: 24px;
+  height: 14px;
+  border-inline: 2px solid currentColor;
+  background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
+}
 
 .print-btn { background: var(--ink); }
 .image-btn { background: var(--green); }
@@ -597,7 +615,6 @@ body.compact-header .problem-panel {
   .credit { display: none; }
   .tool-btn { min-width: 44px; padding: 6px 8px; font-size: 16px; }
   .tool-btn span { display: none; }
-  .problem-text { font-size: 18px; }
   .scratch-header { font-size: 13px; gap: 6px; padding: 6px 8px; }
   .scratch-header > span:first-child { white-space: nowrap; }
   .scratch-tools { gap: 2px; }
@@ -694,6 +711,7 @@ body.compact-header .problem-panel {
   .toggle-header-btn,
   .app-header,
   .problem-panel-row,
+  .problem-label,
   .problem-text,
   .toolbar,
   .scroll-btns,
