@@ -9,7 +9,8 @@ export function derive(p){
  const folders=p.count*p.price,subtotal=folders+p.paper,applied=subtotal>=p.threshold?p.discount:0,total=subtotal-applied;
  const question='บีมต้องจ่ายเงินกี่บาท';
  const facts=['ซื้อครบ '+money(p.threshold)+' บาท','ลด '+money(p.discount)+' บาท','แฟ้ม '+p.count+' อัน','แฟ้มอันละ '+money(p.price)+' บาท','กระดาษ A4 ราคา '+money(p.paper)+' บาท'];
- return {...p,folders:folders/100,subtotal:subtotal/100,total:total/100,applied:applied/100,question,facts,options:p.extra?[...facts,p.extra]:facts,quality:p.extra?'เกินความจำเป็น':'ครบถ้วน',story:'ร้านค้ามีโปรโมชันซื้อครบ '+money(p.threshold)+' บาท ลด '+money(p.discount)+' บาท บีมซื้อแฟ้ม '+p.count+' อัน อันละ '+money(p.price)+' บาท และกระดาษ A4 ราคา '+money(p.paper)+' บาท '+(p.extra?p.extra+' ':'')+question};
+ const extra=p.extra||'ร้านเปิดเวลา 9.00 น.';
+ return {...p,folders:folders/100,subtotal:subtotal/100,total:total/100,applied:applied/100,question,facts,options:[...facts,extra],quality:'เกินความจำเป็น',story:'ร้านค้ามีโปรโมชันซื้อครบ '+money(p.threshold)+' บาท ลด '+money(p.discount)+' บาท บีมซื้อแฟ้ม '+p.count+' อัน อันละ '+money(p.price)+' บาท และกระดาษ A4 ราคา '+money(p.paper)+' บาท '+extra+' '+question};
 }
 export function validProblem(p){return p&&typeof p.name==='string'&&p.name.trim()&&['เริ่มต้น','พัฒนา','ชำนาญ'].includes(p.level)&&Number.isInteger(p.count)&&p.count>0&&p.count<=100&&['price','paper','threshold','discount'].every(k=>Number.isSafeInteger(p[k])&&p[k]>=0&&p[k]<=10000000)&&p.price>0&&p.discount<=p.threshold&&Number.isFinite(p.tolerance)&&p.tolerance>0&&p.tolerance<=20&&typeof p.extra==='string';}
 export function estimateError(v,target){return target===0?(v===0?0:Infinity):Math.abs(v-target)/Math.abs(target)*100;}
