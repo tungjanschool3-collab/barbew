@@ -1,0 +1,230 @@
+export const bank = [];
+const rows = `ข้าวสาร ถุง กิโลกรัม
+น้ำผลไม้ ขวด ลิตร
+ริบบิ้น ม้วน เมตร
+ดินปลูก ถุง กิโลกรัม
+นม เหยือก ลิตร
+เชือก ขด เมตร
+ส้ม ลัง กิโลกรัม
+น้ำดื่ม ถัง ลิตร
+ผ้าฝ้าย พับ เมตร
+อาหารปลา ถุง กิโลกรัม
+น้ำมันพืช ขวด ลิตร
+สายไฟ ม้วน เมตร
+แป้งสาลี ถุง กิโลกรัม
+น้ำผึ้ง โหล ลิตร
+ผ้าลูกไม้ ม้วน เมตร
+มะม่วง ตะกร้า กิโลกรัม
+น้ำมะพร้าว ขวด ลิตร
+ด้าย ม้วน เมตร
+น้ำตาล ถุง กิโลกรัม
+น้ำสมุนไพร เหยือก ลิตร`.split("\n");
+for (let d = 0; d < 2; d++)
+  for (let l = 1; l <= 3; l++)
+    rows.forEach((row, i) => {
+      let [x, y, u] = row.split(" "),
+        n = 3 + (i % 6),
+        a = 2 + (i % 5) + l + (d ? ((i % 3) + 1) * 0.25 : 0),
+        b = 1 + (i % 4) + (d ? 0.5 : 0),
+        c = 2 + (i % 5 === 3 ? 2 * (i % 3) : i % 3) + (d ? 0.25 : 0),
+        t = n * a,
+        s = [],
+        q,
+        ans,
+        unit = u;
+      function calc(A, op, B, label) {
+        let v = { "+": A + B, "−": A - B, "×": A * B, "÷": A / B }[op];
+        s.push({ label, e: [A, op, B, "=", v] });
+        return v;
+      }
+      let qty = (v) => v + " " + u,
+        pack = n + " " + y,
+        each = y + "ละ " + qty(a),
+        start = "ร้านค้ามี" + x + " ",
+        end = " เหลือ" + x + "กี่" + u;
+      if (i % 5 === 4) ((y = "ถุง"), (each = y + "ละ " + qty(a)));
+      switch (i % 5) {
+        case 0:
+          q = start + pack + " " + each;
+          ans = calc(n, "×", a, "ปริมาณทั้งหมด");
+          if (l > 1) {
+            q += " ขายไป " + qty(b);
+            ans = calc(ans, "−", b, "หลังขาย");
+          }
+          if (l > 2) {
+            q += " รับเพิ่ม " + qty(c);
+            ans = calc(ans, "+", c, "หลังรับเพิ่ม");
+          }
+          q += l === 1 ? " มี" + x + "ทั้งหมดกี่" + u : end;
+          break;
+        case 1:
+          q = start + qty(t + (l > 1 ? b : 0) + (l > 2 ? c : 0));
+          ans = t + (l > 1 ? b : 0) + (l > 2 ? c : 0);
+          if (l > 1) {
+            q += " ขายไป " + qty(b);
+            ans = calc(ans, "−", b, "หลังขาย");
+          }
+          if (l > 2) {
+            q += " เก็บไว้ใช้เอง " + qty(c);
+            ans = calc(ans, "−", c, "ส่วนที่นำมาแบ่ง");
+          }
+          q +=
+            " แบ่งส่วนที่มีอยู่หลังหักรายการแล้วเป็น " +
+            n +
+            " ส่วนเท่า ๆ กัน แต่ละส่วนมี" +
+            x +
+            "กี่" +
+            u;
+          q = q.replace(
+            "ส่วนที่มีอยู่หลังหักรายการแล้ว",
+            l === 1 ? "ทั้งหมด" : "ส่วนที่เหลือ",
+          );
+          ans = calc(ans, "÷", n, "ปริมาณต่อส่วน");
+          break;
+        case 2:
+          q =
+            "วันแรกขาย" +
+            x +
+            "ได้ " +
+            qty(a) +
+            " วันที่สองขายได้มากกว่าวันแรก " +
+            qty(b);
+          ans = calc(a, "+", b, "ยอดวันที่สอง");
+          if (l > 1) ans = calc(a, "+", ans, "ยอดรวมสองวัน");
+          if (l > 2) {
+            q += " วันที่สามขายได้ " + qty(c);
+            ans = calc(ans, "+", c, "ยอดรวมสามวัน");
+          }
+          q +=
+            " " +
+            ["", "วันที่สอง", "รวมสองวัน", "รวมสามวัน"][l] +
+            "ขาย" +
+            x +
+            "ได้กี่" +
+            u;
+          break;
+        case 3:
+          q = start + qty(t + c) + " ขายไป ";
+          ans = a;
+          if (l > 1) {
+            q += pack + " " + each;
+            ans = calc(n, "×", a, "ปริมาณที่ขาย");
+          } else q += qty(a);
+          ans = calc(t + c, "−", ans, "ปริมาณที่เหลือ");
+          if (l === 3) {
+            q += " นำส่วนที่เหลือมาแบ่งให้เด็ก 2 คนเท่า ๆ กัน แต่ละคนได้กี่" + u;
+            ans = calc(ans, "÷", 2, "ปริมาณต่อคน");
+          } else q += end;
+          break;
+        case 4:
+          q = "ต้องการจัด" + x + " " + qty(t) + " เป็น" + y + " " + each;
+          ans = calc(t, "÷", a, "จำนวน" + y + "ที่ต้องใช้");
+          unit = y;
+          if (l === 1) q += " ต้องใช้กี่" + y;
+          else {
+            q += " มี" + y + "เปล่าอยู่แล้ว 2 " + y;
+            ans = calc(ans, "−", 2, "จำนวนที่ต้องซื้อเพิ่ม");
+            q += " ต้องซื้อ" + y + "เพิ่มกี่" + y;
+            if (l === 3) {
+              q = q.replace(
+                " ต้องซื้อ" + y + "เพิ่มกี่" + y,
+                " ซื้อ" +
+                  y +
+                  "ที่ขาดในราคา" +
+                  y +
+                  "ละ " +
+                  qty(b).split(" ")[0] +
+                  " บาท ต้องจ่ายกี่บาท",
+              );
+              ans = calc(ans, "×", b, "เงินที่ต้องจ่าย");
+              unit = "บาท";
+            }
+          }
+      }
+      if (s.length !== l || ans <= 0 || !Number.isFinite(ans)) throw Error(q);
+
+      const facts = [
+        [pack, each, l > 1 && "ขาย " + qty(b), l > 2 && "รับเพิ่ม " + qty(c)],
+        [
+          "มี " + qty(s[0].e[0]),
+          l > 1 && "ขาย " + qty(b),
+          l > 2 && "เก็บไว้ " + qty(c),
+          "แบ่ง " + n + " ส่วน",
+        ],
+        [
+          "วันแรก " + qty(a),
+          "วันที่สองมากกว่า " + qty(b),
+          l > 2 && "วันที่สาม " + qty(c),
+        ],
+        [
+          "มี " + qty(t + c),
+          l === 1 ? "ขาย " + qty(a) : "ขาย " + pack,
+          l > 1 && each,
+          l > 2 && "แบ่งให้ 2 คน",
+        ],
+        [
+          "ทั้งหมด " + qty(t),
+          each,
+          l > 1 && "มี 2 " + y,
+          l > 2 && "ราคา " + b + " บาทต่อ" + y,
+        ],
+      ][i % 5].filter(Boolean);
+      const goal = [
+        l === 1 ? "ปริมาณ" + x + "ทั้งหมด" : "ปริมาณ" + x + "ที่เหลือ",
+        "ปริมาณ" + x + "ต่อส่วน",
+        ["", "ยอดขายวันที่สอง", "ยอดขายรวมสองวัน", "ยอดขายรวมสามวัน"][l],
+        l === 3 ? "ปริมาณ" + x + "ต่อคน" : "ปริมาณ" + x + "ที่เหลือ",
+        ["", "จำนวนถุงที่ต้องใช้", "จำนวนถุงที่ต้องซื้อเพิ่ม", "เงินที่ต้องจ่าย"][l],
+      ][i % 5];
+      const inverse = s
+        .slice()
+        .reverse()
+        .map(({ e: [A, o, B, eq, V] }) => [
+          V,
+          { "+": "−", "−": "+", "×": "÷", "÷": "×" }[o],
+          B,
+          eq,
+          A,
+        ]);
+      bank.push({
+        id: (d ? "D" : "N") + l + "-" + String(i + 1).padStart(2, "0"),
+        d,
+        l,
+        q,
+        s,
+        goal,
+        facts,
+        inverse,
+        ans,
+        unit,
+        estimate: d || ans < 5 ? Math.round(ans) : Math.round(ans / 5) * 5,
+      });
+    });
+export function draw(pool, k, seen) {
+  const out = [];
+  while (out.length < k) {
+    let choices = pool.filter(
+      (x) => !seen.includes(x.id) && !out.includes(x.id),
+    );
+    if (!choices.length) {
+      seen.length = 0;
+      continue;
+    }
+    const { id } = choices[Math.floor(Math.random() * choices.length)];
+    seen.push(id);
+    out.push(id);
+  }
+  return out;
+}
+export function match(a, b) {
+  if (!a) return false;
+  const same = (v, w) =>
+    typeof w === "number"
+      ? /^\d+(\.\d+)?$/.test(v) && Number(v) === w
+      : ({ "*": "×", "/": "÷", "-": "−", x: "×" }[v] || v) === w;
+  return (
+    b.every((v, i) => same(a[i], v)) ||
+    (["×", "+"].includes(b[1]) &&
+      b.every((v, i) => same(a[i === 0 ? 2 : i === 2 ? 0 : i], v)))
+  );
+}
