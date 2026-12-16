@@ -39,7 +39,11 @@ export function estimate(s,m,text){
  }
  if(same) scores=[...weights[m]]
  if(checkNumber) scores[1]=Math.min(1,scores[1])
- if(!relevant) scores=[0,0,0,0]
+ // A single supporting fact deserves evidence credit, but not a complete explanation.
+ const oneFact=s.facts.some(f=>normalize(f)===normalize(text))
+ const partial=oneFact || (!relevant && words.size>=3 && s.facts.some(f=>coverage(f)>=.6))
+ if(!same && partial) scores=[Number(match>=.25),1,0,language]
+ else if(!same && !relevant) scores=[0,0,0,0]
  const tips=m?['ระบุใจความที่ครอบคลุมทั้งเรื่อง','ทบทวนสถานการณ์ เหตุการณ์สำคัญ และผลที่เกิดขึ้น','ย่อให้เหลือ 2–3 ประโยคด้วยคำของตนเอง','อ่านทวนคำเชื่อมและการสะกด']:
  ['ตอบคำถามให้ครบทุกส่วน','ยกหลักฐานจากเรื่องให้ครบสองส่วน','อธิบายว่าหลักฐานแต่ละส่วนสนับสนุนข้อสรุปอย่างไร','ทบทวนคำสะกดและเขียนเป็นประโยคสมบูรณ์']
  if(checkNumber)tips[1]='ตรวจตัวเลขและหน่วยกับบทอ่านอีกครั้ง'
