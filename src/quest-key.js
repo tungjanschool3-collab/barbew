@@ -12,7 +12,7 @@ export function teacherPage(p) {
   c.width = 1488;
   c.height = 2105;
   c.setAttribute("aria-label", "เฉลย 6 ขั้น " + p.id);
-  const g = c.getContext("2d");
+  const g = c.getContext("2d", { willReadFrequently: true });
   function box(x, y, w, h, color) {
     g.fillStyle = color;
     g.fillRect(x, y, w, h);

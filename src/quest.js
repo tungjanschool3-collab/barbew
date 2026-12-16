@@ -1396,6 +1396,8 @@ function answers(credential) {
   function toggle(article, open) {
     const preview = article.querySelector(".key-page"),
       control = article.querySelector("[data-view]");
+    const oldPage = preview.querySelector("canvas");
+    if (oldPage) oldPage.width = oldPage.height = 1;
     preview.replaceChildren();
     control.setAttribute("aria-expanded", String(open));
     control.textContent = open ? "ย่อใบงาน" : "ดูใบงาน";
@@ -1411,6 +1413,8 @@ function answers(credential) {
       toggle(article, !article.querySelector("canvas"));
   };
   $("query").oninput = $("group").onchange = () => {
+    for (const page of host.querySelectorAll(".key-page canvas"))
+      page.width = page.height = 1;
     visible = bank.filter(
       (p) =>
         p.id.startsWith($("group").value) &&
