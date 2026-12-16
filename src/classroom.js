@@ -25,7 +25,8 @@ let account = JSON.parse(sessionStorage.getItem("bb.account") || "null"),
   pending = Promise.resolve();
 export const connected = () => !!account;
 export const session = () => account?.profile;
-export const store = () => (connected() ? sessionStorage : localStorage);
+const memory=new Map(),guest={getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)};
+export const store = () => (connected() ? sessionStorage : guest);
 export const slot = () => (account ? "bb.active" : null);
 function persist() {
   sessionStorage.setItem("bb.account", JSON.stringify(account));
@@ -38,7 +39,7 @@ export function logout() {
 }
 export function status() {
   return account
-    ? '<button id="cloudStatus" type="button" title="แตะเพื่อบันทึกซ้ำหรือดูรหัสส่วนตัว"></button>'
+    ? '<button id="cloudStatus" type="button" title="แตะเพื่อบันทึกซ้ำ"></button>'
     : "";
 }
 function display() {
@@ -84,33 +85,6 @@ export function flush(run) {
   return action;
 }
 const code = (t) => t.match(/.{4}/g).join("-");
-export async function login(token, profile, local) {
-  const creating = !token;
-  token = creating
-    ? crypto.randomUUID().replaceAll("-", "")
-    : token.replace(/[\s-]/g, "").toLowerCase();
-  if (!/^[a-f0-9]{32}$/.test(token)) throw Error("กรอกรหัสส่วนตัวให้ครบ 32 ตัว");
-  const data = await post({
-    op: creating ? "create" : "load",
-    token,
-    arg: profile,
-  });
-  logout();
-  account = { profile: data.profile, token, rev: data.rev };
-  persist();
-  const current = data.run || local;
-  if (current) {
-    current.batch ??= crypto.randomUUID();
-    sessionStorage.setItem("bb.active", JSON.stringify(current));
-    if (!data.run) {
-      queue(current);
-      await flush(current).catch(() =>
-        alert("คัดลอกชุดเดิมไว้ในแท็บนี้แล้ว กรุณาลองซิงก์อีกครั้ง"),
-      );
-    }
-  }
-  return data.profile;
-}
 export async function latest() {
   const a = account;
   if (!a) return false;
@@ -122,15 +96,9 @@ export async function latest() {
   if (a !== account) return false;
   if (data.run) sessionStorage.setItem("bb.active", JSON.stringify(data.run));
   else sessionStorage.removeItem("bb.active");
-  account = { profile: data.profile, token: a.token, rev: data.rev };
+  account = { ...a,profile: data.profile, token: a.token, rev: data.rev };
   persist();
   return true;
-}
-export function showCode() {
-  prompt(
-    "เก็บรหัสส่วนตัวไว้เข้าเครื่องอื่น ห้ามให้เพื่อนเห็น กด Ctrl+C เพื่อคัดลอก",
-    code(account.token),
-  );
 }
 export function bind(getRun) {
   display();
@@ -139,7 +107,7 @@ export function bind(getRun) {
   b.onclick = async () => {
     try {
       await flush(getRun());
-      showCode();
+      display();
     } catch (e) {
       alert(e.message);
     }

@@ -1,8 +1,12 @@
 import { scryptSync } from "node:crypto";
-export async function requestCloud(op, token, arg = {}) {
+export async function requestCloud(op, token, arg = {}, club = false) {
   const response = await fetch(
     "https://ynllscjnxjnizdakjyee.supabase.co/rest/v1/rpc/" +
-      (["roster", "rotate"].includes(op) ? "barbew_accounts" : "barbew_v1"),
+      (club
+        ? "barbew_club"
+        : ["roster", "rotate"].includes(op)
+          ? "barbew_accounts"
+          : "barbew_v1"),
     {
       method: "POST",
       headers: {

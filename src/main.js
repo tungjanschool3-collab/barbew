@@ -194,9 +194,6 @@ const fontSizeRange = document.getElementById("fontSizeRange");
 const problemIndexLabel = document.getElementById("problemIndex");
 const fileUpload = document.getElementById("fileUpload");
 const saveStatus = document.getElementById("saveStatus");
-const STORAGE_KEY = "barbew.decimal-problems.v1";
-const DRAWINGS_KEY = "barbew.decimal-drawings.v1";
-
 const DEFAULT_PROBLEMS = [
   "กระสอบข้าวสารใบหนึ่งมีน้ำหนักเป็น 3 เท่าของน้ำหนักตัวแทนคนที่ 2 กระสอบข้าวสารหนักกี่กิโลกรัม",
   "สมมติมีข้าวสารหนักเท่ากับน้ำหนักของตัวแทนคนที่ 3 ถ้านำข้าวสารมาแบ่งใส่ถุง ถุงละ 0.5 กิโลกรัม จะได้ข้าวสารเต็มถุงกี่ถุง และเหลือข้าวสารกี่กิโลกรัม",
@@ -220,49 +217,7 @@ const DEFAULT_PROBLEMS = [
   "นักเรียนเก็บเห็ดได้ 5.4 กิโลกรัมในตอนเช้า และเก็บได้อีก 3.6 กิโลกรัมในตอนบ่าย นำเห็ดทั้งหมดแบ่งใส่ถุง ถุงละ 0.45 กิโลกรัม ถ้าขายหมดในราคาถุงละ 28.50 บาท จะได้เงินกี่บาท",
 ];
 
-function loadSavedProblems() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-
-function persistProblems() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(problems));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function loadSavedDrawings() {
-  try {
-    const raw = localStorage.getItem(DRAWINGS_KEY);
-    const parsed = raw ? JSON.parse(raw) : null;
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function persistDrawings() {
-  try {
-    localStorage.setItem(DRAWINGS_KEY, JSON.stringify(drawings));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-const savedProblems = loadSavedProblems();
-let problems = savedProblems || DEFAULT_PROBLEMS.slice();
-let drawings = loadSavedDrawings();
-let currentIndex = 0;
+let problems=DEFAULT_PROBLEMS.slice(),drawings=[],currentIndex=0;
 
 // Snapshot whatever is currently on the canvas into the drawing slot for
 // the problem we're about to navigate away from.
@@ -312,14 +267,6 @@ document.getElementById("btnNewProblem").addEventListener("click", () => {
   problemText.focus();
 });
 
-document.getElementById("btnSaveProblem").addEventListener("click", () => {
-  problems[currentIndex] = problemText.value;
-  saveCurrentDrawing();
-  const drawingSaved = persistDrawings();
-  const problemsSaved = persistProblems();
-  flashSaveStatus(drawingSaved && problemsSaved ? "✅ บันทึกแล้ว" : "บันทึกไม่สำเร็จ กรุณาตรวจสอบพื้นที่จัดเก็บของเบราว์เซอร์");
-});
-
 fileUpload.addEventListener("change", async (e) => {
   const files = [...e.target.files];
   if (!files.length) return;
@@ -336,18 +283,12 @@ fileUpload.addEventListener("change", async (e) => {
     problems = allProblems;
     drawings = allProblems.map(() => []);
     currentIndex = 0;
-    const drawingSaved = persistDrawings();
-    const problemsSaved = persistProblems();
-    renderProblem();
-    flashSaveStatus(drawingSaved && problemsSaved ? "✅ นำเข้าและบันทึกแล้ว" : "นำเข้าแล้ว แต่บันทึกไม่สำเร็จ");
+    renderProblem();scheduleBook();
   }
   fileUpload.value = "";
 });
 
-window.addEventListener("beforeunload", () => {
-  saveCurrentDrawing();
-  persistDrawings();
-});
+
 
 renderProblem();
 
@@ -738,3 +679,70 @@ existingPdfInput.addEventListener("change", async () => {
     existingPdfInput.value = "";
   }
 });
+import {api,member} from './member.js'
+const who=member(),titleBox=document.getElementById('bookTitle'),saveBtn=document.getElementById('btnSaveProblem'),sendBtn=document.getElementById('sendBook')
+let bookID=crypto.randomUUID(),version=0,parentID=null,changed=false,delayBook,chainBook=Promise.resolve(),sentBook=false
+function scheduleBook(){
+ if(!who||sentBook)return
+ saveBtn.textContent='รอบันทึก'
+ changed=true
+ clearTimeout(delayBook)
+ delayBook=setTimeout(()=>saveBook(false),1500)
+}
+function saveBook(send){
+ if(!who){flashSaveStatus('เข้าสู่ระบบเพื่อบันทึกงาน หรือดาวน์โหลด PDF');return}
+ clearTimeout(delayBook)
+ chainBook=chainBook.then(async()=>{
+ if(sentBook)return
+ if(send&&!confirm('ส่งชุดงานให้ครู โดยใช้ข้อที่กำลังเปิดเป็นหน้าตัวอย่าง?'))return
+ saveCurrentDrawing()
+ changed=false
+ saveBtn.textContent='กำลังบันทึก…'
+ if(send)document.body.inert=true
+ const body={problems,drawings,currentIndex,strokes:scratchPad.strokes,prompt:problemText.value,image:createWorksheetCanvas().toDataURL('image/jpeg',.76)}
+ const result=await api('write',{id:bookID,kind:'bar',parent:parentID,ver:version,title:titleBox.value.trim()||problemText.value.slice(0,60)||'งาน BarBew',body,send})
+ version=result.ver
+ sentBook=send
+ saveBtn.textContent='✓ บันทึกแล้ว'
+ if(send)location.href='/club/#books'
+ else history.replaceState(null,'','/?book='+bookID)
+ }).catch(e=>{changed=true;saveBtn.textContent='ลองบันทึกอีกครั้ง';document.body.inert=false;alert(e.message)})
+ return chainBook
+}
+saveBtn.onclick=()=>saveBook(false)
+sendBtn.onclick=()=>saveBook(true)
+if(who){
+ document.getElementById('clubLink').textContent='👤 '+who.profile.name
+ const params=new URLSearchParams(location.search),id=params.get('book')||params.get('copy')
+ async function openBook(){
+ if(id){
+ document.body.inert=true
+ const b=await api('read',{id})
+ if(b.kind!=='bar')throw Error('ชุดงานไม่ถูกต้อง')
+ if(params.has('book')&&!b.sent){bookID=id;version=b.ver}else parentID=id
+ titleBox.value=b.title
+ ;({problems,drawings,currentIndex}=b.body)
+ renderProblem()
+ scratchPad.strokes=b.body.strokes||[]
+ scratchPad._redraw()
+ document.body.inert=false
+ if(who.staff&&params.has('copy')){saveBtn.hidden=sendBtn.hidden=true;titleBox.readOnly=true;return}
+ }
+ for(const evt of ['input','change','pointerup','keyup'])document.addEventListener(evt,e=>{
+ if(!e.target.closest('a,#sendBook,#btnSaveProblem')&&(evt!=='pointerup'||e.target.closest('canvas,button,svg,.block')))scheduleBook()
+ })
+ window.addEventListener('beforeunload',e=>{if(changed||saveBtn.textContent==='กำลังบันทึก…'){e.preventDefault();e.returnValue=''}})
+ document.addEventListener('click',async e=>{
+ const a=e.target.closest('a[href^="/"]')
+ if(!a)return
+ e.preventDefault()
+ if(changed)await saveBook(false)
+ await chainBook
+ if(!changed)location.href=a.href
+ })
+ }
+ openBook().catch(e=>{alert(e.message);location.href='/club/'})
+}else{
+ saveBtn.textContent='ทดลอง • ไม่เก็บงาน'
+ titleBox.hidden=sendBtn.hidden=true
+}

@@ -1,3 +1,4 @@
+import './member.js'
 import * as cloud from "./classroom.js";
 import { mascot, react, motionLabel, toggleMotion } from "./reader.js";
 import { teacherPage, teacherPDF } from "./quest-key.js";
@@ -48,7 +49,7 @@ const colors = [
 const levels = ["ง่าย", "ปานกลาง", "ยาก"],
   domains = ["จำนวนนับ", "ทศนิยม"];
 let user =
-    cloud.session() || JSON.parse(localStorage.getItem("wat.player") || "{}"),
+    cloud.session() || {},
   run,
   index = 0,
   p,
@@ -161,7 +162,7 @@ function top() {
     " " +
     esc(user.grade) +
     "</span>" +
-    cloud.status() +
+    ' <a href="/club/">สมาชิก</a> ' + cloud.status() +
     btn(
       sound ? "🔊" : "🔇",
       (el) => {
@@ -190,37 +191,6 @@ function top() {
   );
 }
 
-async function connect(create) {
-  const profile = {
-    name: $("student").value.trim(),
-    grade: $("grade").value.trim(),
-  };
-  if (create && (!profile.name || !profile.grade))
-    return note("กรอกชื่อและระดับชั้นก่อนนะครับ");
-  const token = $("restoreCode").value.trim();
-  if (!create && !token) return note("กรอกรหัสส่วนตัวที่ได้จากเครื่องแรก");
-  const local = create
-    ? JSON.parse(
-        localStorage.getItem(
-          "wat.v3." + JSON.stringify([profile.name, profile.grade]),
-        ) || "null",
-      )
-    : null;
-  if (local && !confirm("คัดลอกชุดเดิมของชื่อนี้ไปยังบัญชีใหม่หรือไม่")) return;
-  const b = app;
-  b.inert = true;
-  try {
-    user = await cloud.login(token && !create ? token : "", profile, local);
-    run = null;
-    home(1);
-    if (create) cloud.showCode();
-    else note("เปิดงานล่าสุดแล้ว");
-  } catch (e) {
-    alert(e.message);
-  } finally {
-    b.inert = false;
-  }
-}
 async function leave() {
   try {
     await cloud.flush(run);
@@ -229,13 +199,13 @@ async function leave() {
   }
   if (
     cloud.connected() &&
-    !confirm("จดรหัสส่วนตัวแล้วหรือยัง? ออกจากระบบจะล้างงานคลาวด์ในแท็บนี้")
+    !confirm("ออกจากระบบบนเครื่องนี้หรือไม่?")
   )
     return;
   cloud.logout();
   user = {};
   run = null;
-  localStorage.removeItem("wat.player");
+
   home();
 }
 function sendButton(items) {
@@ -244,7 +214,7 @@ function sendButton(items) {
   return btn(
     cloud.connected()
       ? "ส่งงานให้ครู • " + ready.length + " ข้อ"
-      : "เปิดคลาวด์เพื่อส่งงาน",
+      : "เข้าสู่ระบบก่อนเริ่มเพื่อส่งงาน",
     async (b) => {
       if (!cloud.connected()) {
         home();
@@ -303,7 +273,7 @@ function home(n = 0) {
           esc(user.grade) +
           "</p>" +
           btn("ไปเลือกด่าน", () => home(1), "go") +
-          btn("ดูรหัสส่วนตัว", cloud.showCode) +
+          '<p><a href="/club/#books">คลังงาน</a> · <a href="/club/#game">เกม 10 ด่าน</a> · <a href="/club/#thai">ยอดนักอ่าน</a></p>' +
           btn("โหลดงานล่าสุดจากคลาวด์", async () => {
             app.inert = true;
             try {
@@ -315,16 +285,13 @@ function home(n = 0) {
             }
           }) +
           btn("ออกจากระบบ", leave) +
-          "<p>ย้ายเครื่องโดยใช้รหัสส่วนตัว • ออกจากระบบทุกครั้งเมื่อใช้เครื่องร่วมกัน</p>"
+          "<p>ย้ายเครื่องโดยเข้าสู่ระบบสมาชิก • ออกจากระบบทุกครั้งเมื่อใช้เครื่องร่วมกัน</p>"
         : "<h1>น้องนักอ่าน<br>พิชิตโจทย์ปัญหา</h1><label>ชื่อ–นามสกุล" +
           field("student", user.name, "ชื่อและนามสกุล") +
           "</label><label>ระดับชั้น" +
           field("grade", user.grade, "เช่น ป.5/1", 15) +
           '</label><div class="cloudBox" id="cloudBox">' +
-          btn("☁ เปิดใช้คลาวด์ครั้งแรก", () => connect(true), "on") +
-          '<p>บันทึกชื่อ ชั้น และงานใน Supabase • เก็บรหัสส่วนตัวไว้ย้ายเครื่อง</p><details><summary>มีรหัสแล้ว • เปิดงานจากเครื่องอื่น</summary><input id="restoreCode" type="password" placeholder="รหัสส่วนตัว" autocomplete="off">' +
-          btn("เปิดงานล่าสุด", () => connect(false), "go") +
-          "</details></div><small>เล่นเฉพาะเครื่องนี้</small> " +
+          '<a href="/club/">เข้าสู่ระบบสมาชิก • บันทึกและส่งงาน</a></div><small>ทดลองเล่นโดยไม่บันทึก</small> ' +
           btn(
             "เริ่มเรียน →",
             () => {
@@ -332,7 +299,7 @@ function home(n = 0) {
                 grade = $("grade").value.trim();
               if (!name || !grade) return note("กรอกชื่อและระดับชั้นก่อนนะครับ");
               user = { name, grade };
-              localStorage.setItem("wat.player", JSON.stringify(user));
+
               home(1);
             },
             "go",
@@ -341,7 +308,7 @@ function home(n = 0) {
           btn("เปลี่ยนผู้เล่น", () => {
             user = {};
             run = null;
-            localStorage.removeItem("wat.player");
+
             home();
           })
       : "<h1>" +
@@ -390,7 +357,8 @@ function home(n = 0) {
     body +
     "</div></main>";
 }
-function start(k) {
+async function start(k) {
+ if(run&&cloud.connected())try{await cloud.flush(run)}catch(e){return alert(e.message)}
   if (
     run &&
     run.items.some((x) => !x.done) &&
@@ -1205,7 +1173,7 @@ function answers(credential) {
     busy = false;
   app.innerHTML =
     top() +
-    '<main class="keys"><div class="filters row">' +
+    '<main class="keys"><div class="filters row"><a href="/club/#admin">จัดการสมาชิกและข้อสอบ</a>' +
     field("query", "", "ค้นหารหัสหรือโจทย์") +
     '<select id="group" aria-label="ชุดโจทย์"><option value="">ทุกชุด</option>' +
     domains
@@ -1319,3 +1287,10 @@ function answers(credential) {
   $("query").oninput();
 }
 home();
+
+document.addEventListener("click",async e=>{
+ const a=e.target.closest('a[href^="/"]')
+ if(!a||!cloud.connected()||!run)return
+ e.preventDefault()
+ try{await cloud.flush(run);location.href=a.href}catch(err){alert(err.message)}
+})

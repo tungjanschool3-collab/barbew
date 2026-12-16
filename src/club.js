@@ -1,0 +1,1889 @@
+import "./club.css";
+import bear from "./reader.svg";
+import {
+  member,
+  clearSession,
+  api,
+  esc as E,
+  signIn,
+  allBooks,
+  csvFile,
+  parseCSV,
+  download,
+} from "./member.js";
+import { missions, levels, stories, task, steps, rubric } from "./thai.js";
+import { bank } from "./quest-bank.js";
+import { pdf } from "./quest-paper.js";
+import { PDFDocument } from "pdf-lib";
+const $ = (id) => document.getElementById(id),
+  hub = $("hub"),
+  modal = $("modal"),
+  me = member(),
+  time = (v) => new Date(v).toLocaleString("th-TH");
+let admin,
+  timeout,
+  lock,
+  actions = [],
+  busy = false,
+  dirty = false,
+  leaving = null;
+const staff = () => !!(admin || me?.staff),
+  call = (op, arg) => api(op, arg, admin);
+const tone = () => {
+  if (localStorage.getItem("wat.sound") === "off") return;
+  try {
+    const c = new AudioContext(),
+      o = c.createOscillator(),
+      g = c.createGain();
+    o.frequency.value = 700;
+    g.gain.setValueAtTime(0.06, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.19);
+    o.connect(g).connect(c.destination);
+    o.start();
+    o.stop(c.currentTime + 0.2);
+    o.onended = () => c.close();
+  } catch {}
+};
+function notify(s) {
+  clearTimeout(timeout);
+  $("toast").textContent = s;
+  timeout = setTimeout(() => ($("toast").textContent = ""), 4500);
+}
+function fail(e) {
+  if (modal.open) alert(e.message);
+  else notify(e.message);
+}
+const btn = (label, fn, c = "", extra = "") =>
+  '<button type="button" class="' +
+  c +
+  '" data-action="' +
+  (actions.push(fn) - 1) +
+  '" ' +
+  extra +
+  ">" +
+  E(label) +
+  "</button>";
+const link = (label, url, c = "") =>
+  '<a class="btn ' + c + '" href="' + E(url) + '">' + E(label) + "</a>";
+const input = (id, label, value = "", type = "text", extra = "") =>
+  "<label>" +
+  E(label) +
+  '<input id="' +
+  id +
+  '" type="' +
+  type +
+  '" value="' +
+  E(value) +
+  '" ' +
+  extra +
+  "></label>";
+const val = (id) => $(id).value.trim();
+const area = (id, label, v = "", max = 3000) =>
+  "<label>" +
+  E(label) +
+  '<textarea id="' +
+  id +
+  '" maxlength="' +
+  max +
+  '">' +
+  E(v) +
+  "</textarea></label>";
+const select = (id, label, options, active = "") =>
+  "<label>" +
+  E(label) +
+  '<select id="' +
+  id +
+  '">' +
+  options
+    .map(
+      ([k, v]) =>
+        '<option value="' +
+        E(k) +
+        '" ' +
+        (String(active) === String(k) ? "selected" : "") +
+        ">" +
+        E(v) +
+        "</option>",
+    )
+    .join("") +
+  "</select></label>";
+const wrap = (s, c = "panel") =>
+  '<section class="' + c + '">' + s + "</section>";
+const row = (s) => '<div class="actions">' + s + "</div>";
+const hero = (title, desc) =>
+  wrap(
+    "<div><small>BARBEW • ห้องเรียนของเรา</small><h1>" +
+      E(title) +
+      "</h1><p>" +
+      E(desc) +
+      '</p></div><img alt="หมีนักอ่าน" src="' +
+      bear +
+      '">',
+    "hero",
+  );
+function pop(s) {
+  modal.innerHTML = s + row(btn("ปิด", () => modal.close()));
+  if (!modal.open) modal.showModal();
+}
+modal.onclose = () => {
+  modal.innerHTML = "";
+};
+function renew() {
+  clearTimeout(lock);
+  if (staff())
+    lock = setTimeout(() => {
+      clearSession();
+      location.replace("/club/");
+    }, 900000);
+}
+for (const event of ["pointerdown", "keydown"])
+  document.addEventListener(event, renew);
+window.addEventListener("beforeunload", (e) => {
+  if (dirty) {
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-action]");
+  if (!b || busy) return;
+  const f = actions[+b.dataset.action];
+  if (!f) return;
+  try {
+    busy = true;
+    b.disabled = true;
+    await f(b);
+  } catch (err) {
+    fail(err);
+  } finally {
+    busy = false;
+    if (b.isConnected) b.disabled = false;
+  }
+});
+const logout = () => {
+  if (dirty && !confirm("ยังไม่ได้บันทึก ต้องการออกหรือไม่")) return;
+  dirty = false;
+  clearSession();
+  location.replace("/club/");
+};
+function page() {
+  actions = [];
+  renew();
+  leaving = null;
+  $("nav").innerHTML =
+    (me || admin ? btn("หน้าสมาชิก", dashboard) + btn("คลังงาน", library) : "") +
+    link("BarBew", "/") +
+    link("น้องนักอ่าน", "/wat/") +
+    (me || admin ? btn("ออกจากระบบ", logout, "warn") : "");
+  hub.innerHTML = "";
+  window.scrollTo(0, 0);
+}
+function auth(mode = "signin") {
+  page();
+  const activate = mode === "activate",
+    master = mode === "admin";
+  hub.innerHTML =
+    hero(
+      master ? "ผู้ดูแลระบบ" : "สมาชิก BarBew",
+      "ใช้บัญชีเดียวกันทั้งห้องวาดบาร์และน้องนักอ่าน",
+    ) +
+    '<div class="pair">' +
+    wrap(
+      "<h2>" +
+        (master ? "ยืนยันรหัสผู้ดูแล" : activate ? "เปิดใช้บัตรจากครู" : "เข้าสู่ระบบ") +
+        '</h2><form id="loginForm">' +
+        (master
+          ? input(
+              "adminPin",
+              "รหัสครูผู้ดูแล",
+              "",
+              "password",
+              'inputmode="numeric" required maxlength="9"',
+            )
+          : input(
+              "login",
+              "รหัสสมาชิก",
+              "",
+              "text",
+              'required autocomplete="username"',
+            ) +
+            (activate
+              ? input(
+                  "activation",
+                  "รหัสเปิดใช้ครั้งเดียวจากครู",
+                  "",
+                  "password",
+                  'required autocomplete="off"',
+                )
+              : "") +
+            input(
+              "password",
+              activate ? "ตั้งรหัสผ่านอย่างน้อย 8 ตัว" : "รหัสผ่าน",
+              "",
+              "password",
+              'required minlength="8" maxlength="120"',
+            ) +
+            (activate
+              ? input("again", "ยืนยันรหัสผ่าน", "", "password", "required")
+              : "")) +
+        '<p id="loginError" role="alert"></p><button class="primary" id="go">' +
+        (activate ? "เปิดใช้และเข้าสู่ระบบ" : "เข้าสู่ระบบ") +
+        "</button></form>" +
+        row(
+          btn(
+            activate || master ? "กลับไปเข้าสู่ระบบ" : "ครั้งแรก / ได้รหัสใหม่จากครู",
+            () => auth(activate || master ? "signin" : "activate"),
+          ),
+        ),
+    ) +
+    wrap(
+      "<h2>บัญชีของโรงเรียน</h2><p>รับบัตรจากครูแล้วตั้งรหัสผ่านส่วนตัว หากลืมรหัสให้แจ้งชื่อ ชั้น และเลขที่กับครู งานที่บันทึกไว้ยังอยู่ในบัญชีเดิม</p><p>เมื่อใช้เครื่องร่วมกัน ให้ออกจากระบบก่อนส่งต่อเครื่อง</p>" +
+        row(btn("Admin • จัดการระบบ", () => auth("admin"))) +
+        row(link("ทดลองวาดบาร์", "/") + link("ทดลองแก้โจทย์", "/wat/")) +
+        "<small>การทดลองไม่เก็บงานหลังปิดหน้า</small>",
+    ) +
+    "</div>";
+  $("loginForm").onsubmit = async (e) => {
+    e.preventDefault();
+    $("go").disabled = true;
+    try {
+      if (master) {
+        const p = val("adminPin");
+        if (!/^\d{9}$/.test(p)) throw Error("กรอกรหัสครูให้ครบ");
+        await api("edit", {}, p);
+        admin = p;
+        dashboard();
+        return;
+      }
+      if (activate && $("password").value !== $("again").value)
+        throw Error("รหัสผ่านไม่ตรงกัน");
+      await signIn({
+        login: val("login").toLowerCase(),
+        password: $("password").value,
+        code: activate ? val("activation") : "",
+      });
+      location.replace("/club/");
+    } catch (e) {
+      $("loginError").textContent = e.message;
+      $("go").disabled = false;
+    }
+  };
+}
+function dashboard() {
+  if (dirty && !confirm("ออกโดยไม่บันทึกการแก้ไขหรือไม่")) return;
+  dirty = false;
+  page();
+  const card = (title, desc, b) =>
+    wrap("<h2>" + title + "</h2><p>" + desc + "</p>" + row(b), "card");
+  hub.innerHTML =
+    hero(
+      admin ? "ห้องควบคุม Admin" : "สวัสดี " + me.profile.name,
+      admin
+        ? "จัดการสมาชิก คลังข้อสอบ และงานที่ส่ง"
+        : me.room + " • ปี " + me.yr + " • " + me.login,
+    ) +
+    '<div class="grid">' +
+    (staff()
+      ? card(
+          "ทะเบียนสมาชิก",
+          "สร้างบัตร นำเข้ารายชื่อ และรีเซ็ตบัญชี",
+          btn("จัดการสมาชิก", roster, "primary"),
+        ) +
+        card(
+          "ตรวจงานและคะแนน",
+          "ดูสถานะตามห้อง คืนงานพร้อมคำแนะนำ",
+          btn("งานนักเรียน", library, "primary") + btn("รายงานรายห้อง", report),
+        )
+      : card(
+          "คลังงานของฉัน",
+          "กลับมาทำต่อ ดูงานเก่า และข้อเสนอแนะจากครู",
+          btn("เปิดคลังงาน", library, "primary"),
+        )) +
+    (admin
+      ? card(
+          "คลังเกม 100 ข้อ",
+          "แก้ไข เพิ่มข้อ สร้างฉบับร่าง และเผยแพร่รายด่าน",
+          btn("จัดการข้อสอบ", () => editStage(1), "primary") +
+            btn("ประวัติ", audit),
+        )
+      : "") +
+    (!admin
+      ? card(
+          "BarBew",
+          "วาดบาร์โมเดล เขียนทด และบันทึกเป็นเล่ม",
+          link("เปิดสมุดวาด", "/", "primary"),
+        ) +
+        card(
+          "น้องนักอ่าน",
+          "แก้โจทย์คณิตศาสตร์ 6 ขั้น 120 ข้อ",
+          link("เลือกโจทย์", "/wat/", "primary"),
+        ) +
+        card(
+          "เกาะนักคิด",
+          "ฝึกวางป้าย 10 ด่าน เก็บดาวและทำลายสถิติ",
+          btn("แผนที่ด่าน", gameMap, "primary"),
+        ) +
+        card(
+          "ยอดนักอ่าน ป.6",
+          "ฝึกให้เหตุผลและสรุปใจความสำคัญ 6 ขั้น",
+          btn("เลือกบทอ่าน", thaiList, "primary"),
+        )
+      : "") +
+    "</div>";
+}
+function tickets(cards) {
+  pop(
+    "<h2>บัตรเปิดใช้ • แสดงครั้งนี้เท่านั้น</h2><p>พิมพ์และตัดแจกเฉพาะเจ้าของบัญชี</p>" +
+      cards
+        .map((c) =>
+          wrap(
+            "<b>" +
+              E(c.name) +
+              "</b><br>barbew.vercel.app/club/ • " +
+              E(c.login) +
+              "<br>รหัสเปิดใช้ <code>" +
+              E(c.code.match(/.{4}/g).join("-")) +
+              "</code><br><small>เลือก ครั้งแรก / ได้รหัสใหม่จากครู แล้วตั้งรหัสผ่าน</small>",
+            "panel ticket",
+          ),
+        )
+        .join("") +
+      row(
+        btn("พิมพ์บัตร", () => window.print(), "primary") +
+          btn("คัดลอกบัตร", () =>
+            navigator.clipboard
+              .writeText(
+                cards
+                  .map((c) => [c.name, c.login, c.code].join(" • "))
+                  .join("\n"),
+              )
+              .then(() => alert("คัดลอกแล้ว")),
+          ),
+      ),
+  );
+}
+const cols = ["ชื่อ", "ชั้น/ห้อง", "เลขที่", "ปีการศึกษา", "รหัสสมาชิก"];
+async function roster() {
+  const list = await call("roster2");
+  page();
+  hub.innerHTML =
+    hero(
+      "ทะเบียนสมาชิก",
+      admin
+        ? "กำหนดครูประจำห้อง จัดชั้น และดูแลรหัส"
+        : "ห้อง " + me.room + " • ปี " + me.yr,
+    ) +
+    wrap(
+      row(
+        btn("เพิ่มสมาชิก", () => registration(), "primary") +
+          btn("นำเข้า CSV", uploadStudents) +
+          btn("ดาวน์โหลดแม่แบบ", () =>
+            csvFile(
+              [
+                cols,
+                [
+                  "ตัวอย่าง",
+                  admin ? "ป.6/1" : me.room,
+                  "1",
+                  admin ? "2569" : me.yr,
+                  "p60101",
+                ],
+              ],
+              "members",
+            ),
+          ),
+      ) +
+        input("find", "ค้นชื่อ ห้อง เลขที่ หรือรหัสสมาชิก") +
+        '<div id="rows"></div>',
+    );
+  $("find").oninput = () => {
+    $("rows").innerHTML =
+      list
+        .filter((r) =>
+          [r.profile.name, r.room, r.login, r.seat]
+            .join(" ")
+            .toLowerCase()
+            .includes(val("find").toLowerCase()),
+        )
+        .map((r) =>
+          wrap(
+            "<b>" +
+              E(r.profile.name) +
+              "</b> • " +
+              E(r.room || r.profile.grade) +
+              " • " +
+              E(r.seat) +
+              " • " +
+              E(r.yr) +
+              "<br>" +
+              E(r.login || "บัญชีเดิม") +
+              " · " +
+              (r.staff ? "ครู" : "นักเรียน") +
+              " • " +
+              (!r.login
+                ? "รอผูกทะเบียน"
+                : !r.active
+                  ? "ปิดใช้งาน"
+                  : r.ready
+                    ? "เปิดใช้แล้ว"
+                    : "รอเปิดใช้") +
+              " • #" +
+              r.id.slice(0, 8) +
+              row(
+                !r.login
+                  ? btn("ผูกบัญชีเดิม", () => registration(r))
+                  : btn(r.active ? "รีเซ็ตรหัส" : "เปิดใช้อีกครั้ง", () =>
+                      manage(r, "reset"),
+                    ) +
+                      (r.active
+                        ? btn("ปิดใช้งาน", () => manage(r, "disable"), "warn")
+                        : "") +
+                      (admin ? btn("ย้ายห้อง", () => registration(r, true)) : ""),
+              ),
+          ),
+        )
+        .join("") || "ยังไม่มีสมาชิก";
+  };
+  $("find").oninput();
+}
+function registration(r, move = false) {
+  pop(
+    "<h2>" +
+      (move ? "ย้ายห้อง" : r ? "ผูกบัญชีเดิม" : "ลงทะเบียน") +
+      "</h2>" +
+      input(
+        "name",
+        "ชื่อผู้ใช้ในห้อง",
+        r?.profile.name,
+        "text",
+        r ? "readonly" : 'maxlength="50"',
+      ) +
+      '<div class="formgrid">' +
+      input(
+        "room",
+        "ชั้น/ห้อง",
+        r?.room || r?.profile.grade || me?.room,
+        "text",
+        admin ? 'maxlength="15"' : "readonly",
+      ) +
+      input("seat", "เลขที่ / รหัสครู", r?.seat) +
+      input(
+        "yr",
+        "ปีการศึกษา",
+        r?.yr || me?.yr || "2569",
+        "text",
+        admin ? 'maxlength="4"' : "readonly",
+      ) +
+      "</div>" +
+      input(
+        "login",
+        "รหัสสมาชิก (a–z, 0–9, จุด, ขีด 3–32 ตัว)",
+        r?.login,
+        "text",
+        move ? "readonly" : "",
+      ) +
+      (admin && !r
+        ? select("role", "บทบาท", [
+            [0, "นักเรียน"],
+            [1, "ครูประจำห้อง"],
+          ])
+        : "") +
+      row(
+        btn(
+          "ตรวจข้อมูล",
+          async () => {
+            const a = {
+              id: r?.id,
+              name: val("name"),
+              room: val("room"),
+              seat: val("seat"),
+              yr: val("yr"),
+              login: val("login").toLowerCase(),
+              staff: $("role")?.value === "1",
+            };
+            if (move) {
+              if (!a.room || !a.seat || !/^\d{4}$/.test(a.yr))
+                throw Error("กรอกข้อมูลให้ครบ");
+              if (
+                !confirm(
+                  "ย้าย " +
+                    a.name +
+                    " ไป " +
+                    a.room +
+                    " ปี " +
+                    a.yr +
+                    " พร้อมประวัติงานเดิม?",
+                )
+              )
+                return;
+              await call("manage", { ...a, mode: "move" });
+              modal.close();
+              await roster();
+              return;
+            }
+            await register([a]);
+          },
+          "primary",
+        ),
+      ),
+  );
+}
+async function register(rows) {
+  if (
+    !rows.length ||
+    rows.length > 100 ||
+    rows.some(
+      (r) =>
+        !r.name ||
+        !r.room ||
+        !r.seat ||
+        !/^\d{4}$/.test(r.yr) ||
+        !/^[a-z0-9._-]{3,32}$/.test(r.login),
+    )
+  )
+    throw Error("ตรวจชื่อ เลขที่ ปี ห้อง และรหัสสมาชิกให้ครบ สูงสุด 100 คน");
+  for (const f of [(r) => r.login, (r) => [r.yr, r.room, r.seat].join("/")])
+    if (new Set(rows.map(f)).size !== rows.length)
+      throw Error("ชื่อผู้ใช้หรือเลขที่ในห้องซ้ำ");
+  pop(
+    "<h2>ตรวจสอบก่อนสร้าง " +
+      rows.length +
+      " บัญชี</h2>" +
+      rows
+        .map(
+          (r) =>
+            "<p>" +
+            E(
+              [
+                r.staff ? "ครู" : "นักเรียน",
+                r.name,
+                r.room,
+                r.seat,
+                r.yr,
+                r.login,
+              ].join(" • "),
+            ) +
+            "</p>",
+        )
+        .join("") +
+      row(
+        btn(
+          "ยืนยันและออกบัตร",
+          async () => {
+            const cards = await call("register", { rows });
+            await roster();
+            tickets(cards);
+          },
+          "primary",
+        ),
+      ),
+  );
+}
+function uploadStudents() {
+  pop(
+    "<h2>นำเข้ารายชื่อนักเรียน</h2><p>ใช้ CSV UTF-8 ตามแม่แบบ เรียง " +
+      cols.join(" • ") +
+      '</p><input id="csv" type="file" accept=".csv">' +
+      row(
+        btn("ตรวจรายชื่อ", async () => {
+          const f = $("csv").files[0];
+          if (!f) throw Error("เลือกไฟล์ CSV");
+          const [head, ...rows] = parseCSV(await f.text());
+          if (head?.join() !== cols.join()) throw Error("ใช้หัวตารางตามแม่แบบ");
+          await register(
+            rows.map(([name, room, seat, yr, login]) => ({
+              name,
+              room,
+              seat,
+              yr,
+              login: login?.toLowerCase(),
+            })),
+          );
+        }),
+      ),
+  );
+}
+async function manage(r, mode) {
+  const text =
+    mode === "reset"
+      ? "ยกเลิกรหัสเดิมและออกบัตรเปิดใช้ใหม่"
+      : "ระงับการเข้าใช้และเก็บงานเดิม";
+  if (
+    !confirm(
+      text +
+        " ให้ " +
+        r.profile.name +
+        " " +
+        r.room +
+        " #" +
+        r.id.slice(0, 8) +
+        " ใช่ไหม",
+    )
+  )
+    return;
+  if (admin && prompt("ยืนยันรหัส Admin") !== admin)
+    throw Error("ยกเลิกหรือรหัสไม่ตรง");
+  const data = await call("manage", { mode, id: r.id, version: r.key_version });
+  await roster();
+  if (data.code) tickets([{ ...r, name: r.profile.name, code: data.code }]);
+}
+async function audit() {
+  const list = await call("audit");
+  pop(
+    "<h2>ประวัติ 100 รายการล่าสุด</h2>" +
+      list
+        .map(
+          (r) =>
+            "<p>" +
+            E(
+              time(r.at_time) +
+                " • " +
+                r.actor +
+                " • " +
+                r.action +
+                " " +
+                JSON.stringify(r.detail),
+            ) +
+            "</p>",
+        )
+        .join(""),
+  );
+}
+const kinds = {
+  bar: "BarBew",
+  wat: "น้องนักอ่าน",
+  paper: "ใบงานคณิต",
+  thai: "ยอดนักอ่าน",
+  game: "เกาะนักคิด",
+};
+function state(d) {
+  return d.review
+    ? d.review.revise
+      ? "ส่งกลับให้แก้"
+      : "ครูตรวจแล้ว"
+    : d.kind === "game"
+      ? d.sent
+        ? d.passed === "true"
+          ? "ผ่าน"
+          : "ลองใหม่"
+        : "กำลังทำ"
+      : d.sent
+        ? "ส่งแล้ว"
+        : d.finished === "true"
+          ? "ทำเสร็จ"
+          : "กำลังทำ";
+}
+const points = (d) =>
+  d.review
+    ? d.review.marks.reduce((n, v) => n + v, 0) + "/10"
+    : d.kind === "game"
+      ? d.score + "/10"
+      : d.kind === "paper" && d.score != null
+        ? d.score + "/6"
+        : "";
+async function library() {
+  const docs = await allBooks(admin);
+  page();
+  hub.innerHTML =
+    hero(
+      staff() ? "แฟ้มงานนักเรียน" : "คลังงานของฉัน",
+      "เรียงจากงานล่าสุด • เลือกงานเพื่อกลับไปทำต่อหรือเปิดฉบับที่ส่ง",
+    ) +
+    wrap(
+      '<div class="formgrid">' +
+        select("kind", "วิชา", [["", "ทั้งหมด"], ...Object.entries(kinds)]) +
+        select("state", "สถานะ", [
+          ["", "ทั้งหมด"],
+          ...[...new Set(docs.map(state))].map((x) => [x, x]),
+        ]) +
+        input("date", "วันที่", "", "date") +
+        input("term", "ค้นเรื่อง ชื่อ หรือห้อง") +
+        "</div>",
+    ) +
+    '<p id="total"></p><div id="docs" class="grid"></div>';
+  const render = () => {
+    const filtered = docs.filter(
+      (d) =>
+        (!val("kind") || d.kind === val("kind")) &&
+        (!val("state") || state(d) === val("state")) &&
+        (!val("date") ||
+          new Date(d.updated).toLocaleDateString("sv-SE") === val("date")) &&
+        [d.title, d.profile.name, d.room, d.login]
+          .join(" ")
+          .toLowerCase()
+          .includes(val("term").toLowerCase()),
+    );
+    $("total").textContent = filtered.length + " รายการ";
+    $("docs").innerHTML =
+      filtered
+        .map((d) =>
+          wrap(
+            '<span class="badge">' +
+              kinds[d.kind] +
+              " • " +
+              state(d) +
+              "</span><h3>" +
+              E(d.title) +
+              "</h3><small>" +
+              E(d.profile.name + " " + d.room + " • " + time(d.updated)) +
+              "</small><b>" +
+              E(points(d)) +
+              "</b>" +
+              (d.review ? "<p>" + E(d.review.note) + "</p>" : "") +
+              row(btn("เปิดงาน", () => openDoc(d), "primary")),
+            "card",
+          ),
+        )
+        .join("") || "ยังไม่มีงานที่ตรงกับรายการ";
+  };
+  for (const id of ["term", "kind", "state", "date"]) $(id).oninput = render;
+  render();
+}
+async function report() {
+  const [people, docs] = await Promise.all([call("roster2"), allBooks(admin)]);
+  page();
+  hub.innerHTML =
+    hero("ภาพรวมห้องเรียน", "แสดงทุกคนรวมผู้ที่ยังไม่ได้เริ่ม คะแนนเกมแยกจากงานที่ครูตรวจ") +
+    wrap(
+      '<div class="formgrid">' +
+        select("room", "ชั้นและปี", [
+          ["", "ทุกห้อง"],
+          ...[
+            ...new Set(
+              people.filter((p) => p.room).map((p) => p.room + " • " + p.yr),
+            ),
+          ].map((r) => [r, r]),
+        ]) +
+        input("query", "ค้นชื่อหรือเลขที่") +
+        '</div><div id="rep"></div>',
+    );
+  const render = () => {
+    const data = [["ห้อง", "เลขที่", "ชื่อ", "งาน", "สถานะ", "คะแนน", "เวลา"]];
+    for (const p of people.filter(
+      (p) =>
+        !p.staff &&
+        (!val("room") || p.room + " • " + p.yr === val("room")) &&
+        [p.profile.name, p.seat].join(" ").includes(val("query")),
+    )) {
+      const jobs = docs.filter((d) => d.owner_id === p.id);
+      for (const d of jobs.length ? jobs : [null])
+        data.push([
+          p.room,
+          p.seat,
+          p.profile.name,
+          d?.title || "—",
+          d ? state(d) : "ยังไม่เริ่ม",
+          d ? points(d) : "",
+          d ? time(d.updated) : "",
+        ]);
+    }
+    $("rep").innerHTML =
+      row(btn("ดาวน์โหลดคะแนน CSV", () => csvFile(data, "BarBew-report"))) +
+      '<div class="scroll"><table>' +
+      data
+        .map(
+          (r) =>
+            "<tr>" + r.map((c) => "<td>" + E(c) + "</td>").join("") + "</tr>",
+        )
+        .join("") +
+      "</table></div>";
+  };
+  $("room").onchange = $("query").oninput = render;
+  render();
+}
+const itemPDF = async (items, profile) =>
+  download(
+    new Blob(
+      [
+        await pdf(
+          items.map((x) => [bank.find((p) => p.id === x.id), x]),
+          profile,
+        ),
+      ],
+      { type: "application/pdf" },
+    ),
+    "BarBew-" + items[0].id + ".pdf",
+  );
+async function openDoc(d) {
+  const b = await call("read", { id: d.id }),
+    v = b.body;
+  if (!staff() && !b.sent) {
+    if (b.kind === "thai") return thai(b);
+    if (b.kind === "game") return play(b);
+  }
+  page();
+  let content = "";
+  const copy = async () => {
+    if (b.kind === "thai")
+      return thai({
+        id: crypto.randomUUID(),
+        parent: b.id,
+        ver: 0,
+        body: { ...v, step: 4, checks: [], finished: false },
+      });
+    if (b.kind === "bar") location.href = "/?copy=" + b.id;
+  };
+  if (b.kind === "wat" || b.kind === "paper") {
+    const items = b.kind === "paper" ? [v.item] : v.items;
+    const profile = v.profile || d.profile;
+    if (b.kind === "paper") d.score = v.score;
+    content = items
+      .map((x, i) =>
+        wrap(
+          "<h3>" +
+            (i + 1) +
+            " • " +
+            E(x.id) +
+            "</h3><p>" +
+            E(bank.find((p) => p.id === x.id)?.q) +
+            "</p>" +
+            (x.done ? "ทำเสร็จแล้ว" : "ถึงขั้น " + (x.step + 1)) +
+            (x.done ? row(btn("PDF ข้อนี้", () => itemPDF([x], profile))) : ""),
+        ),
+      )
+      .join("");
+    if (!staff() && b.kind === "wat")
+      content =
+        row(
+          btn(
+            "เปิดชุดนี้ในน้องนักอ่าน",
+            async () => {
+              if (!confirm("เปิดชุดนี้เป็นชุดปัจจุบัน? ชุดก่อนหน้ายังอยู่ในคลัง")) return;
+              const acc = member();
+              await call("resume", { id: b.id, rev: acc.rev });
+              const data = await fetch("/api/wat-cloud", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ op: "load", token: acc.token }),
+              }).then((r) => r.json());
+              sessionStorage.setItem("bb.active", JSON.stringify(data.run));
+              sessionStorage.setItem(
+                "bb.account",
+                JSON.stringify({ ...acc, rev: data.rev, dirty: false }),
+              );
+              location.href = "/wat/";
+            },
+            "primary",
+          ),
+        ) + content;
+  } else if (b.kind === "game") content = reviewGame(v);
+  else if (b.kind === "bar")
+    content = wrap(
+      (staff() ? link("เปิดดูทุกข้อในชุด", "/?copy=" + b.id) : "") +
+        "<p>" +
+        E(v.prompt) +
+        "</p>" +
+        imageTag(v.image) +
+        row(
+          (!staff()
+            ? (!b.sent ? link("แก้ไขต่อ", "/?book=" + b.id, "primary") : "") +
+              btn("ทำสำเนา", copy)
+            : "") + btn("ดาวน์โหลด PDF", () => sheet(b, d)),
+        ),
+    );
+  else if (b.kind === "thai") {
+    const s = v.story || stories[v.storyId];
+    content =
+      wrap(storyHTML(s)) +
+      (staff() || d.review
+        ? wrap("<h3>แนวคำตอบ</h3>" + E(v.mission ? s.summary : s.reason))
+        : "") +
+      wrap(
+        thaiLines(v)
+          .map((x) => "<p>" + E(x) + "</p>")
+          .join("") +
+          row(
+            btn("ดาวน์โหลด PDF", () => sheet(b, d)) +
+              (!staff() ? btn("ทำฉบับแก้ไข", copy) : ""),
+          ),
+      );
+  }
+  hub.innerHTML =
+    row(btn("← คลังงาน", library)) +
+    hero(b.title, d.profile.name + " • " + state(d) + " " + points(d)) +
+    content +
+    (d.review
+      ? wrap(
+          "<h3>ผลตรวจ " +
+            E(points(d)) +
+            "</h3>" +
+            E(d.review.note) +
+            "<p>" +
+            E(
+              d.review.labels
+                .map(
+                  (x, i) => x + " " + d.review.marks[i] + "/" + d.review.max[i],
+                )
+                .join(" • "),
+            ) +
+            "</p>",
+        )
+      : "") +
+    (staff() && b.sent && ["thai", "bar", "wat"].includes(b.kind)
+      ? grading(b)
+      : "");
+}
+function grading(b) {
+  const isThai = b.kind === "thai",
+    m = b.body.mission || 0,
+    labels = isThai ? rubric[m] : ["ตรงโจทย์", "ความสัมพันธ์", "วิธีทำ", "ความชัดเจน"],
+    max = isThai && m ? [3, 3, 2, 2] : [2, 3, 3, 2];
+  return wrap(
+    '<h2>ตรวจและคืนงาน</h2><p>เต็มเมื่อครบ ให้บางส่วนเมื่อถูกบางจุด และ 0 เมื่อไม่ปรากฏ</p><div class="formgrid">' +
+      labels
+        .map((l, i) =>
+          input(
+            "mark" + i,
+            l + " / " + max[i],
+            b.review?.marks[i] ?? "",
+            "number",
+            'min="0" max="' + max[i] + '"',
+          ),
+        )
+        .join("") +
+      "</div>" +
+      area("feedback", "คำแนะนำ", b.review?.note) +
+      row(
+        ...[
+          [false, true]
+            .map((revise) =>
+              btn(
+                revise ? "ส่งกลับให้แก้" : "บันทึกคะแนน",
+                async () => {
+                  const marks = labels.map((_, i) =>
+                    val("mark" + i) === "" ? NaN : Number(val("mark" + i)),
+                  );
+                  if (
+                    marks.some(
+                      (x, i) => !Number.isInteger(x) || x < 0 || x > max[i],
+                    )
+                  )
+                    throw Error("กรอกคะแนนทุกช่องตามช่วงที่กำหนด");
+                  if (revise && !val("feedback")) throw Error("ระบุสิ่งที่ควรแก้");
+                  await call("mark", {
+                    id: b.id,
+                    ver: b.ver,
+                    review: {
+                      marks,
+                      labels,
+                      max,
+                      note: val("feedback"),
+                      revise,
+                    },
+                  });
+                  await library();
+                  notify("บันทึกผลแล้ว");
+                },
+                revise ? "" : "primary",
+              ),
+            )
+            .join(""),
+        ],
+      ),
+  );
+}
+const imageTag = (src) =>
+  /^data:image\/(png|jpeg);base64,/.test(src)
+    ? '<img class="art" alt="ภาพใบงาน" src="' + E(src) + '">'
+    : "";
+async function sheet(b, d) {
+  const doc = await PDFDocument.create();
+  if (b.kind === "bar") {
+    const src = b.body.image;
+    if (!imageTag(src)) throw Error("ไม่มีภาพ");
+    const img = src.includes("image/png")
+      ? await doc.embedPng(src)
+      : await doc.embedJpg(src);
+    const p = doc.addPage([595, 842]),
+      r = Math.min(565 / img.width, 812 / img.height);
+    p.drawImage(img, {
+      x: (595 - img.width * r) / 2,
+      y: (842 - img.height * r) / 2,
+      width: img.width * r,
+      height: img.height * r,
+    });
+  } else {
+    const c = document.createElement("canvas");
+    c.width = 1240;
+    c.height = 1754;
+    const g = c.getContext("2d"),
+      v = b.body,
+      s = v.story;
+    const lines = [
+      b.title,
+      d.profile.name + " • " + d.profile.grade,
+      ...s.text,
+      ...(s.chart
+        ? [
+            s.chart[0],
+            ...s.chart
+              .slice(1)
+              .map((a) => a[0] + " สัปดาห์แรก " + a[1] + " สัปดาห์ที่สอง " + a[2]),
+          ]
+        : []),
+      ...thaiLines(v),
+      ...(d.review ? ["ผลตรวจ " + points(d) + " " + d.review.note] : []),
+    ];
+    for (let size = 32; size >= 8; size--) {
+      g.fillStyle = "white";
+      g.fillRect(0, 0, c.width, c.height);
+      let y = 75;
+      for (const [i, line] of lines.entries()) {
+        g.font = (i === 0 ? "bold " + (size + 9) : size) + "px Tahoma";
+        g.fillStyle = i === 0 ? "#097861" : "#183657";
+        let buf = "";
+        for (const ch of [
+          ...new Intl.Segmenter("th", { granularity: "grapheme" }).segment(
+            line,
+          ),
+        ].map((x) => x.segment)) {
+          if (ch === "\n" || g.measureText(buf + ch).width > 1110) {
+            g.fillText(buf, 60, y);
+            buf = "";
+            y += size * 1.5;
+          }
+          if (ch !== "\n") buf += ch;
+        }
+        g.fillText(buf, 60, y);
+        y += size * 1.8;
+      }
+      if (y < 1740) break;
+    }
+    const image = await doc.embedJpg(c.toDataURL("image/jpeg", 0.95));
+    doc
+      .addPage([595, 842])
+      .drawImage(image, { x: 0, y: 0, width: 595, height: 842 });
+  }
+  download(
+    new Blob([await doc.save()], { type: "application/pdf" }),
+    "BarBew-" + b.kind + ".pdf",
+  );
+}
+const shuffle = (a) => {
+  const out = [...a];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+};
+const model = (q) =>
+  q.bars?.length
+    ? '<div class="bar"><b style="flex:' +
+      Number(q.bars[0]) +
+      '">' +
+      Number(q.bars[0]) +
+      '</b><b style="flex:' +
+      Number(q.bars[1]) +
+      '">?</b></div>'
+    : "";
+function tiles(q, selected, change, checkLabel, check) {
+  const n = q.size || q.correct.length;
+  const render = () => {
+    const put = (i, v) => {
+      if (!q.options.includes(v) || selected.includes(v)) return;
+      selected[i] = v;
+      tone();
+      render();
+      change();
+    };
+    $("board").innerHTML =
+      '<div class="question">' +
+      E(q.prompt) +
+      "</div>" +
+      model(q) +
+      "<p>" +
+      (q.mode === "set" ? "เลือกได้ทุกลำดับ" : "เรียงตามลำดับ") +
+      " • วาง " +
+      n +
+      ' ป้าย แตะป้ายที่วางไว้เพื่อเอาออก</p><div class="slots">' +
+      Array.from({ length: n }, (_, i) =>
+        btn(
+          i + 1 + " · " + (selected[i] ? selected[i] + " ×" : "วางที่นี่"),
+          () => {
+            selected[i] = null;
+            render();
+            change();
+          },
+          selected[i] ? "filled" : "",
+          'data-place="' + i + '"',
+        ),
+      ).join("") +
+      '</div><div class="options">' +
+      q.options
+        .map((v, i) =>
+          btn(
+            v,
+            () => {
+              const pos = Array.from({ length: n }, (_, j) => j).find(
+                (j) => !selected[j],
+              );
+              if (pos != null) put(pos, v);
+            },
+            "",
+            'draggable="true" data-piece="' +
+              i +
+              '" ' +
+              (selected.includes(v) ? "disabled" : ""),
+          ),
+        )
+        .join("") +
+      "</div>" +
+      row(
+        btn(
+          checkLabel,
+          async () => {
+            if (selected.filter(Boolean).length !== n)
+              throw Error("วางป้ายให้ครบก่อนนะ");
+            await check([...selected]);
+          },
+          "primary",
+          'id="confirmChoice"',
+        ) +
+          btn("เริ่มวางใหม่", () => {
+            selected.length = 0;
+            render();
+            change();
+          }),
+      );
+    for (const el of document.querySelectorAll("[data-piece]"))
+      el.ondragstart = (e) =>
+        e.dataTransfer.setData("text/plain", q.options[el.dataset.piece]);
+    for (const el of document.querySelectorAll("[data-place]")) {
+      el.ondragover = (e) => e.preventDefault();
+      el.ondrop = (e) => {
+        e.preventDefault();
+        put(+el.dataset.place, e.dataTransfer.getData("text/plain"));
+      };
+    }
+  };
+  render();
+}
+async function gameMap() {
+  const [map, all] = await Promise.all([call("map"), allBooks(admin)]);
+  const games = all.filter((x) => x.kind === "game" && x.login === me.login);
+  page();
+  hub.innerHTML =
+    hero("เกาะนักคิด", "10 ด่าน • ด่านละ 10 ข้อ • ผ่านตามเกณฑ์เพื่อเปิดเกาะต่อไป") +
+    '<div class="map">' +
+    map
+      .sort((a, b) => a.stage - b.stage)
+      .map((s) => {
+        const list = games.filter((x) => +x.stage === s.stage),
+          done = list.filter((x) => x.sent),
+          best = Math.max(0, ...done.map((x) => +x.score)),
+          pass = list.some((x) => x.passed === "true"),
+          locked =
+            s.stage > 1 &&
+            !games.some((x) => +x.stage === s.stage - 1 && x.passed === "true"),
+          stars = pass ? (best === 10 ? 3 : best >= 8 ? 2 : 1) : 0;
+        return (
+          '<article class="islet ' +
+          (locked ? "lock" : "") +
+          '"><strong>' +
+          s.stage +
+          "</strong><b>" +
+          E(s.title) +
+          '</b><div class="stars">' +
+          "★".repeat(stars) +
+          "☆".repeat(3 - stars) +
+          "</div><small>ผ่าน " +
+          s.need +
+          "/10<br>" +
+          (done.length
+            ? "ครั้งแรก " +
+              done.at(-1).score +
+              " • ดีสุด " +
+              best +
+              "<br>เล่นจบ " +
+              done.length +
+              " ครั้ง"
+            : "ยังไม่จบด่าน") +
+          "</small><div>" +
+          (locked
+            ? "🔒 ผ่านด่านก่อน"
+            : btn(
+                list.some((x) => !x.sent) ? "ทำต่อ" : pass ? "เล่นซ้ำ" : "เริ่มเล่น",
+                async () => {
+                  const { id } = await call("begin", { stage: s.stage });
+                  await play(await call("read", { id }));
+                },
+                "primary",
+                'data-stage="' + s.stage + '"',
+              )) +
+          "</div></article>"
+        );
+      })
+      .join("") +
+    "</div>" +
+    wrap(
+      "<p>ผ่านด่านได้ 1 ดาว • ผ่านและได้ 8–9 คะแนนรับ 2 ดาว • 10 เต็มรับ 3 ดาว ระบบเก็บผลทุกครั้ง ลองใหม่ได้โดยไม่เสียสถิติ</p>" +
+        btn("ทบทวนงานที่ทำแล้ว", library),
+    );
+}
+function reviewGame(v) {
+  return wrap(
+    "<h2>ทบทวนผล " +
+      v.score +
+      "/10</h2>" +
+      v.answers
+        .map(
+          (a, i) =>
+            "<details><summary>" +
+            (a.ok ? "✓" : "✗") +
+            " ข้อ " +
+            (i + 1) +
+            " • " +
+            E(v.qs[i].prompt) +
+            "</summary><p>ตอบ " +
+            E(a.choice.join(" → ")) +
+            "</p><p>เฉลย " +
+            E(v.qs[i].correct.join(" → ")) +
+            "</p>" +
+            E(v.qs[i].why) +
+            "</details>",
+        )
+        .join(""),
+  );
+}
+async function play(b) {
+  page();
+  const v = b.body,
+    n = v.answers.length,
+    q = v.qs[n];
+  hub.innerHTML =
+    row(btn("← แผนที่", gameMap)) +
+    "<h2>ด่าน " +
+    v.stage +
+    " • " +
+    E(b.title) +
+    " • ข้อ " +
+    (n + 1) +
+    '/10</h2><progress value="' +
+    n +
+    '" max="10"></progress>' +
+    wrap('<div id="board"></div>');
+  tiles(
+    q,
+    [],
+    () => {},
+    "ส่งคำตอบ",
+    async (choice) => {
+      const a = await call("pick", { id: b.id, n, choice });
+      v.score = a.score;
+      v.answers.push(a);
+      q.correct = a.correct;
+      q.why = a.why;
+      const end = n === 9;
+      $("board").innerHTML =
+        "<h2>" +
+        (a.ok ? "✓ เยี่ยมมาก" : "ลองดูเหตุผลกัน") +
+        " • " +
+        a.score +
+        "/10</h2><p>" +
+        E(q.prompt) +
+        "</p>" +
+        wrap(E(a.correct.join(" → ")), "strip") +
+        "<p>" +
+        E(a.why) +
+        "</p>" +
+        (end
+          ? "<h2>" +
+            (a.score >= v.need ? "ผ่านด่านแล้ว!" : "ฝึกอีกครั้งได้เลย") +
+            "</h2>" +
+            row(btn("กลับแผนที่", gameMap, "primary")) +
+            reviewGame(v)
+          : row(btn("ข้อต่อไป", () => play(b), "primary", 'id="nextGame"')));
+    },
+  );
+}
+async function editStage(stage) {
+  const all = await call("edit"),
+    current = all.find((r) => r.stage === stage),
+    data = current?.draft || { title: "", need: 7, qs: [] };
+  page();
+  hub.innerHTML =
+    hero(
+      "คลังข้อสอบเกาะนักคิด",
+      "แก้ฉบับร่างแล้วกดเผยแพร่เมื่อพร้อม รอบที่เริ่มไปแล้วจะยังใช้ข้อสอบเดิม",
+    ) +
+    wrap(
+      '<div class="tabs">' +
+        Array.from({ length: 10 }, (_, i) =>
+          btn(
+            "ด่าน " + (i + 1),
+            () => {
+              if (!dirty || confirm("ละทิ้งการแก้ไขที่ยังไม่บันทึก?")) {
+                dirty = false;
+                return editStage(i + 1);
+              }
+            },
+            stage === i + 1 ? "active" : "",
+          ),
+        ).join("") +
+        '</div><div class="formgrid">' +
+        input("stageTitle", "ชื่อด่าน", data.title) +
+        input("need", "คะแนนผ่าน", data.need, "number", 'min="1" max="10"') +
+        input("find", "ค้นรหัสหรือโจทย์") +
+        "</div>" +
+        row(
+          btn("เพิ่มข้อ", () => questionForm()) +
+            btn("นำเข้า CSV", importQs) +
+            btn("ส่งออก CSV", exportQs) +
+            btn("บันทึกร่าง", () => persist(false)) +
+            btn("เผยแพร่ด่านนี้", () => persist(true), "primary"),
+        ) +
+        '<p id="version"></p><div id="qs"></div>',
+    );
+  const qs = data.qs;
+  function render() {
+    $("version").textContent =
+      "รุ่น " +
+      (current?.v || 0) +
+      " • ในร่าง " +
+      qs.length +
+      " ข้อ • เผยแพร่อยู่ " +
+      (current?.content?.qs.length || 0) +
+      " ข้อ" +
+      (dirty ? " • รอบันทึก" : "");
+    $("qs").innerHTML = qs
+      .map((q, i) => [q, i])
+      .filter(([q]) => (q.id + " " + q.prompt).includes(val("find")))
+      .map(([q, i]) =>
+        wrap(
+          "<b>" +
+            E(q.id) +
+            " • " +
+            E(q.prompt) +
+            "</b>" +
+            model(q) +
+            "<p>ป้ายทั้งหมด • " +
+            E(q.options.join(" / ")) +
+            '</p><p class="strip">เฉลย • ' +
+            E(q.correct.join(" → ")) +
+            "</p><small>" +
+            E(q.why) +
+            "</small>" +
+            row(
+              btn("แก้ไข", () => questionForm(i)) +
+                btn("ตัวอย่าง", () => previewQ(q)) +
+                btn("ทำสำเนา", () => questionForm(i, true)) +
+                btn(
+                  "นำออกจากร่าง",
+                  () => {
+                    if (confirm("นำออกจากร่าง? ประวัติเดิมจะยังอยู่")) {
+                      qs.splice(i, 1);
+                      changed();
+                    }
+                  },
+                  "warn",
+                ),
+            ),
+        ),
+      )
+      .join("");
+  }
+  function changed() {
+    dirty = true;
+    render();
+  }
+  $("stageTitle").oninput = $("need").oninput = changed;
+  $("find").oninput = render;
+  render();
+  function validateQ(q) {
+    if (
+      !q.prompt ||
+      !q.why ||
+      !q.correct.length ||
+      q.options.length <= q.correct.length ||
+      q.options.length > 12 ||
+      new Set(q.options).size !== q.options.length ||
+      q.correct.some((c) => !q.options.includes(c)) ||
+      new Set(q.correct).size !== q.correct.length ||
+      (q.bars.length && !(q.bars.length === 2 && q.bars.every((n) => n > 0)))
+    )
+      throw Error("ตรวจป้ายซ้ำ เฉลย คำอธิบาย และจำนวนป้าย 2–12 ใบ");
+  }
+  function questionForm(i, copy = false) {
+    const q = qs[i];
+    pop(
+      "<h2>โจทย์และป้าย</h2>" +
+        area("promptQ", "คำถาม", q?.prompt) +
+        area("optionsQ", "ป้ายทั้งหมด ใบละบรรทัด", q?.options.join("\n")) +
+        area("correctQ", "เฉลย ใบละบรรทัด เรียงตามช่อง", q?.correct.join("\n")) +
+        select(
+          "mode",
+          "การวาง",
+          [
+            ["order", "เรียงลำดับ"],
+            ["set", "สลับลำดับได้"],
+          ],
+          q?.mode,
+        ) +
+        input("bars", "บาร์ 2 ส่วน เช่น 8,3 หรือเว้นว่าง", q?.bars?.join(",")) +
+        area("why", "เหตุผลเฉลย", q?.why) +
+        row(
+          btn(
+            "เก็บในร่าง",
+            () => {
+              const lines = (id) =>
+                val(id)
+                  .split("\n")
+                  .map((x) => x.trim())
+                  .filter(Boolean);
+              const next = {
+                id:
+                  q && !copy
+                    ? q.id
+                    : "G" + stage + "-" + crypto.randomUUID().slice(0, 8),
+                prompt: val("promptQ"),
+                options: lines("optionsQ"),
+                correct: lines("correctQ"),
+                mode: val("mode"),
+                bars: val("bars") ? val("bars").split(",").map(Number) : [],
+                why: val("why"),
+              };
+              validateQ(next);
+              if (q && !copy) qs[i] = next;
+              else qs.push(next);
+              modal.close();
+              changed();
+              notify("กดบันทึกร่างหรือเผยแพร่เพื่อเก็บบนเซิร์ฟเวอร์");
+            },
+            "primary",
+          ),
+        ),
+    );
+  }
+  function previewQ(q) {
+    pop('<h2>มุมมองนักเรียน</h2><div id="board"></div><p id="result"></p>');
+    tiles(
+      { ...q, options: shuffle(q.options) },
+      [],
+      () => {},
+      "ลองตอบ",
+      (a) => {
+        $("result").textContent =
+          (q.correct.every((x, i) =>
+            q.mode === "set" ? a.includes(x) : a[i] === x,
+          )
+            ? "ถูกต้อง • "
+            : "ลองอีกครั้ง • ") + q.why;
+      },
+    );
+  }
+  const heads = ["รหัส", "คำถาม", "ป้าย", "เฉลย", "รูปแบบ", "บาร์", "อธิบาย"];
+  function exportQs() {
+    csvFile(
+      [
+        heads,
+        ...qs.map((q) => [
+          q.id,
+          q.prompt,
+          q.options.join("|"),
+          q.correct.join("|"),
+          q.mode,
+          q.bars.join(","),
+          q.why,
+        ]),
+      ],
+      "stage-" + stage,
+    );
+  }
+  function importQs() {
+    pop(
+      '<p>ใช้รูปแบบที่ส่งออกจากด่านนี้ คั่นป้ายด้วย | รหัสเดิมจะแทนที่เฉพาะในร่าง</p><input type="file" id="file" accept=".csv">' +
+        row(
+          btn("เพิ่มในร่าง", async () => {
+            const [head, ...rows] = parseCSV(await $("file").files[0].text());
+            if (head.join() !== heads.join()) throw Error("หัวตารางไม่ตรง");
+            const batch = rows.map(
+              ([id, prompt, opts, key, mode, bars, why]) => ({
+                id: id || crypto.randomUUID(),
+                prompt,
+                options: opts.split("|"),
+                correct: key.split("|"),
+                mode,
+                bars: bars ? bars.split(",").map(Number) : [],
+                why,
+              }),
+            );
+            batch.forEach(validateQ);
+            for (const q of batch) {
+              const i = qs.findIndex((x) => x.id === q.id);
+              if (i < 0) qs.push(q);
+              else qs[i] = q;
+            }
+            modal.close();
+            changed();
+          }),
+        ),
+    );
+  }
+  async function persist(live) {
+    data.title = val("stageTitle");
+    data.need = Number(val("need"));
+    if (live && !confirm("เผยแพร่ " + qs.length + " ข้อ สำหรับรอบใหม่?")) return;
+    await call("publish", { stage, data, live, v: current?.v || 0 });
+    dirty = false;
+    await editStage(stage);
+    notify(live ? "เผยแพร่แล้ว" : "บันทึกร่างแล้ว");
+  }
+}
+function thaiList() {
+  page();
+  hub.innerHTML =
+    hero(
+      "ยอดนักอ่าน • ภาษาไทย ป.6",
+      "อ่านเรื่อง ค้นหลักฐาน และเขียนคำตอบด้วยภาษาของตัวเอง",
+    ) +
+    wrap(
+      '<div class="tabs" id="missions"></div><p>ฝึกทักษะตามแนว <a href="https://www.niets.or.th/th/content/view/27181" target="_blank" rel="noopener">ผัง สทศ. ปี 2569</a> • เป็นแบบฝึกของห้องเรียน ครูตรวจงานเขียนเต็ม 10 คะแนน</p>',
+    ) +
+    '<div class="grid" id="texts"></div>';
+  function selectM(m) {
+    $("missions").innerHTML = missions
+      .map((name, i) =>
+        btn(
+          name,
+          () => selectM(i),
+          m === i ? "active" : "",
+          'data-mission="' + i + '"',
+        ),
+      )
+      .join("");
+    $("texts").innerHTML = stories
+      .map((s, i) =>
+        wrap(
+          '<span class="badge">' +
+            levels[Math.floor(i / 2)] +
+            " • " +
+            s.skill +
+            "</span><h2>" +
+            E(s.title) +
+            "</h2><p>" +
+            E(m ? s.text[0].slice(0, 62) + "…" : s.ask) +
+            "</p>" +
+            row(
+              btn(
+                "เริ่มอ่าน",
+                () =>
+                  thai({
+                    id: crypto.randomUUID(),
+                    ver: 0,
+                    body: {
+                      storyId: i,
+                      story: s,
+                      mission: m,
+                      step: 0,
+                      answers: [[], [], [], []],
+                      choices: [0, 1, 2, 3].map((j) =>
+                        shuffle(task(s, m, j).options),
+                      ),
+                      writing: "",
+                      checks: [],
+                    },
+                  }),
+                "primary",
+                'data-story="' + i + '"',
+              ),
+            ),
+          "card",
+        ),
+      )
+      .join("");
+  }
+  selectM(0);
+}
+function storyHTML(s) {
+  return (
+    "<h2>" +
+    E(s.title) +
+    '</h2><div class="storytext">' +
+    s.text
+      .map((p, i) => "<p><b>[" + (i + 1) + "]</b> " + E(p) + "</p>")
+      .join("") +
+    "</div>" +
+    (s.chart
+      ? "<h3>" +
+        E(s.chart[0]) +
+        "</h3><table><tr><th>รายการ</th><th>สัปดาห์ 1</th><th>สัปดาห์ 2</th></tr>" +
+        s.chart
+          .slice(1)
+          .map(
+            ([label, a, b]) =>
+              "<tr><td>" +
+              E(label) +
+              "</td><td>" +
+              Number(a) +
+              "</td><td>" +
+              Number(b) +
+              "</td></tr>",
+          )
+          .join("") +
+        "</table>"
+      : "")
+  );
+}
+const checklist = [
+  "ตอบตรงคำถามหรือครบใจความหลัก",
+  "ใช้หลักฐานจากเรื่อง ไม่เติมข้อสรุปเกินจริง",
+  "เรียบเรียงด้วยภาษาของตนและตรวจคำสะกดแล้ว",
+];
+function thaiLines(v) {
+  return [
+    missions[v.mission] + " • " + (v.mission ? "สรุปเรื่อง" : v.story.ask),
+    ...v.answers.map(
+      (a, i) => i + 1 + ". " + steps[i] + " • " + a.filter(Boolean).join(" → "),
+    ),
+    "5. " + v.writing,
+    "6. " + checklist.filter((_, i) => v.checks[i]).join(" • "),
+  ];
+}
+function thai(b) {
+  const v = b.body,
+    s = v.story,
+    m = v.mission,
+    title = s.title + " • " + missions[m];
+  let timer,
+    serial = Promise.resolve(),
+    scale = 1.1;
+  function save(send = false) {
+    clearTimeout(timer);
+    const snapshot = JSON.stringify(v);
+    serial = serial
+      .catch(() => {})
+      .then(async () => {
+        if (!dirty && !send && b.ver) return;
+        const result = await call("write", {
+          kind: "thai",
+          title,
+          id: b.id,
+          ver: b.ver,
+          body: JSON.parse(snapshot),
+          send,
+          parent: b.parent,
+        });
+        b.ver = result.ver;
+        if (JSON.stringify(v) === snapshot) dirty = false;
+        if ($("sync")) $("sync").textContent = dirty ? "กำลังบันทึก" : "บันทึกแล้ว";
+      });
+    return serial;
+  }
+  function changed() {
+    dirty = true;
+    clearTimeout(timer);
+    if ($("sync")) $("sync").textContent = "รอบันทึก";
+    timer = setTimeout(
+      () =>
+        save().catch((e) => {
+          notify(e.message);
+          if ($("sync")) $("sync").textContent = "ยังไม่ซิงก์";
+        }),
+      850,
+    );
+  }
+  function jump(n) {
+    v.step = n;
+    render();
+    changed();
+  }
+  function render() {
+    page();
+    leaving = save;
+    const i = v.step;
+    hub.innerHTML =
+      row(
+        btn("← เก็บไว้ทำต่อ", async () => {
+          await save();
+          await library();
+        }) +
+          '<span class="badge" id="sync">' +
+          (dirty ? "รอบันทึก" : "บันทึกแล้ว") +
+          "</span>" +
+          btn("บันทึก", () => save()),
+      ) +
+      '<div class="pair">' +
+      wrap(
+        row(btn("ก−", () => zoom(-0.1)) + btn("ก+", () => zoom(0.1))) +
+          storyHTML(s),
+        "panel sticky",
+      ) +
+      wrap(
+        "<small>" +
+          missions[m] +
+          " • " +
+          levels[Math.floor(v.storyId / 2)] +
+          '</small><progress value="' +
+          (i + 1) +
+          '" max="6"></progress><h2>ขั้น ' +
+          (i + 1) +
+          " • " +
+          steps[i] +
+          "</h2>" +
+          row(
+            btn("กลับไปดูเรื่อง", () =>
+              document.querySelector(".sticky").scrollIntoView(),
+            ),
+          ) +
+          '<div id="board"></div>' +
+          row(
+            (i ? btn("← ย้อนขั้น", () => jump(i - 1)) : "") +
+              btn("คำใบ้", () =>
+                notify(
+                  [
+                    "ดูว่าเรื่องเน้นประเด็นใด",
+                    "เลือกสองข้อความที่ตรวจสอบได้จากเรื่อง",
+                    "ลองแยกถ้อยคำแสดงความเห็นออกจากข้อมูล",
+                    "เริ่มจากปัญหาหรือเกณฑ์ ตามด้วยหลักฐาน และผล",
+                    "ใช้ข้อความที่เลือกไว้ เขียนใหม่ด้วยคำของตัวเอง",
+                    "อ่านทวนและแก้ไขได้ก่อนส่ง",
+                  ][i],
+                ),
+              ),
+          ),
+      ) +
+      "</div>";
+    function zoom(delta) {
+      scale = Math.min(1.7, Math.max(0.95, scale + delta));
+      document.querySelector(".storytext").style.fontSize = scale + "rem";
+    }
+    zoom(0);
+    if (i < 4) {
+      const q = task(s, m, i);
+      q.options = v.choices[i];
+      tiles(
+        q,
+        v.answers[i],
+        () => {
+          v.checks = [];
+          v.finished = false;
+          changed();
+        },
+        "ตรวจและไปต่อ",
+        (a) => {
+          if (
+            !q.correct.every((x, j) =>
+              q.mode === "set" ? a.includes(x) : a[j] === x,
+            )
+          )
+            throw Error("ลองเทียบป้ายกับเนื้อเรื่องอีกครั้ง");
+          jump(i + 1);
+        },
+      );
+    } else if (i === 4) {
+      $("board").innerHTML =
+        "<h3>" +
+        E(m ? "สรุปใจความสำคัญ 2–3 ประโยค" : s.ask) +
+        "</h3>" +
+        wrap(E(v.answers[3].join(" → ")), "strip") +
+        (v.storyId < 2 ? "<small>ลองใช้กรอบ “เพราะ… จึง…”</small>" : "") +
+        area("writing", "เขียนด้วยภาษาของตนเอง", v.writing, 900) +
+        "<small>" +
+        rubric[m].join(" • ") +
+        "</small>" +
+        row(
+          btn(
+            "ตรวจทาน",
+            () => {
+              if (val("writing").length < 10)
+                throw Error("เขียนเป็นประโยคก่อนตรวจทาน");
+              jump(5);
+            },
+            "primary",
+          ),
+        );
+      $("writing").oninput = () => {
+        v.writing = $("writing").value;
+        v.checks = [];
+        v.finished = false;
+        changed();
+      };
+    } else {
+      $("board").innerHTML =
+        thaiLines(v)
+          .slice(0, -1)
+          .map((x) => "<p>" + E(x) + "</p>")
+          .join("") +
+        checklist
+          .map(
+            (c, j) =>
+              '<label><input style="display:inline;width:auto" type="checkbox" data-tick="' +
+              j +
+              '" ' +
+              (v.checks[j] ? "checked" : "") +
+              "> " +
+              c +
+              "</label>",
+          )
+          .join("") +
+        row(
+          btn("ดู PDF", () => sheet({ ...b, title }, { profile: me.profile })) +
+            btn(
+              "ส่งครู",
+              async () => {
+                if (!checklist.every((_, i) => v.checks[i]))
+                  throw Error("ตรวจให้ครบทุกช่อง");
+                if (!confirm("ส่งฉบับนี้ให้ครูตรวจ?")) return;
+                hub.inert = true;
+                try {
+                  await save(true);
+                  leaving = null;
+                  notify("ส่งแล้ว • รอครูตรวจ");
+                  await library();
+                } finally {
+                  hub.inert = false;
+                }
+              },
+              "primary",
+            ),
+        );
+      for (const e of document.querySelectorAll("[data-tick]"))
+        e.onchange = () => {
+          v.checks[e.dataset.tick] = e.checked;
+          v.finished = checklist.every((_, i) => v.checks[i]);
+          changed();
+        };
+    }
+    if (innerWidth < 820 && i > 0)
+      document.querySelector(".pair section:last-child").scrollIntoView();
+  }
+  render();
+  if (!b.ver) changed();
+}
+document.addEventListener(
+  "click",
+  async (e) => {
+    const a = e.target.closest("a,nav button");
+    if (!a || (!dirty && !leaving) || !a.closest("header")) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    try {
+      if (leaving) await leaving();
+      else if (dirty && !confirm("ออกโดยไม่บันทึกฉบับร่างหรือไม่")) return;
+      dirty = false;
+      leaving = null;
+      a.click();
+    } catch (err) {
+      fail(err);
+    }
+  },
+  true,
+);
+async function init() {
+  if (location.hash === "#admin") return auth("admin");
+  if (!me?.login) return auth();
+  const current = await call("me");
+  Object.assign(me, current);
+  if (location.hash === "#books") await library();
+  else if (location.hash === "#game") await gameMap();
+  else if (location.hash === "#thai") thaiList();
+  else dashboard();
+}
+init().catch((err) => {
+  auth();
+  notify(err.message);
+});
+window.addEventListener("hashchange", () => {
+  if (!dirty) location.reload();
+});

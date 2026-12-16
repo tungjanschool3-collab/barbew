@@ -1,0 +1,159 @@
+import { score } from "../src/score.js";
+import { scryptSync, timingSafeEqual } from "node:crypto";
+import { requestCloud, teacherProof } from "../server/cloud.js";
+import { validate } from "../server/stages.js";
+const attempts = new Map();
+export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "private, no-store");
+  if (
+    req.method !== "POST" ||
+    !req.headers["content-type"]?.startsWith("application/json")
+  )
+    return res.status(405).end();
+  let { op, pin, token, arg = {} } = req.body || {};
+  const fail = (status, error) => res.status(status).json({ error });
+  const denied = () => fail(403, "ไม่มีสิทธิ์เข้าถึง หรือรหัสไม่ถูกต้อง");
+  const call = (op, arg) => requestCloud(op, token, arg, true);
+  try {
+    if (pin !== undefined || ["signin", "activate"].includes(op)) {
+      const ip = req.headers["x-real-ip"] || req.socket.remoteAddress;
+      const a = attempts.get(ip) || { until: Date.now() + 60000, count: 0 };
+      if (a.until < Date.now()) {
+        a.until = Date.now() + 60000;
+        a.count = 0;
+      }
+      attempts.set(ip, a);
+      if (++a.count > 12) return fail(429, "ลองใหม่อีก 1 นาที");
+      if (pin !== undefined) {
+        if (
+          typeof pin !== "string" ||
+          !/^\d{9}$/.test(pin) ||
+          !timingSafeEqual(
+            scryptSync(pin, "wat-class-2026", 32),
+            Buffer.from(
+              process.env.WAT_PIN_HASH ||
+                "9271828dc0531d99d5e63fb67f0cc4a6c29ba4cba1072fd1d73b5ce135febd59",
+              "hex",
+            ),
+          )
+        )
+          return denied();
+        token = teacherProof(pin);
+        attempts.delete(ip);
+      } else {
+        const { login, password, code } = arg;
+        if (
+          !/^[a-z0-9._-]{3,32}$/.test(login) ||
+          typeof password !== "string" ||
+          password.length < 8 ||
+          password.length > 120
+        )
+          return fail(400, "รหัสสมาชิก 3–32 ตัว และรหัสผ่าน 8–120 ตัว");
+        const next = scryptSync(password, "bb2:" + login, 16).toString("hex");
+        if (op === "activate") {
+          token = String(code).toLowerCase().replace(/[\s-]/g, "");
+          if (
+            !/^[a-f0-9]{32}$/.test(token) ||
+            !(await call("activate", { login, next }))
+          )
+            return denied();
+        }
+        token = next;
+        const result = await call("me", {});
+        if (!result || result.login !== login) return denied();
+        attempts.delete(ip);
+        return res.json({ ...result, token });
+      }
+    } else if (typeof token !== "string" || !/^[a-f0-9]{32}$/.test(token))
+      return denied();
+    if (
+      ![
+        "me",
+        "register",
+        "manage",
+        "roster2",
+        "books",
+        "read",
+        "write",
+        "mark",
+        "resume",
+        "edit",
+        "publish",
+        "map",
+        "begin",
+        "pick",
+        "audit",
+      ].includes(op)
+    )
+      return denied();
+    if (op === "publish") {
+      try {
+        validate(arg.data, arg.live);
+      } catch (e) {
+        return fail(400, e.message);
+      }
+    }
+    if (op === "register") {
+      if (!Array.isArray(arg.rows) || !arg.rows.length || arg.rows.length > 100)
+        return fail(400, "เพิ่มได้ครั้งละ 1–100 คน");
+      for (const r of arg.rows)
+        if (
+          !/^[a-z0-9._-]{3,32}$/.test(r.login) ||
+          !/^\d{4}$/.test(r.yr) ||
+          !r.name ||
+          !r.room ||
+          !r.seat
+        )
+          return fail(400, "กรอกข้อมูลให้ครบ ตรวจชื่อผู้ใช้และปี");
+    }
+    if (
+      op === "mark" &&
+      (!Array.isArray(arg.review?.marks) ||
+        arg.review.marks.length !== 4 ||
+        arg.review.marks.some(
+          (v, i) => !Number.isInteger(v) || v < 0 || v > arg.review.max[i],
+        ))
+    )
+      return fail(400, "ตรวจคะแนนแต่ละหัวข้อ");
+    const data = await call(op, arg);
+    if (!data) return denied();
+    if (data.conflict)
+      return fail(409, "ข้อมูลเปลี่ยนแล้ว กรุณาโหลดใหม่ หรือบันทึกเป็นสำเนา");
+    if (op === "books")
+      for (const d of data) {
+        if (d.kind === "paper") {
+          const item = d.grading;
+          delete d.grading;
+          d.score = item ? score(item, d.profile) : null;
+        }
+      }
+    if (op === "read" && data.kind === "paper") {
+      const item = data.body.item;
+      data.body.score = score(
+        {
+          ...item,
+          hasBar: !!item?.model?.blocks?.some?.((b) =>
+            b.value?.some?.((v) => v.type === "bar"),
+          ),
+        },
+        data.body.profile,
+      );
+    }
+    if (op === "audit")
+      for (const e of data)
+        if (e.detail?.data)
+          e.detail = {
+            stage: e.detail.stage,
+            title: e.detail.data.title,
+            live: e.detail.live,
+          };
+    return res.json(data);
+  } catch (e) {
+    return fail(
+      503,
+      op === "register" || op === "manage"
+        ? "ตรวจชื่อผู้ใช้ เลขที่ซ้ำ และข้อมูลห้องเรียน"
+        : "ติดต่อฐานข้อมูลไม่ได้ กรุณาลองอีกครั้ง",
+    );
+  }
+}

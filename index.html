@@ -21,7 +21,7 @@
       <h1>Bar<span class="accent">Bew</span> 🌈</h1>
       <p class="subtitle">โปรแกรมวาดแบบจำลองบาร์ (Bar Model) เพื่อการเรียนคณิตศาสตร์</p>
     </div>
-    <a class="reader-link" href="/wat/"><img src="/src/reader.svg" alt=""> น้องนักอ่าน <span>➜</span></a>
+    <a id="clubLink" href="/club/" class="pill-btn">👤 สมาชิก</a> <a class="reader-link" href="/wat/"><img src="/src/reader.svg" alt=""> น้องนักอ่าน <span>➜</span></a>
     <div class="credit">พัฒนาโดย<br/><strong>ครูโสภิตรา จิตชู</strong></div>
   </header>
 
@@ -31,7 +31,7 @@
       <span id="problemIndex" class="problem-index">ข้อที่ 1/1</span>
       <button id="btnNextProblem" class="pill-btn" title="ข้อถัดไป">▶</button>
       <button id="btnNewProblem" class="pill-btn new-btn" title="เพิ่มข้อใหม่">➕ ข้อใหม่</button>
-      <button id="btnSaveProblem" class="pill-btn save-btn" title="บันทึกโจทย์ข้อนี้">💾 บันทึก</button>
+      <input id="bookTitle" placeholder="ตั้งชื่อชุดงาน" maxlength="100" style="width:9em;font:inherit;border-radius:12px;padding:5px;border:1px solid #a39ad9"><a href="/club/#books" class="pill-btn">คลังงาน</a><button id="sendBook" class="pill-btn">ส่งครู</button><button id="btnSaveProblem" class="pill-btn save-btn" title="บันทึกโจทย์ข้อนี้">💾 บันทึก</button>
       <label class="upload-btn pill-btn">
         📁 อัปโหลดไฟล์
         <input type="file" id="fileUpload" accept=".txt" hidden multiple />
