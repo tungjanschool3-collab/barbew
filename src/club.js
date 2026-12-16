@@ -1024,30 +1024,41 @@ async function sheet(b, d) {
       ...thaiLines(v),
       ...(d.review ? ["ผลตรวจ " + points(d) + " " + d.review.note] : []),
     ];
-    for (let size = 32; size >= 8; size--) {
+    const words = new Intl.Segmenter("th", { granularity: "word" });
+    const glyphs = new Intl.Segmenter("th", { granularity: "grapheme" });
+    // Keep Thai words together. Only split a token wider than the whole page.
+    const parts = lines.map((line) =>
+      Array.from(
+        words.segment(String(line).replace(/\s+/gu, " ").trim()),
+        (x) => x.segment,
+      ),
+    );
+    for (let size = 32; size >= 5; size--) {
       g.fillStyle = "white";
       g.fillRect(0, 0, c.width, c.height);
       let y = 75;
-      for (const [i, line] of lines.entries()) {
+      for (const [i, tokens] of parts.entries()) {
         g.font = (i === 0 ? "bold " + (size + 9) : size) + "px Tahoma";
         g.fillStyle = i === 0 ? "#097861" : "#183657";
         let buf = "";
-        for (const ch of [
-          ...new Intl.Segmenter("th", { granularity: "grapheme" }).segment(
-            line,
-          ),
-        ].map((x) => x.segment)) {
-          if (ch === "\n" || g.measureText(buf + ch).width > 1110) {
-            g.fillText(buf, 60, y);
-            buf = "";
+        const add = (chunk) => {
+          if (buf && g.measureText(buf + chunk).width > 1110) {
+            g.fillText(buf.trimEnd(), 60, y);
             y += size * 1.5;
+            buf = "";
           }
-          if (ch !== "\n") buf += ch;
+          buf += buf ? chunk : chunk.trimStart();
+        };
+        for (const word of tokens) {
+          if (g.measureText(word).width <= 1110) add(word);
+          else for (const glyph of glyphs.segment(word)) add(glyph.segment);
         }
         g.fillText(buf, 60, y);
         y += size * 1.8;
       }
       if (y < 1740) break;
+      if (size === 5)
+        throw Error("ข้อความยาวเกินหนึ่งหน้า กรุณาลดความยาวก่อนดาวน์โหลด");
     }
     const image = await doc.embedJpg(c.toDataURL("image/jpeg", 0.95));
     doc
@@ -1056,7 +1067,17 @@ async function sheet(b, d) {
   }
   download(
     new Blob([await doc.save()], { type: "application/pdf" }),
-    "BarBew-" + b.kind + ".pdf",
+    b.kind === "bar"
+      ? "BarBew-bar.pdf"
+      : [
+          "ยอดนักอ่าน",
+          b.title,
+          d.profile.name,
+          d.review ? "ตรวจแล้ว" : b.sent ? "ส่งแล้ว" : "ร่าง",
+          b.id.slice(0, 8),
+        ]
+          .join("-")
+          .replace(/[^\p{L}\p{M}\p{N}_-]+/gu, "-") + ".pdf",
   );
 }
 const shuffle = (a) => {
@@ -1636,8 +1657,11 @@ function thaiLines(v) {
     ...v.answers.map(
       (a, i) => i + 1 + ". " + steps[i] + " • " + a.filter(Boolean).join(" → "),
     ),
-    "5. " + v.writing,
-    "6. " + checklist.filter((_, i) => v.checks[i]).join(" • "),
+    "5. " + steps[4] + " • " + v.writing,
+    "6. " +
+      steps[5] +
+      " • " +
+      checklist.filter((_, i) => v.checks[i]).join(" • "),
   ];
 }
 function thai(b) {
@@ -1818,7 +1842,9 @@ function thai(b) {
           )
           .join("") +
         row(
-          btn("ดู PDF", () => sheet({ ...b, title }, { profile: me.profile })) +
+          btn("ดู PDF", () =>
+            sheet({ ...b, kind: "thai", title }, { profile: me.profile }),
+          ) +
             btn(
               "ส่งครู",
               async () => {
