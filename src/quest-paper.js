@@ -55,7 +55,7 @@ export async function pdf(items, user, draft = false) {
     section("3   วิเคราะห์และเขียนประโยคสัญลักษณ์", 560);
     w.eq.forEach((a, i) => {
       text(i + 1 + ". " + w.picks[2][i], 75, 682 + i * 56, 695);
-      text(a.join("   "), 805, 682 + i * 56, 590, 36);
+      text(a.join("   ") + " " + p.s[i].unit, 805, 682 + i * 56, 590, 36);
     });
     section(
       "4   วิธีทำ • บาร์โมเดล                                                กระดาษทด",
@@ -125,7 +125,15 @@ export async function pdf(items, user, draft = false) {
         1810,
       );
       w.back.forEach((a, i) =>
-        text(a.join("   ") + "     " + w.choices[i], 75, 1865 + i * 52),
+        text(
+          a.join("   ") +
+            " " +
+            p.s[p.l - 1 - i].reverseUnit +
+            "     " +
+            w.choices[i],
+          75,
+          1865 + i * 52,
+        ),
       );
       text(
         "สรุป   " + p.goal + "   " + w.values.answer + " " + p.unit,

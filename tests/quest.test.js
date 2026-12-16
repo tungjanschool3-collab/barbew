@@ -59,3 +59,113 @@ test("teacher endpoint rejects invalid code", () => {
   );
   assert.equal(res.code, 403);
 });
+
+import { optionsFor, cardAnswers, segments } from "../src/quest-bank.js";
+
+// Decode the printed stories independently of the generator's operands.
+function solveStory({ q, l }) {
+  const values = q.match(/\d+(?:\.\d+)?/g).map(Number);
+  const [a, b, c, d] = values;
+  if (q.startsWith("วันแรก")) {
+    const second = a + b;
+    return [second, a + second, a + second + c].slice(0, l);
+  }
+  if (q.startsWith("ต้องการจัด")) {
+    const packs = a / b;
+    return [packs, packs - c, (packs - c) * d].slice(0, l);
+  }
+  if (q.includes("แต่ละส่วน")) {
+    const rest = values
+      .slice(1, -1)
+      .reduce((xs, num) => [...xs, xs.at(-1) - num], [a]);
+    return [...rest.slice(1), rest.at(-1) / values.at(-1)];
+  }
+  if (
+    !q.split("ขายไป")[0].includes("ละ ") &&
+    /(?:กิโลกรัม|ลิตร|เมตร) ขายไป/.test(q)
+  ) {
+    if (l === 1) return [a - b];
+    const sold = b * c;
+    return [sold, a - sold, (a - sold) / d].slice(0, l);
+  }
+  return [a * b, a * b - c, a * b - c + d].slice(0, l);
+}
+test("All printed quantities, goals, units, cards, bar parts, estimates and reverse chains", () => {
+  const nums = (t) => (t.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+  for (const p of bank) {
+    const answers = solveStory(p);
+    assert.deepEqual(
+      p.s.map((r) => r.e[4]),
+      answers,
+      p.id,
+    );
+    assert.equal(p.ans, answers.at(-1), p.id);
+    assert.equal(p.unit, p.q.split("กี่").at(-1), p.id);
+    assert.equal(p.s.at(-1).unit, p.unit, p.id);
+    assert.deepEqual(p.facts.flatMap(nums), nums(p.q), p.id);
+    const units = (t) =>
+      t.match(/กิโลกรัม|ลิตร|เมตร|ถุง|ขวด|ขด|ตะกร้า|ถัง|พับ|บาท|คน|ส่วน/g) || [];
+    for (const fact of p.facts)
+      for (const unit of units(fact)) assert.ok(p.q.includes(unit), p.id);
+    const goal = p.q.startsWith("วันแรก")
+      ? ["ยอดขายวันที่สอง", "ยอดขายรวมสองวัน", "ยอดขายรวมสามวัน"][p.l - 1]
+      : p.q.startsWith("ต้องการจัด")
+        ? ["จำนวนถุงที่ต้องใช้", "จำนวนถุงที่ต้องซื้อเพิ่ม", "เงินที่ต้องจ่าย"][p.l - 1]
+        : p.q.includes("แต่ละคน")
+          ? "ต่อคน"
+          : p.q.includes("แต่ละส่วน")
+            ? "ต่อส่วน"
+            : p.q.includes("ทั้งหมดกี่")
+              ? "ทั้งหมด"
+              : "ที่เหลือ";
+    assert.ok(p.goal.endsWith(goal), p.id);
+    for (let k = 0; k < 3; k++) {
+      const targets = cardAnswers(p, k);
+      assert.deepEqual(
+        targets,
+        [[p.goal], p.facts, p.s.map((x) => x.label)][k],
+      );
+      for (let round = 0; round < 10; round++) {
+        const cards = optionsFor(p, k);
+        assert.equal(cards.length, k ? [6, 10, 12][p.l - 1] : 6, p.id);
+        assert.equal(new Set(cards).size, cards.length, p.id);
+        for (const t of targets) assert.ok(cards.includes(t), p.id);
+      }
+    }
+    let value = p.ans;
+    for (let i = 0; i < p.l; i++) {
+      const j = p.l - 1 - i,
+        row = p.s[j],
+        parts = segments(row);
+      assert.equal(
+        parts.reduce((a, b) => a + b),
+        Math.max(row.e[0], row.e[4]),
+        p.id,
+      );
+      if (row.e[1] === "÷")
+        assert.equal(
+          parts.length,
+          row.unit === "ถุง" ? row.e[4] : row.e[2],
+          p.id,
+        );
+      const [a, op, b, , v] = p.inverse[i];
+      assert.ok(a === value || b === value, p.id);
+      assert.equal(
+        v,
+        j
+          ? answers[j - 1]
+          : nums(p.q)[
+              p.q.includes("ขายไป") && p.s[0].label === "ปริมาณที่ขาย" ? 1 : 0
+            ],
+        p.id,
+      );
+      if (j) assert.equal(row.reverseUnit, p.s[j - 1].unit, p.id);
+      value = v;
+    }
+    const quantum = p.d || p.ans < 5 ? 1 : 5;
+    assert.equal(
+      p.estimate,
+      Math.floor((p.ans + quantum / 2) / quantum) * quantum,
+    );
+  }
+});

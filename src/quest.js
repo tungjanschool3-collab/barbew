@@ -1,4 +1,11 @@
-import { bank, match, draw } from "./quest-bank.js";
+import {
+  bank,
+  match,
+  draw,
+  optionsFor,
+  cardAnswers,
+  segments,
+} from "./quest-bank.js";
 import { createPageBuilder } from "./page-builder.js";
 import "./style.css";
 import "./quest.css";
@@ -300,14 +307,7 @@ async function download(items) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
-function shuffle(a) {
-  for (let i = a.length - 1; i > 0; i--) {
-    let j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-const expected = () => [[p.goal], p.facts, p.s.map((x) => x.label)][step];
+const expected = () => cardAnswers(p, step);
 function invalidate() {
   if (step < 5) {
     w.done = false;
@@ -322,40 +322,17 @@ function invalidate() {
   save();
 }
 function cards() {
-  let correct = expected(),
-    a = w.picks[step],
-    count = step ? [6, 10, 12][p.l - 1] : 6;
-  if (!w.options) w.options = [];
-  let related = [
-    ...new Set(
-      bank
-        .filter((x) => x.d === p.d)
-        .flatMap((x) => (step === 0 ? [x.goal] : x.s.map((r) => r.label))),
-    ),
-  ].filter(
-    (x) =>
-      !correct.includes(x) &&
-      !["ปริมาณทั้งหมด", "ปริมาณที่เหลือ", "หลังรับเพิ่ม", "หลังขาย"].includes(x),
-  );
-  let distract =
-    step === 1
-      ? correct.flatMap((t) =>
-          [1, 2, 3, 4, 5].map((n) => t.replace(/[\d.]+/, (v) => Number(v) + n)),
-        )
-      : [
-          ...related,
-          "ระยะทางขนส่ง",
-          "ราคาต่อกล่อง",
-          "ยอดขายเดือนก่อน",
-          "ค่าเดินทาง",
-          "จำนวนลูกค้า",
-        ];
-  w.options[step] ??= shuffle([
-    ...correct,
-    ...shuffle(
-      [...new Set(distract)].filter((v) => !correct.includes(v)),
-    ).slice(0, count - correct.length),
-  ]);
+  const correct = expected();
+  if (w.cardVersion !== 2) {
+    w.options = [];
+    w.cardVersion = 2;
+    for (let k = 0; k < 3; k++)
+      w.picks[k] = w.picks[k].map((v) =>
+        cardAnswers(p, k).includes(v) ? v : null,
+      );
+  }
+  const a = w.picks[step];
+  w.options[step] ??= optionsFor(p, step);
   function put(i, v) {
     if (v && a.includes(v)) return;
     a[i] = v || null;
@@ -446,7 +423,14 @@ function work() {
     "</p>" +
     w.eq
       .map(
-        (a, i) => "<div>" + p.s[i].label + "　" + esc(a.join(" ")) + "</div>",
+        (a, i) =>
+          "<div>" +
+          p.s[i].label +
+          "　" +
+          esc(a.join(" ")) +
+          " " +
+          p.s[i].unit +
+          "</div>",
       )
       .join("") +
     '<div class="row tools">' +
@@ -644,6 +628,8 @@ function conclusion() {
           equation(i, true) +
           "เทียบกับค่าเดิม " +
           e[4] +
+          " " +
+          p.s[p.l - i - 1].reverseUnit +
           " " +
           ["ตรงกัน", "ไม่ตรงกัน"]
             .map((v) =>
@@ -919,12 +905,14 @@ function answers() {
           "<p>③ ลำดับการคิดและ ④ วิธีทำ</p>" +
           x.s
             .map(
-              ({ label, e }) =>
-                label +
+              (row) =>
+                row.label +
                 "　" +
-                e.join(" ") +
+                row.e.join(" ") +
+                " " +
+                row.unit +
                 '<div style="display:flex;height:24px;margin:6px 0">' +
-                segments(e)
+                segments(row)
                   .map(
                     (v, i) =>
                       '<span style="text-align:center;flex:' +
@@ -945,21 +933,16 @@ function answers() {
           x.unit +
           "</p>⑥ ประมาณ " +
           x.estimate +
+          " " +
+          x.unit +
           " • ย้อนกลับ " +
-          x.inverse.map((e) => e.join(" ")).join(" → ") +
+          x.inverse
+            .map((e, i) => e.join(" ") + " " + x.s[x.l - 1 - i].reverseUnit)
+            .join(" → ") +
           "</article>",
       )
       .join("");
   };
   $("query").oninput();
-}
-function segments([a, o, b, , v]) {
-  return o === "+"
-    ? [a, b]
-    : o === "−"
-      ? [v, b]
-      : Array(o === "×" ? a : Number.isInteger(b) && b <= 8 ? b : v).fill(
-          o === "×" ? b : Number.isInteger(b) && b <= 8 ? v : b,
-        );
 }
 home();

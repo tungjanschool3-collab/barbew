@@ -12,7 +12,7 @@ const rows = `ข้าวสาร ถุง กิโลกรัม
 น้ำมันพืช ขวด ลิตร
 สายไฟ ม้วน เมตร
 แป้งสาลี ถุง กิโลกรัม
-น้ำผึ้ง โหล ลิตร
+น้ำผึ้ง ถัง ลิตร
 ผ้าลูกไม้ ม้วน เมตร
 มะม่วง ตะกร้า กิโลกรัม
 น้ำมะพร้าว ขวด ลิตร
@@ -22,7 +22,7 @@ const rows = `ข้าวสาร ถุง กิโลกรัม
 for (let d = 0; d < 2; d++)
   for (let l = 1; l <= 3; l++)
     rows.forEach((row, i) => {
-      let [x, y, u] = row.split(" "),
+      let [x, y, u] = row.trim().split(" "),
         n = 3 + (i % 6),
         a = 2 + (i % 5) + l + (d ? ((i % 3) + 1) * 0.25 : 0),
         b = 1 + (i % 4) + (d ? 0.5 : 0),
@@ -176,16 +176,29 @@ for (let d = 0; d < 2; d++)
         l === 3 ? "ปริมาณ" + x + "ต่อคน" : "ปริมาณ" + x + "ที่เหลือ",
         ["", "จำนวนถุงที่ต้องใช้", "จำนวนถุงที่ต้องซื้อเพิ่ม", "เงินที่ต้องจ่าย"][l],
       ][i % 5];
+
+      // Keep units and group meaning with each step, including the intermediate values.
+      s.forEach((r, k) => {
+        r.unit = i % 5 === 4 ? (k === 2 ? "บาท" : "ถุง") : u;
+        r.groups =
+          r.e[1] === "×"
+            ? r.e[0]
+            : r.e[1] === "÷"
+              ? i % 5 === 4
+                ? r.e[4]
+                : r.e[2]
+              : null;
+        r.reverseUnit = k ? s[k - 1].unit : r.e[1] === "×" ? y : u;
+      });
       const inverse = s
         .slice()
         .reverse()
-        .map(({ e: [A, o, B, eq, V] }) => [
-          V,
-          { "+": "−", "−": "+", "×": "÷", "÷": "×" }[o],
-          B,
-          eq,
-          A,
-        ]);
+        .map(({ e: [A, o, B, eq, V] }, idx) => {
+          // In these two stories the preceding result is the right operand.
+          if (l - idx === 2 && i % 5 === 2) return [V, "−", A, eq, B];
+          if (l - idx === 2 && i % 5 === 3) return [A, "−", V, eq, B];
+          return [V, { "+": "−", "−": "+", "×": "÷", "÷": "×" }[o], B, eq, A];
+        });
       bank.push({
         id: (d ? "D" : "N") + l + "-" + String(i + 1).padStart(2, "0"),
         d,
@@ -227,4 +240,50 @@ export function match(a, b) {
     (["×", "+"].includes(b[1]) &&
       b.every((v, i) => same(a[i === 0 ? 2 : i === 2 ? 0 : i], v)))
   );
+}
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    let j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+export function cardAnswers(p, step) {
+  return [[p.goal], p.facts, p.s.map((r) => r.label)][step];
+}
+export function optionsFor(p, step) {
+  const correct = cardAnswers(p, step);
+  const count = step ? [6, 10, 12][p.l - 1] : 6;
+  const wrong =
+    step === 1
+      ? correct.flatMap((t) =>
+          [1, 2, 3, 4, 5].map((n) =>
+            t.replace(/[0-9.]+/, (v) => Number(v) + n),
+          ),
+        )
+      : [
+          "จำนวนลูกค้าที่มาซื้อ",
+          "จำนวนเที่ยวขนส่ง",
+          "เงินทอนของลูกค้า",
+          "เวลาที่ร้านเปิดขาย",
+          "ระยะทางไปตลาด",
+          "จำนวนพนักงาน",
+          "กำไรจากการขาย",
+          "ค่าใช้จ่ายในการขนส่ง",
+          "น้ำหนักภาชนะเปล่า",
+          "ค่าเช่าร้าน",
+          "ปริมาณที่ผลิตในเดือนก่อน",
+          "จำนวนวันเปิดร้าน",
+        ];
+  const pool = shuffle([...new Set(wrong)].filter((v) => !correct.includes(v)));
+  return shuffle([...correct, ...pool.slice(0, count - correct.length)]);
+}
+export function segments({ e: [a, o, b, , v], groups }) {
+  return o === "+"
+    ? [a, b]
+    : o === "−"
+      ? [v, b]
+      : Array(groups).fill(o === "×" ? b : a / groups);
 }
