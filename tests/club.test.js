@@ -91,3 +91,31 @@ test("Thai island is independent, 100 unique questions with explanations", () =>
     assert(q.options.filter((x) => !q.correct.includes(x)).length >= 2);
   }
 });
+
+test("Thai island keys match the task and ordered evidence occurs in the passage", () => {
+  thaiStages.forEach(({ qs }, i) =>
+    qs.forEach((q, j) => {
+      assert.equal(q.id, "TH" + (i + 1) + "-" + (j + 1));
+      assert.equal(q.mode, i === 7 || i === 8 ? "set" : "order");
+      assert.equal(q.correct.length, i === 6 ? 3 : q.mode === "set" ? 2 : 1);
+      assert.equal(q.options.length, q.correct.length === 1 ? 4 : 5);
+      assert.equal(
+        new Set(q.options.map((v) => v.trim())).size,
+        q.options.length,
+      );
+      assert(q.correct.every((v) => q.options.includes(v)));
+      if (i === 6) {
+        let last = -1;
+        for (const v of q.correct) {
+          const pos = q.prompt.indexOf(v);
+          assert(pos > last, q.id);
+          last = pos;
+        }
+      }
+    }),
+  );
+  const receipt = thaiStages[5].qs[8].prompt;
+  assert(receipt.indexOf("ร้านค้าออกใบเสร็จ") < receipt.indexOf("ออมพับใบเสร็จ"));
+  const craft = thaiStages[7].qs[7].prompt;
+  assert(craft.indexOf("ร้อยเป็นพวง") < craft.indexOf("แขวนพวงแรก"));
+});
