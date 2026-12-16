@@ -45,7 +45,7 @@ export function teacherPage(p) {
       total = op === "+" || op === "×" ? v : a;
     const packing = op === "÷" && row.unit === "ถุง";
     const unit = packing ? row.reverseUnit : row.unit;
-    if (row.label === "ยอดวันที่สอง") {
+    if (row.compare) {
       const width = (485 * a) / v;
       text("วันแรก", 90, y + 72, 130, 28);
       text("วันที่สอง", 90, y + 137, 130, 28);
@@ -75,11 +75,20 @@ export function teacherPage(p) {
     }
     const caption =
       op === "×"
-        ? a + " กลุ่ม กลุ่มละ " + b + " " + unit
+        ? a + " " + row.groupName + " " + row.groupName + "ละ " + b + " " + unit
         : packing
           ? "ถุงละ " + b + " " + unit + "  →  " + v + " ถุง"
           : op === "÷"
-            ? "แบ่งเท่ากัน " + b + " ส่วน ส่วนละ " + v + " " + unit
+            ? "แบ่งเท่ากัน " +
+              b +
+              " " +
+              row.groupName +
+              " " +
+              row.groupName +
+              "ละ " +
+              v +
+              " " +
+              unit
             : op === "−"
               ? "ส่วนที่เหลือ " + v + "  •  หักออก " + b + " " + unit
               : "ส่วนแรก " + a + "  +  ส่วนที่เพิ่ม " + b + " " + unit;
@@ -219,8 +228,10 @@ export function teacherPage(p) {
   if (lines.length > 3) throw Error(p.id + " story too long");
   lines.forEach((s, i) => text(s, 79, 160 + i * 43, 1320, 34));
   title("1   สิ่งที่โจทย์ต้องการหา     " + p.goal, 282);
-  text("2   ข้อมูลที่โจทย์กำหนด", 78, 386, 1300, 32, blue, true);
-  text(p.facts.join("    •    "), 80, 437, 1325, 33);
+  text("2   ข้อมูลที่โจทย์กำหนด", 78, 375, 1300, 32, blue, true);
+  p.facts.forEach((v, i) =>
+    text("• " + v, 78 + 670 * (i % 2), 414 + 36 * Math.floor(i / 2), 650, 28),
+  );
   title("3   ลำดับการคิดและประโยคสัญลักษณ์", 466);
   p.s.forEach(({ e, label, unit }, i) => {
     text(i + 1 + ".  " + label, 80, 575 + i * 52, 667, 32);

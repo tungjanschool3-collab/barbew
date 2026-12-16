@@ -1,5 +1,17 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "framework": "vite"
+  "framework": "vite",
+  "redirects": [
+    {
+      "source": "/wat/classic.html",
+      "destination": "/wat/",
+      "permanent": true
+    },
+    {
+      "source": "/wat/review.html",
+      "destination": "/wat/",
+      "permanent": true
+    }
+  ]
 }

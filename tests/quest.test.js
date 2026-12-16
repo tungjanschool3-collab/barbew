@@ -108,17 +108,20 @@ test("All printed quantities, goals, units, cards, bar parts, estimates and reve
     for (const fact of p.facts)
       for (const unit of units(fact)) assert.ok(p.q.includes(unit), p.id);
     const goal = p.q.startsWith("วันแรก")
-      ? ["ยอดขายวันที่สอง", "ยอดขายรวมสองวัน", "ยอดขายรวมสามวัน"][p.l - 1]
+      ? ["ที่ขายได้วันที่สอง", "ที่ขายได้รวมสองวัน", "ที่ขายได้รวมสามวัน"][p.l - 1]
       : p.q.startsWith("ต้องการจัด")
-        ? ["จำนวนถุงที่ต้องใช้", "จำนวนถุงที่ต้องซื้อเพิ่ม", "เงินที่ต้องจ่าย"][p.l - 1]
+        ? ["จำนวนถุงที่ใช้บรรจุ", "จำนวนถุงที่ต้องซื้อเพิ่ม", "เงินที่ต้องจ่าย"][p.l - 1]
         : p.q.includes("แต่ละคน")
-          ? "ต่อคน"
+          ? "ที่เด็กแต่ละคนได้รับ"
           : p.q.includes("แต่ละส่วน")
-            ? "ต่อส่วน"
+            ? "ในแต่ละส่วน"
             : p.q.includes("ทั้งหมดกี่")
               ? "ทั้งหมด"
-              : "ที่เหลือ";
-    assert.ok(p.goal.endsWith(goal), p.id);
+              : p.q.includes("รับเพิ่ม")
+                ? "หลังรับเพิ่ม"
+                : "ที่เหลือหลังขาย";
+    assert.ok(p.goal.includes(goal), p.id);
+    assert.equal(p.goal, p.s.at(-1).label);
     for (let k = 0; k < 3; k++) {
       const targets = cardAnswers(p, k);
       assert.deepEqual(
@@ -155,7 +158,7 @@ test("All printed quantities, goals, units, cards, bar parts, estimates and reve
         j
           ? answers[j - 1]
           : nums(p.q)[
-              p.q.includes("ขายไป") && p.s[0].label === "ปริมาณที่ขาย" ? 1 : 0
+              p.q.includes("ขายไป") && p.s[0].label.endsWith("ที่ขายไป") ? 1 : 0
             ],
         p.id,
       );

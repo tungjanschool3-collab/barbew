@@ -105,6 +105,34 @@ const field = (id, v = "", ph = "", len = 50) =>
   '" value="' +
   esc(v) +
   '">';
+
+let sound = localStorage.getItem("wat.sound") !== "off",
+  audio;
+function placed(i) {
+  const box = document.querySelector('[data-target="' + i + '"]');
+  box.classList.add("placed");
+  box.scrollIntoView({ block: "nearest" });
+  if (!sound || !window.AudioContext) return;
+  try {
+    audio ??= new AudioContext();
+    audio.resume().catch(() => {});
+    for (const [delay, hz] of [
+      [0, 523.25],
+      [0.085, 783.99],
+    ]) {
+      const t = audio.currentTime + delay,
+        o = audio.createOscillator(),
+        g = audio.createGain();
+      o.frequency.value = hz;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.09, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+      o.connect(g).connect(audio.destination);
+      o.start(t);
+      o.stop(t + 0.21);
+    }
+  } catch {}
+}
 function top() {
   actions = [];
   selected = null;
@@ -112,11 +140,22 @@ function top() {
   note("");
   if (preview) URL.revokeObjectURL(preview);
   return (
-    '<header><a class="brand" href="/wat/">BarBew</a><span class="grow">' +
+    '<header><a class="brand" href="/" title="ไปหน้าวาดบาร์โมเดล">↗ BarBew</a><span class="grow">' +
     esc(user.name) +
     " " +
     esc(user.grade) +
     "</span>" +
+    btn(
+      sound ? "🔊" : "🔇",
+      (el) => {
+        sound = !sound;
+        localStorage.setItem("wat.sound", sound ? "on" : "off");
+        el.textContent = sound ? "🔊" : "🔇";
+        el.setAttribute("aria-pressed", String(sound));
+      },
+      "sound",
+      'aria-label="เสียงวางป้าย" aria-pressed="' + sound + '"',
+    ) +
     btn("หน้าหลัก", () => home(0)) +
     btn("ห้องครู", teacher) +
     btn("⛶ เต็มจอ", () =>
@@ -132,6 +171,24 @@ function home(n = 0) {
   stage = n;
   let h = top();
   if (user.name) run = JSON.parse(localStorage.getItem(key()) || "null");
+  for (const item of run?.items || []) {
+    if (item.cardVersion === 3) continue;
+    const q = problem(item);
+    item.picks = item.picks.map((row, k) =>
+      row.map((value) => {
+        const idx = q.previous[k].indexOf(value);
+        return idx >= 0 ? cardAnswers(q, k)[idx] : null;
+      }),
+    );
+    item.options = [];
+    item.cardVersion = 3;
+    item.units = item.eq.map((_, i) =>
+      item.done || item.step > 2 ? q.s[i].unit : "",
+    );
+    item.reverseUnits = item.back.map((_, i) =>
+      item.done ? q.s[q.l - 1 - i].reverseUnit : "",
+    );
+  }
   let opts = [domains, levels, [3, 5, 7, 10]];
   let body =
     n === 0
@@ -158,8 +215,7 @@ function home(n = 0) {
           run = null;
           localStorage.removeItem("wat.player");
           home();
-        }) +
-        '<p><a href="/wat/classic.html">เปิด WAT รุ่นเดิม</a></p>'
+        })
       : "<h1>" +
         ["", "เลือกด่าน", "เลือกระดับ", "วันนี้จะทำกี่ข้อดี?"][n] +
         "</h1><p>" +
@@ -231,6 +287,10 @@ function start(k) {
     ).map((id) => ({
       id,
       step: 0,
+      cardVersion: 3,
+      options: [],
+      units: [],
+      reverseUnits: [],
       picks: [[], [], []],
       eq: [],
       back: [],
@@ -445,6 +505,7 @@ function invalidate() {
     w.ticks = [];
     w.names = [user.name, ""];
     w.back = [];
+    w.reverseUnits = [];
     w.values.estimate = "";
     w.values.reason = "";
     w.choices = [];
@@ -454,14 +515,6 @@ function invalidate() {
 }
 function cards() {
   const correct = expected();
-  if (w.cardVersion !== 2) {
-    w.options = [];
-    w.cardVersion = 2;
-    for (let k = 0; k < 3; k++)
-      w.picks[k] = w.picks[k].map((v) =>
-        cardAnswers(p, k).includes(v) ? v : null,
-      );
-  }
   const a = w.picks[step];
   w.options[step] ??= optionsFor(p, step);
   function put(i, v) {
@@ -469,6 +522,7 @@ function cards() {
     a[i] = v || null;
     invalidate();
     show(step);
+    if (v) placed(i);
   }
   return (
     '<div class="row">' +
@@ -477,7 +531,7 @@ function cards() {
         btn(
           i + 1 + " · " + (a[i] ? a[i] + " ×" : "วางป้ายที่นี่"),
           () => put(i, selected),
-          "slot",
+          a[i] ? "slot occupied" : "slot",
           'data-target="' + i + '"',
         ),
       )
@@ -520,6 +574,7 @@ function equation(i, back = false) {
         ),
       )
       .join("") +
+    field("unitRow" + i, (back ? w.reverseUnits : w.units)[i], "หน่วย", 18) +
     "</div>"
   );
 }
@@ -795,9 +850,9 @@ function show(n) {
         ),
       )
       .join("") +
-    '</nav><div class="story">' +
+    '</nav><div class="story"><span>' +
     p.id +
-    "　" +
+    "</span> " +
     p.q +
     "</div>";
   let content =
@@ -866,6 +921,15 @@ function show(n) {
       };
   if (n === 2 || n === 5)
     p.s.forEach((x, i) => {
+      const unit = $("unitRow" + i);
+      unit.setAttribute("aria-label", "หน่วยแถวที่ " + (i + 1));
+      unit.onfocus = () => (focus = null);
+      unit.oninput = () => {
+        note("");
+        (n === 2 ? w.units : w.reverseUnits)[i] = unit.value.trim();
+        unit.classList.remove("bad");
+        invalidate();
+      };
       for (let j = 0; j < 5; j++) {
         let el = $("e" + i + j);
         el.onfocus = () => (focus = el);
@@ -917,6 +981,14 @@ function next() {
     const rows = step === 2 ? w.eq : w.back;
     for (let i = 0; i < p.l; i++) {
       let e = step === 2 ? p.s[i].e : p.inverse[i];
+      const need = step === 2 ? p.s[i].unit : p.s[p.l - 1 - i].reverseUnit;
+      if ((step === 2 ? w.units : w.reverseUnits)[i] !== need) {
+        const box = $("unitRow" + i);
+        box.classList.add("bad");
+        box.focus();
+        box.scrollIntoView({ block: "center" });
+        return note("ตรวจหน่วยของคำตอบแถวที่ " + (i + 1) + " อีกครั้ง");
+      }
       if (!match(rows[i], e)) {
         e.forEach((v, j) => {
           if (!match([rows[i][j]], [v])) $("e" + i + j).classList.add("bad");

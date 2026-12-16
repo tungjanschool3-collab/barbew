@@ -682,3 +682,136 @@ body.quest {
     object-fit: contain;
   }
 }
+.quest a.brand {
+  display: inline-block;
+  text-decoration: none;
+  white-space: nowrap;
+  background: linear-gradient(#245ad5, #4336aa);
+  color: white;
+  font-size: clamp(16px, 1.65vw, 24px);
+  padding: 9px 16px;
+  border: 2px solid #c6d6ff;
+  border-radius: 16px;
+  box-shadow: 0 4px #241b80;
+}
+.quest .story {
+  text-align: center;
+  font-size: clamp(23px, 2vw, 35px);
+  color: #192d59;
+  border: 3px solid #f5b22d;
+  border-radius: 20px;
+  box-shadow:
+    inset 0 0 0 4px white,
+    0 4px 0 #edd297;
+  margin: 6px 3vw 5px;
+  line-height: 1.52;
+  flex-shrink: 0;
+  max-height: 27dvh;
+  background: linear-gradient(110deg, #fff6cb, #fffdf2, #fff1b9);
+  padding: 0.54em 1em;
+}
+.story span {
+  display: inline-block;
+  background: #173f88;
+  color: white;
+  font:
+    bold 0.71em/1.6 Tahoma,
+    sans-serif;
+  border-radius: 9px;
+  padding: 1px 10px;
+  vertical-align: middle;
+}
+.quest .slot.occupied {
+  border: 2px solid #137da0;
+  background: #dcf6ff;
+  color: #143c64;
+  box-shadow: 0 3px #92cae9;
+}
+.quest .slot.placed {
+  animation: dropLight 1.05s ease-out;
+}
+@keyframes dropLight {
+  0%,
+  35% {
+    border-color: #dd8500;
+    box-shadow:
+      0 0 0 4px #ffdb33,
+      0 0 26px 9px #ffd93c;
+    background: #fff4ab;
+  }
+  100% {
+    box-shadow: 0 3px #92cae9;
+  }
+}
+.quest .eq {
+  max-width: 980px;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.86fr) minmax(
+      0,
+      1.35fr
+    ) minmax(0, 0.6fr) minmax(0, 1.35fr) minmax(0, 1.65fr);
+}
+.quest .eq input[id^="unitRow"]:not(.bad) {
+  border-color: #79b8c0;
+  background: #edfcfe;
+}
+.quest .eq input {
+  font-size: clamp(16px, 1.4vw, 23px);
+}
+.quest .eq input::placeholder {
+  font-size: 0.88em;
+}
+@media (max-width: 700px) {
+  .quest a.brand {
+    padding: 6px 9px;
+    font-size: 16px;
+  }
+  .quest .story {
+    padding: 10px 13px;
+    font-size: clamp(18px, 4.8vw, 23px);
+    max-height: 26dvh;
+  }
+  .quest .eq {
+    grid-template-columns: 1.5fr 1fr 1.5fr 0.6fr 1.5fr;
+    gap: 5px;
+  }
+  .quest .eq input[id^="unitRow"] {
+    grid-column: 3/6;
+  }
+  .quest .eq input::placeholder {
+    font-size: 13px;
+  }
+  .quest header {
+    gap: 5px;
+    padding: 6px;
+  }
+  .quest .tile,
+  .quest .slot {
+    font-size: 16px;
+    flex-basis: 44%;
+  }
+}
+@media (max-height: 500px) {
+  .quest .story {
+    font-size: 18px;
+    margin: 3px auto;
+    max-height: 23vh;
+    padding: 0.3em 1em;
+  }
+  .quest nav {
+    padding: 4px;
+  }
+  .quest header,
+  .quest footer {
+    padding: 4px;
+  }
+}
+.quest .story {
+  text-wrap: balance;
+}
+.quest .eq input.bad {
+  background: #fff1f3;
+  border-color: #d34159;
+}
+#notice {
+  pointer-events: none;
+}

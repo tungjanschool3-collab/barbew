@@ -907,3 +907,15 @@ body.compact-header .problem-panel {
   .page-block.text-block-bordered { border: 1px solid #444; }
   .text-block-bordered .block-print-text { padding: 4px 8px; }
 }
+
+.app-header .reader-link{
+ display:inline-flex;align-items:center;justify-content:center;gap:9px;
+ background:linear-gradient(#fff392,#ffc037);border:2px solid #fff3b0;color:#492905;
+ font-size:clamp(17px,1.65vw,24px);font-weight:700;text-decoration:none;
+ padding:3px 18px 3px 8px;white-space:nowrap;border-radius:999px;
+ box-shadow:0 4px 0 #c6781c,0 7px 16px #13296d55
+}
+.reader-link img{width:46px;height:46px}
+.reader-link:hover{filter:brightness(1.08);transform:translateY(-1px)}
+@media(max-width:540px){.reader-link img{width:30px;height:30px}.app-header .reader-link{padding:5px 8px;gap:4px}.app-header .subtitle{display:none}}
+@media(max-width:365px){.reader-link span,.reader-link img{display:none}}

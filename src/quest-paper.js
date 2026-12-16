@@ -51,7 +51,9 @@ export async function pdf(items, user, draft = false) {
     lines.forEach((line, i) => text(line, 80, 223 + i * 44, 1320, 34));
     section("1   สิ่งที่ต้องการหา     " + w.picks[0][0], 345);
     text("2   ข้อมูลที่โจทย์กำหนด", 75, 466, 1320, 34, true);
-    text(w.picks[1].join("    •    "), 75, 525);
+    w.picks[1].forEach((v, i) =>
+      text("• " + v, 75 + 670 * (i % 2), 505 + 37 * Math.floor(i / 2), 650, 28),
+    );
     section("3   วิเคราะห์และเขียนประโยคสัญลักษณ์", 560);
     w.eq.forEach((a, i) => {
       text(i + 1 + ". " + w.picks[2][i], 75, 682 + i * 56, 695);

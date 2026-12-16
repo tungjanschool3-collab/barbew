@@ -143,7 +143,7 @@ for (let d = 0; d < 2; d++)
       }
       if (s.length !== l || ans <= 0 || !Number.isFinite(ans)) throw Error(q);
 
-      const facts = [
+      const oldFacts = [
         [pack, each, l > 1 && "ขาย " + qty(b), l > 2 && "รับเพิ่ม " + qty(c)],
         [
           "มี " + qty(s[0].e[0]),
@@ -169,7 +169,7 @@ for (let d = 0; d < 2; d++)
           l > 2 && "ราคา " + b + " บาทต่อ" + y,
         ],
       ][i % 5].filter(Boolean);
-      const goal = [
+      const oldGoal = [
         l === 1 ? "ปริมาณ" + x + "ทั้งหมด" : "ปริมาณ" + x + "ที่เหลือ",
         "ปริมาณ" + x + "ต่อส่วน",
         ["", "ยอดขายวันที่สอง", "ยอดขายรวมสองวัน", "ยอดขายรวมสามวัน"][l],
@@ -177,6 +177,84 @@ for (let d = 0; d < 2; d++)
         ["", "จำนวนถุงที่ต้องใช้", "จำนวนถุงที่ต้องซื้อเพิ่ม", "เงินที่ต้องจ่าย"][l],
       ][i % 5];
 
+      const per =
+        u === "กิโลกรัม"
+          ? x + "หนัก" + each
+          : u === "เมตร"
+            ? x + "ยาว" + each
+            : "บรรจุ" + x + each;
+      const sold = "ร้านค้าขาย" + x + "ไป ";
+      const facts = [
+        [
+          start + pack,
+          per,
+          l > 1 && sold + qty(b),
+          l > 2 && "ร้านค้ารับ" + x + "เพิ่ม " + qty(c),
+        ],
+        [
+          start + qty(s[0].e[0]),
+          l > 1 && sold + qty(b),
+          l > 2 && "ร้านค้าเก็บ" + x + "ไว้ใช้เอง " + qty(c),
+          "แบ่ง" +
+            x +
+            (l === 1 ? "ทั้งหมด" : "ที่เหลือ") +
+            "เป็น " +
+            n +
+            " ส่วนเท่า ๆ กัน",
+        ],
+        [
+          "วันแรกขาย" + x + "ได้ " + qty(a),
+          "วันที่สองขาย" + x + "ได้มากกว่าวันแรก " + qty(b),
+          l > 2 && "วันที่สามขาย" + x + "ได้ " + qty(c),
+        ],
+        [
+          start + qty(t + c),
+          sold + (l === 1 ? qty(a) : pack),
+          l > 1 && per,
+          l > 2 && "แบ่ง" + x + "ที่เหลือให้เด็ก 2 คนเท่า ๆ กัน",
+        ],
+        [
+          "ต้องการบรรจุ" + x + "ทั้งหมด " + qty(t),
+          per,
+          l > 1 && "มีถุงเปล่าอยู่แล้ว 2 ถุง",
+          l > 2 && "ถุงเปล่าราคาถุงละ " + b + " บาท",
+        ],
+      ][i % 5].filter(Boolean);
+      const quantity =
+        (u === "กิโลกรัม" ? "น้ำหนัก" : u === "เมตร" ? "ความยาว" : "ปริมาตร") +
+        "ของ" +
+        x;
+      const labels = [
+        [quantity + "ทั้งหมด", quantity + "ที่เหลือหลังขาย", quantity + "หลังรับเพิ่ม"],
+        [
+          ...(l > 1 ? [quantity + "ที่เหลือหลังขาย"] : []),
+          ...(l > 2 ? [quantity + "ที่นำมาแบ่ง"] : []),
+          quantity + "ในแต่ละส่วน",
+        ],
+        [
+          quantity + "ที่ขายได้วันที่สอง",
+          quantity + "ที่ขายได้รวมสองวัน",
+          quantity + "ที่ขายได้รวมสามวัน",
+        ],
+        [
+          ...(l > 1 ? [quantity + "ที่ขายไป"] : []),
+          quantity + "ที่เหลือหลังขาย",
+          quantity + "ที่เด็กแต่ละคนได้รับ",
+        ],
+        [
+          "จำนวนถุงที่ใช้บรรจุ" + x,
+          "จำนวนถุงที่ต้องซื้อเพิ่มเพื่อบรรจุ" + x,
+          "เงินที่ต้องจ่ายเพื่อซื้อถุงบรรจุ" + x,
+        ],
+      ][i % 5];
+      const goal = labels[l - 1];
+      const previous = [[oldGoal], oldFacts, s.map((r) => r.label)];
+      s.forEach((r, k) => {
+        r.compare = r.label === "ยอดวันที่สอง";
+        r.label = labels[k];
+        r.groupName =
+          i % 5 === 3 && r.e[1] === "÷" ? "คน" : r.e[1] === "×" ? y : "ส่วน";
+      });
       // Keep units and group meaning with each step, including the intermediate values.
       s.forEach((r, k) => {
         r.unit = i % 5 === 4 ? (k === 2 ? "บาท" : "ถุง") : u;
@@ -207,6 +285,7 @@ for (let d = 0; d < 2; d++)
         s,
         goal,
         facts,
+        previous,
         inverse,
         ans,
         unit,
