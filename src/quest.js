@@ -1,3 +1,4 @@
+import { mascot, react, motionLabel, toggleMotion } from "./reader.js";
 import { teacherPage, teacherPDF } from "./quest-key.js";
 import { bank, match, draw, optionsFor, cardAnswers } from "./quest-bank.js";
 import { createPageBuilder } from "./page-builder.js";
@@ -109,6 +110,7 @@ const field = (id, v = "", ph = "", len = 50) =>
 let sound = localStorage.getItem("wat.sound") !== "off",
   audio;
 function placed(i) {
+  react("nod");
   const box = document.querySelector('[data-target="' + i + '"]');
   box.classList.add("placed");
   box.scrollIntoView({ block: "nearest" });
@@ -156,6 +158,12 @@ function top() {
       "sound",
       'aria-label="เสียงวางป้าย" aria-pressed="' + sound + '"',
     ) +
+    btn(
+      motionLabel(),
+      toggleMotion,
+      "motion",
+      'aria-label="เปิดหรือหยุดการเคลื่อนไหวของน้องบาร์บิว"',
+    ) +
     btn("หน้าหลัก", () => home(0)) +
     btn("ห้องครู", teacher) +
     btn("⛶ เต็มจอ", () =>
@@ -166,7 +174,7 @@ function top() {
     "</header>"
   );
 }
-const mascot = '<img src="/reader.svg" alt="น้องบาร์บิว หมีนักอ่าน">';
+
 function home(n = 0) {
   stage = n;
   let h = top();
@@ -442,6 +450,7 @@ function journey(celebrate = false) {
     action +
     btn("กลับหน้ารวมข้อ", overview, "", 'id="map-overview"') +
     "</section></main>";
+  if (celebrate) react("cheer");
   document.querySelector(".checkpoint h2").focus({ preventScroll: true });
 }
 
@@ -889,7 +898,10 @@ function show(n) {
     " น้องบาร์บิว</div><h3>เราต้องทำอะไร</h3><p>" +
     prompts[n] +
     "</p>" +
-    btn("ขอคำใบ้", () => note(hints[n])) +
+    btn("ขอคำใบ้", () => {
+      react("think");
+      note(hints[n]);
+    }) +
     "</aside></div></main><footer>" +
     btn("ทุกข้อ", overview) +
     btn("แผนที่", () => journey()) +

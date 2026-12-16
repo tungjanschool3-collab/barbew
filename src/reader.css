@@ -1,0 +1,225 @@
+.quest button.reader,
+.quest button.reader:hover,
+.quest button.reader:active {
+  display: inline-block;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  transform: none;
+  background: transparent;
+  line-height: 0;
+  border-radius: 50%;
+  touch-action: manipulation;
+}
+.quest .island button.reader,
+.quest .checkpoint button.reader {
+  display: block;
+}
+.reader-art {
+  width: 100%;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+.reader-art .bear-body {
+  transform-origin: 180px 320px;
+  animation: reader-breathe 3.6s ease-in-out infinite;
+}
+.reader-art .bear-head {
+  transform-origin: 180px 219px;
+  animation: reader-peek 9s ease-in-out infinite;
+}
+.reader-art .blink {
+  transform-origin: 180px 136px;
+  animation: reader-blink 5s ease-in-out infinite;
+}
+.reader-art .pupils {
+  transform: translate(var(--look-x, 0px), var(--look-y, 3px));
+  transition: transform 0.18s ease-out;
+}
+.reader-art .book {
+  animation: reader-read 3.6s ease-in-out infinite;
+}
+.reader-art .glints {
+  animation: reader-spark 2.4s ease-in-out infinite;
+}
+.reader-art .bear-ear {
+  transform-origin: 96px 95px;
+  animation: reader-ear 6.6s ease-in-out infinite;
+}
+.reader-art .other {
+  transform-origin: 264px 95px;
+  animation-delay: 0.12s;
+}
+.reader-art .cheeks {
+  opacity: 0.53;
+}
+.reader-art :is(.happy-face, .pet-heart, .paw-pads) {
+  opacity: 0;
+}
+.reader-art .waving-paw {
+  transform-origin: 280px 282px;
+}
+.reader:is([data-mood="wave"], [data-mood="cheer"])
+  :is(.happy-face, .paw-pads, .cheeks) {
+  opacity: 1;
+}
+.reader:is([data-mood="wave"], [data-mood="cheer"]) :is(.pupils, .small-smile) {
+  opacity: 0;
+}
+.reader:is([data-mood="wave"], [data-mood="cheer"]) .waving-paw {
+  animation: reader-wave 1.55s ease-in-out;
+}
+.reader:is([data-mood="wave"], [data-mood="cheer"]) .pet-heart {
+  transform-origin: 292px 50px;
+  animation: reader-love 1.6s ease-out both;
+}
+.reader[data-mood="cheer"] .bear-body {
+  animation: reader-hop 0.68s ease-in-out 2;
+}
+.reader[data-mood="nod"] .bear-head {
+  animation: reader-nod 0.65s ease-in-out;
+}
+.reader[data-mood="think"] .bear-head {
+  animation: reader-tilt 1.6s ease-in-out;
+}
+.reader[data-mood="think"] .pupils {
+  transform: translate(-8px, -8px);
+}
+.reader-still .reader-art * {
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+@keyframes reader-breathe {
+  50% {
+    transform: translateY(-5px) scale(1.008, 1.015);
+  }
+}
+@keyframes reader-blink {
+  0%,
+  14%,
+  18%,
+  74%,
+  78%,
+  81%,
+  85%,
+  100% {
+    transform: scaleY(1);
+  }
+  16%,
+  76%,
+  83% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes reader-peek {
+  0%,
+  30%,
+  56%,
+  100% {
+    transform: rotate(0);
+  }
+  40% {
+    transform: rotate(-5deg);
+  }
+  80% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes reader-read {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes reader-spark {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes reader-ear {
+  0%,
+  60%,
+  68%,
+  76%,
+  100% {
+    transform: rotate(0);
+  }
+  64%,
+  72% {
+    transform: rotate(10deg) translateY(-5px);
+  }
+}
+@keyframes reader-nod {
+  40% {
+    transform: translateY(12px) scaleY(0.95);
+  }
+  70% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes reader-tilt {
+  25%,
+  75% {
+    transform: rotate(-10deg);
+  }
+}
+@keyframes reader-wave {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  20%,
+  52%,
+  84% {
+    transform: translate(17px, -62px) rotate(-18deg);
+  }
+  36%,
+  68% {
+    transform: translate(40px, -50px) rotate(22deg);
+  }
+}
+@keyframes reader-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  15% {
+    transform: scale(1.04, 0.94);
+  }
+  48% {
+    transform: translateY(-20px) scale(0.98, 1.02);
+  }
+  80% {
+    transform: translateY(3px) scale(1.03, 0.97);
+  }
+}
+@keyframes reader-love {
+  0% {
+    opacity: 0;
+    transform: translateY(48px) scale(0.2);
+  }
+  25%,
+  70% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-22px) scale(0.7);
+  }
+}
+@media (max-width: 540px) {
+  .quest header .motion,
+  .quest header .sound {
+    padding: 4px;
+    min-width: 29px;
+  }
+  .quest header {
+    gap: 4px;
+  }
+}

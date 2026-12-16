@@ -103,7 +103,7 @@ body.quest {
   color: #5142cb;
   font-weight: bold;
 }
-.island img {
+.island .reader {
   display: block;
   margin: auto;
   width: min(100%, 48vh);
@@ -157,7 +157,7 @@ body.quest {
   top: 0;
   background: #e4e4ff;
 }
-.quest aside img {
+.quest aside .reader {
   width: min(80%, 19vh);
 }
 .quest aside p {
@@ -275,11 +275,11 @@ body.quest {
     position: static;
     padding: 10px;
   }
-  .quest aside img {
+  .quest aside .reader {
     float: left;
     width: 85px;
   }
-  .island img {
+  .island .reader {
     width: 150px;
   }
   .quest header,
@@ -473,7 +473,7 @@ body.quest {
   box-shadow: 0 8px #08184e;
   align-self: safe center;
 }
-.checkpoint img {
+.checkpoint .reader {
   width: min(16vh, 60%);
   display: block;
   margin: 1vh auto;
@@ -492,19 +492,19 @@ body.quest {
   color: #def0ff;
   font-size: 0.94em;
 }
-.quest .checkpoint button {
+.quest .checkpoint button:not(.reader) {
   width: 100%;
   display: block;
   margin: 10px auto 0;
   color: #183479;
 }
-.quest .checkpoint button.go {
+.quest .checkpoint button:not(.reader).go {
   color: #522502;
   background: linear-gradient(#ffec8b, #ffb52b);
   border-color: #fff29e;
   box-shadow: 0 5px #ce7017;
 }
-.quest .checkpoint button.on {
+.quest .checkpoint button:not(.reader).on {
   color: white;
 }
 .meters {
@@ -543,12 +543,12 @@ body.quest {
     margin: 22px auto 10px;
     padding: 14px;
   }
-  .checkpoint img {
+  .checkpoint .reader {
     float: left;
     width: 22%;
     margin: 0 5px 0 0;
   }
-  .checkpoint button {
+  .checkpoint button:not(.reader) {
     clear: both;
   }
   .station .place {
@@ -561,7 +561,7 @@ body.quest {
   }
 }
 @media (max-height: 620px) and (min-width: 831px) {
-  .checkpoint img {
+  .checkpoint .reader {
     display: none;
   }
   .quest main.adventure {
@@ -745,10 +745,9 @@ body.quest {
 }
 .quest .eq {
   max-width: 980px;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.86fr) minmax(
-      0,
-      1.35fr
-    ) minmax(0, 0.6fr) minmax(0, 1.35fr) minmax(0, 1.65fr);
+  grid-template-columns:
+    minmax(0, 1.35fr) minmax(0, 0.86fr) minmax(0, 1.35fr)
+    minmax(0, 0.6fr) minmax(0, 1.35fr) minmax(0, 1.65fr);
 }
 .quest .eq input[id^="unitRow"]:not(.bad) {
   border-color: #79b8c0;
