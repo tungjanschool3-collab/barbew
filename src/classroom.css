@@ -64,3 +64,34 @@
   flex-wrap: wrap;
   height: auto;
 }
+.reports #resetCode {
+  width: min(92vw, 530px);
+  padding: clamp(16px, 4vw, 30px);
+  color: #193660;
+}
+.reports #resetCode input {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+  box-sizing: border-box;
+}
+.reports #freshCode {
+  font: bold clamp(11px, 3vw, 17px) monospace;
+  color: #075440;
+  background: #defff2;
+  text-align: center;
+  padding: 14px 2px;
+}
+.reports #identity {
+  font-weight: bold;
+  background: #edf7ff;
+  padding: 14px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.reports #keyMessage {
+  font-weight: bold;
+}
+.reports summary {
+  overflow-wrap: anywhere;
+}

@@ -256,3 +256,47 @@ test("teacher report grades six stages independently across all 120 problems", (
     assert.equal(grade({ id: p.id }), 0);
   }
 });
+
+test("only authenticated teacher requests with a valid account and version may rotate a code", async () => {
+  const id = "aaaf5555-1111-4444-8888-aaaaaaaaffff";
+  const before = process.env.WAT_PIN_HASH;
+  const { scryptSync } = await import("node:crypto");
+  process.env.WAT_PIN_HASH = scryptSync(
+    "001234567",
+    "wat-class-2026",
+    32,
+  ).toString("hex");
+  try {
+    for (const [pin, player, version, expected] of [
+      ["001234568", id, 0, 403],
+      ["001234567", "wrong", 0, 400],
+      ["001234567", id, -1, 400],
+      ["001234567", id, undefined, 400],
+    ]) {
+      let status;
+      await handler(
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-real-ip": "test-reset",
+          },
+          body: { op: "rotate", pin, id: player, version },
+        },
+        {
+          setHeader() {},
+          status(n) {
+            status = n;
+            return this;
+          },
+          json() {},
+          end() {},
+        },
+      );
+      assert.equal(status, expected);
+    }
+  } finally {
+    if (before === undefined) delete process.env.WAT_PIN_HASH;
+    else process.env.WAT_PIN_HASH = before;
+  }
+});

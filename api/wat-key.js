@@ -22,13 +22,26 @@ export default async function handler(req, res) {
     ),
   );
   if (valid) attempts.delete(ip);
-  if (valid && ["list", "paper"].includes(req.body.op)) {
+  if (valid && ["list", "paper", "roster", "rotate"].includes(req.body.op)) {
     try {
-      const { op, id, offset } = req.body;
-      const data = await requestCloud(op, teacherProof(pin), { id, offset });
+      const { op, id, offset, version } = req.body;
+      if (
+        op === "rotate" &&
+        (!req.headers["content-type"]?.startsWith("application/json") ||
+          typeof id !== "string" ||
+          !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id) ||
+          !Number.isSafeInteger(version) ||
+          version < 0)
+      )
+        return res.status(400).end();
+      const data = await requestCloud(op, teacherProof(pin), {
+        id,
+        offset,
+        version,
+      });
       if (!data) return res.status(404).end();
       return res.json(
-        op === "paper"
+        op !== "list"
           ? data
           : data.map(({ item, ...row }) => ({
               ...row,
