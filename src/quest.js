@@ -25,8 +25,8 @@ const titles = [
 const prompts = [
   "เลือกสิ่งที่โจทย์ถาม แล้วแตะช่องว่างหรือลากป้ายไปวาง",
   "เลือกข้อมูลที่โจทย์บอกให้ครบ ไม่ต้องเรียงลำดับ",
-  "เรียงสิ่งที่ต้องหา แล้วพิมพ์ประโยคสัญลักษณ์ทีละช่อง",
-  "ลากเพื่อวาดบาร์ เขียนทด แล้วตอบพร้อมหน่วย",
+  "เรียงป้ายสิ่งที่ต้องหาจากลำดับแรกไปลำดับสุดท้าย",
+  "เขียนประโยคสัญลักษณ์ วาดบาร์ แล้วตอบทีละลำดับ",
   "อ่านใบงานกับเพื่อน ตรวจทีละรายการและลงชื่อทั้งคู่",
   "ประมาณคำตอบ แล้วคำนวณย้อนจากขั้นสุดท้ายขึ้นมา",
 ];
@@ -237,7 +237,7 @@ function sendButton(items) {
     "data-send",
   );
 }
-function home(n = 0) {
+function home(n = 0, stageChoice = false) {
   stage = n;
   let h = top();
   if (user.name) run = JSON.parse(cloud.store().getItem(key()) || "null");
@@ -261,78 +261,87 @@ function home(n = 0) {
   }
   let opts = [domains, levels, [3, 5, 7, 10]];
   let body =
-    n === 0
-      ? cloud.connected()
-        ? "<h1>บัญชีคลาวด์</h1><p>" +
-          esc(user.name) +
-          " • " +
-          esc(user.grade) +
-          "</p>" +
-          btn("ไปเลือกด่าน", () => home(1), "go") +
-          '<p><a href="/club/#books">คลังงาน</a> · <a href="/club/#game">เกาะนักคิด</a> · <a href="/club/#thai-game">เกาะยอดนักอ่าน</a> · <a href="/club/#thai">ยอดนักอ่าน</a></p>' +
-          btn("โหลดงานล่าสุดจากคลาวด์", async () => {
-            app.inert = true;
-            try {
-              if (await cloud.latest()) home(1);
-            } catch (e) {
-              alert(e.message);
-            } finally {
-              app.inert = false;
-            }
-          }) +
-          btn("ออกจากระบบ", leave) +
-          "<p>ย้ายเครื่องโดยเข้าสู่ระบบสมาชิก • ออกจากระบบทุกครั้งเมื่อใช้เครื่องร่วมกัน</p>"
-        : "<h1>น้องนักอ่าน<br>พิชิตโจทย์ปัญหา</h1><label>ชื่อ–นามสกุล" +
-          field("student", user.name, "ชื่อและนามสกุล") +
-          "</label><label>ระดับชั้น" +
-          field("grade", user.grade, "เช่น ป.5/1", 15) +
-          '</label><div class="cloudBox" id="cloudBox">' +
-          '<a href="/club/">เข้าสู่ระบบสมาชิก • บันทึกและส่งงาน</a></div><small>ทดลองเล่นโดยไม่บันทึก</small> ' +
-          btn(
-            "เริ่มเรียน →",
-            () => {
-              let name = $("student").value.trim(),
-                grade = $("grade").value.trim();
-              if (!name || !grade) return note("กรอกชื่อและระดับชั้นก่อนนะครับ");
-              user = { name, grade };
-
-              home(1);
-            },
-            "go",
-          ) +
-          " " +
-          btn("เปลี่ยนผู้เล่น", () => {
-            user = {};
-            run = null;
-
-            home();
-          })
-      : "<h1>" +
-        ["", "เลือกด่าน", "เลือกระดับ", "วันนี้จะทำกี่ข้อดี?"][n] +
-        "</h1><p>" +
-        (n > 1 ? domains[d] : "") +
-        (n > 2 ? " • " + levels[l - 1] : "") +
-        '</p><div class="row">' +
-        opts[n - 1]
-          .map((x, i) =>
-            tile(
-              n === 1
-                ? ["123", "12.50"][i] + "<br>" + x
-                : n === 2
-                  ? x + "<br><small>" + (i + 1) + " ขั้นตอน</small>"
-                  : x + " ข้อ",
-              i,
-              () => {
-                if (n === 1) d = i;
-                if (n === 2) l = i + 1;
-                if (n === 3) return start(x);
-                home(n + 1);
-              },
-            ),
-          )
-          .join("") +
+    n === 1 && !stageChoice
+      ? '<h1>เลือกด่าน</h1><div class="subjectChoices"><a href="/club/#thai"><b>วิเคราะห์การอ่าน</b><span>ภาษาไทย ป.6</span><small>อ่านเรื่อง • จับใจความ • หาเหตุผล</small><strong>เข้าสู่ยอดนักอ่าน →</strong></a>' +
+        btn(
+          "<b>วิเคราะห์การคิด</b><span>คณิตศาสตร์</span><small>แก้โจทย์ • วาดบาร์ • ตรวจคำตอบ</small><strong>เลือกโจทย์คณิตศาสตร์ →</strong>",
+          () => home(1, true),
+        ) +
         "</div>" +
-        btn("← ย้อนกลับ", () => home(n - 1));
+        (!cloud.connected() ? "<p>ภาษาไทยใช้บัญชีสมาชิกของโรงเรียน</p>" : "") +
+        btn("← ย้อนกลับ", () => home())
+      : n === 0
+        ? cloud.connected()
+          ? "<h1>บัญชีคลาวด์</h1><p>" +
+            esc(user.name) +
+            " • " +
+            esc(user.grade) +
+            "</p>" +
+            btn("ไปเลือกด่าน", () => home(1), "go") +
+            '<p><a href="/club/#books">คลังงาน</a> · <a href="/club/#game">เกาะนักคิด</a> · <a href="/club/#thai-game">เกาะยอดนักอ่าน</a> · <a href="/club/#thai">ยอดนักอ่าน</a></p>' +
+            btn("โหลดงานล่าสุดจากคลาวด์", async () => {
+              app.inert = true;
+              try {
+                if (await cloud.latest()) home(1);
+              } catch (e) {
+                alert(e.message);
+              } finally {
+                app.inert = false;
+              }
+            }) +
+            btn("ออกจากระบบ", leave) +
+            "<p>ย้ายเครื่องโดยเข้าสู่ระบบสมาชิก • ออกจากระบบทุกครั้งเมื่อใช้เครื่องร่วมกัน</p>"
+          : "<h1>น้องนักอ่าน<br>พิชิตโจทย์ปัญหา</h1><label>ชื่อ–นามสกุล" +
+            field("student", user.name, "ชื่อและนามสกุล") +
+            "</label><label>ระดับชั้น" +
+            field("grade", user.grade, "เช่น ป.5/1", 15) +
+            '</label><div class="cloudBox" id="cloudBox">' +
+            '<a href="/club/">เข้าสู่ระบบสมาชิก • บันทึกและส่งงาน</a></div><small>ทดลองเล่นโดยไม่บันทึก</small> ' +
+            btn(
+              "เริ่มเรียน →",
+              () => {
+                let name = $("student").value.trim(),
+                  grade = $("grade").value.trim();
+                if (!name || !grade) return note("กรอกชื่อและระดับชั้นก่อนนะครับ");
+                user = { name, grade };
+
+                home(1);
+              },
+              "go",
+            ) +
+            " " +
+            btn("เปลี่ยนผู้เล่น", () => {
+              user = {};
+              run = null;
+
+              home();
+            })
+        : "<h1>" +
+          ["", "เลือกโจทย์คณิตศาสตร์", "เลือกระดับ", "วันนี้จะทำกี่ข้อดี?"][n] +
+          "</h1><p>" +
+          (n > 1 ? domains[d] : "") +
+          (n > 2 ? " • " + levels[l - 1] : "") +
+          '</p><div class="row">' +
+          opts[n - 1]
+            .map((x, i) =>
+              tile(
+                n === 1
+                  ? ["123", "12.50"][i] + "<br>" + x
+                  : n === 2
+                    ? x + "<br><small>" + (i + 1) + " ขั้นตอน</small>"
+                    : x + " ข้อ",
+                i,
+                () => {
+                  if (n === 1) d = i;
+                  if (n === 2) l = i + 1;
+                  if (n === 3) return start(x);
+                  home(n + 1);
+                },
+              ),
+            )
+            .join("") +
+          "</div>" +
+          btn("← ย้อนกลับ", () => home(n === 1 ? 1 : n - 1, n === 2));
   if (run && n < 2)
     body +=
       "<hr>" +
@@ -410,6 +419,7 @@ function openItem(i) {
   index = i;
   w = run.items[i];
   p = problem(w);
+  w.partIndex ??= 0;
   w.passed = reached();
   if (w.done || w.onMap) journey();
   else show(w.step);
@@ -694,7 +704,7 @@ function equation(i, back = false) {
 function keypad() {
   return (
     '<div class="row tools">' +
-    [...(step === 2 ? "1234567890.+−×÷" : "1234567890.+−×÷="), "⌫"]
+    [...(step === 3 ? "1234567890.+−×÷" : "1234567890.+−×÷="), "⌫"]
       .map((v) =>
         btn(v, () => {
           if (!focus) return note("แตะช่องที่จะกรอกก่อน");
@@ -713,34 +723,59 @@ function keypad() {
   );
 }
 const root = document.createElement("div");
+const part = () =>
+  w.partIndex === p.l - 1
+    ? w
+    : (w.parts[w.partIndex] ??= { ink: [], values: {} });
+function turnPart(i) {
+  capture();
+  w.partIndex = i;
+  show(3);
+  app.querySelector("main").scrollTop = 0;
+}
 function work() {
+  w.parts ??= [];
+  if (!w.units) w.units = [];
+  const i = w.partIndex,
+    a = part();
   return (
-    "<p>" +
-    p.goal +
-    " • " +
-    w.picks[1].join(" · ") +
-    "</p>" +
-    w.eq
-      .map(
-        (a, i) =>
-          "<div>" +
-          p.s[i].label +
-          "　" +
-          esc(a.join(" ")) +
-          " " +
-          p.s[i].unit +
-          "</div>",
+    '<div class="workProgress">' +
+    p.s
+      .map((x, j) =>
+        btn(
+          (j < i ? "✓ " : "") + (j + 1) + " " + esc(w.picks[2][j]),
+          () => turnPart(j),
+          j === i ? "on" : "",
+          j > i ? "disabled" : "",
+        ),
       )
       .join("") +
+    "</div><h3>ลำดับที่ " +
+    (i + 1) +
+    " จาก " +
+    p.l +
+    " • " +
+    esc(w.picks[2][i]) +
+    "</h3>" +
+    (i
+      ? "<p>คำตอบก่อนหน้า " +
+        esc(w.parts[i - 1].values.answer) +
+        " " +
+        esc(w.parts[i - 1].values.unit) +
+        "</p>"
+      : "") +
+    "<h3>ประโยคสัญลักษณ์</h3>" +
+    equation(i) +
+    keypad() +
+    "<p>ข้อมูลจากโจทย์ • " +
+    esc(w.picks[1].join(" · ")) +
+    "</p>" +
     '<div class="row tools">' +
     [
       ...w.picks[1],
-      ...new Set(
-        w.eq
-          .slice(1)
-          .map((r) => r[0])
-          .filter(Boolean),
-      ),
+      ...(i
+        ? [w.parts[i - 1].values.answer + " " + w.parts[i - 1].values.unit]
+        : []),
     ]
       .map((v) =>
         btn(esc(v), () => {
@@ -823,6 +858,8 @@ function work() {
       editor.undo();
       capture();
     }) +
+    btn("คัดลอก · Ctrl+C", copyObject, "", 'title="Ctrl+C"') +
+    btn("วาง · Ctrl+V", pasteObject, "", 'title="Ctrl+V"') +
     btn("ลบ", () => {
       editor.deleteSelected();
       capture();
@@ -835,13 +872,13 @@ function work() {
     '<h3>กระดาษทด</h3><div class="row tools"><input type="color" id="pen" value="#193460" aria-label="สีปากกา">' +
     btn("ปากกา / ยางลบ", (b) => b.classList.toggle("on"), "", 'id="eraser"') +
     btn("ย้อนกลับ", () => {
-      w.ink.pop();
+      part().ink.pop();
       paint();
       invalidate();
     }) +
     btn("ล้าง", () => {
       if (confirm("ล้างลายมือทั้งหมด?")) {
-        w.ink = [];
+        part().ink = [];
         paint();
         invalidate();
       }
@@ -853,24 +890,50 @@ function work() {
           $("pad").style.width === "65%" ? "100%" : "65%"),
     ) +
     '</div><canvas id="pad" width="1200" height="480"></canvas><div class="row">ตอบ ' +
-    field("answer", w.values.answer, "จำนวน", 12) +
-    field("unit", w.values.unit, "หน่วย", 18) +
+    field("answer", a.values.answer, "จำนวน", 12) +
+    field("unit", a.values.unit ?? w.units[i], "หน่วย", 18) +
     "</div>"
   );
 }
+function copyObject() {
+  note(
+    editor.copySelected()
+      ? "คัดลอกรูปแล้ว • กด Ctrl+V เพื่อวาง"
+      : "ใช้เครื่องมือย้ายแล้วเลือกรูปก่อน",
+  );
+}
+function pasteObject() {
+  if (!editor.pasteClipboard()) return note("เลือกรูปแล้วคัดลอกก่อนนะครับ");
+  capture();
+  note("วางรูปแล้ว");
+}
+document.addEventListener("keydown", (e) => {
+  if (
+    !$("draw") ||
+    !(e.ctrlKey || e.metaKey) ||
+    e.altKey ||
+    e.shiftKey ||
+    e.target.closest?.("input,textarea,select,[contenteditable]")
+  )
+    return;
+  if (!["KeyC", "KeyV"].includes(e.code)) return;
+  e.preventDefault();
+  if (e.code === "KeyC") copyObject();
+  else pasteObject();
+});
 function capture() {
-  if (!$("draw")) return;
+  if (!$("draw") || step !== 3) return;
   let snap = editor.snapshot();
-  if (JSON.stringify(snap) !== JSON.stringify(w.model)) {
-    w.model = snap;
-    delete w.image;
+  if (JSON.stringify(snap) !== JSON.stringify(part().model)) {
+    part().model = snap;
+    delete part().image;
     invalidate();
   }
 }
 function paint() {
   let ctx = $("pad").getContext("2d");
   ctx.clearRect(0, 0, 1200, 480);
-  for (let [color, ...pts] of w.ink) {
+  for (let [color, ...pts] of part().ink) {
     ctx.globalCompositeOperation = color ? "source-over" : "destination-out";
     ctx.strokeStyle = color || "black";
     ctx.lineWidth = color ? 4 : 30;
@@ -883,19 +946,19 @@ function paint() {
 function mount() {
   $("draw").append(root);
   editor ??= createPageBuilder(root, () => {});
-  editor.restore(w.model);
+  editor.restore(part().model);
   editor.setTool("bar");
   editor.setColor("#60b9ef");
-  root.onpointerup = () => setTimeout(capture, 30);
+  root.onpointerup = () => queueMicrotask(capture);
   root.onkeyup = capture;
-  root.onfocusout = () => setTimeout(capture, 50);
+  root.onfocusout = () => queueMicrotask(capture);
   const pad = $("pad");
   paint();
   let line;
   pad.onpointerdown = (e) => {
     pad.setPointerCapture(e.pointerId);
     line = [$("eraser").classList.contains("on") ? null : $("pen").value];
-    w.ink.push(line);
+    part().ink.push(line);
     pad.onpointermove(e);
   };
   pad.onpointermove = (e) => {
@@ -1002,6 +1065,7 @@ function conclusion() {
 function show(n) {
   w.onMap = false;
   step = w.step = n;
+  if (n === 3) w.partIndex ??= 0;
   let h =
     top() +
     "<nav>" +
@@ -1020,18 +1084,7 @@ function show(n) {
     p.q +
     "</div>";
   let content =
-    n < 3
-      ? cards() +
-        (n === 2
-          ? "<h3>ประโยคสัญลักษณ์</h3>" +
-            p.s.map((x, i) => "ลำดับที่ " + (i + 1) + equation(i)).join("") +
-            keypad()
-          : "")
-      : n === 3
-        ? work()
-        : n === 4
-          ? review()
-          : conclusion();
+    n < 3 ? cards() : n === 3 ? work() : n === 4 ? review() : conclusion();
   app.innerHTML =
     h +
     '<main><div id="grid" class="grid"><section class="box"><small>' +
@@ -1060,10 +1113,22 @@ function show(n) {
     "</aside></div></main><footer>" +
     btn("ทุกข้อ", overview) +
     btn("แผนที่", () => journey()) +
-    (n ? btn("← กลับ", () => show(n - 1)) : "") +
+    (n
+      ? btn("← กลับ", () =>
+          n === 3 && w.partIndex ? turnPart(w.partIndex - 1) : show(n - 1),
+        )
+      : "") +
     '<span class="grow"></span>' +
     (w.done ? btn("PDF", () => download([w])) : "") +
-    btn(n === 5 ? "ส่งคำตอบ ✓" : "ตรวจและไปต่อ →", next, "go") +
+    btn(
+      n === 5
+        ? "ส่งคำตอบ ✓"
+        : n === 3 && w.partIndex < p.l - 1
+          ? "ตรวจและไปลำดับถัดไป →"
+          : "ตรวจและไปต่อ →",
+      next,
+      "go",
+    ) +
     "</footer>";
   document.querySelectorAll(".tile").forEach(
     (b) =>
@@ -1083,17 +1148,26 @@ function show(n) {
   for (let id of ["answer", "unit", "estimate"])
     if ($(id))
       $(id).oninput = (e) => {
-        w.values[id] = e.target.value.trim();
+        if (id === "unit") {
+          w.units[w.partIndex] = e.target.value.trim();
+          $("unitRow" + w.partIndex).value = e.target.value;
+        }
+        (n === 3 ? part() : w).values[id] = e.target.value.trim();
         invalidate();
       };
-  if (n === 2 || n === 5)
+  if (n === 3 || n === 5)
     p.s.forEach((x, i) => {
       const unit = $("unitRow" + i);
+      if (!unit) return;
       unit.setAttribute("aria-label", "หน่วยแถวที่ " + (i + 1));
       unit.onfocus = () => (focus = null);
       unit.oninput = () => {
         note("");
-        (n === 2 ? w.units : w.reverseUnits)[i] = unit.value.trim();
+        (n === 3 ? w.units : w.reverseUnits)[i] = unit.value.trim();
+        if (n === 3) {
+          $("unit").value = unit.value;
+          part().values.unit = unit.value.trim();
+        }
         unit.classList.remove("bad");
         invalidate();
       };
@@ -1105,7 +1179,7 @@ function show(n) {
         }
         el.onfocus = () => (focus = el);
         el.oninput = () => {
-          (n === 2 ? w.eq : w.back)[i][j] = el.value.trim();
+          (n === 3 ? w.eq : w.back)[i][j] = el.value.trim();
           el.classList.remove("bad");
           invalidate();
         };
@@ -1148,12 +1222,14 @@ function next() {
     )
   )
     return note("ตรวจแผ่นป้ายอีกครั้ง • " + hints[step]);
-  if (step === 2 || step === 5) {
-    const rows = step === 2 ? w.eq : w.back;
+  if (step === 2) w.partIndex = 0;
+  if (step === 3 || step === 5) {
+    const rows = step === 3 ? w.eq : w.back;
     for (let i = 0; i < p.l; i++) {
-      let e = step === 2 ? [...p.s[i].e.slice(0, 4), "?"] : p.inverse[i];
-      const need = step === 2 ? p.s[i].unit : p.s[p.l - 1 - i].reverseUnit;
-      if ((step === 2 ? w.units : w.reverseUnits)[i] !== need) {
+      if (step === 3 && i !== w.partIndex) continue;
+      let e = step === 3 ? [...p.s[i].e.slice(0, 4), "?"] : p.inverse[i];
+      const need = step === 3 ? p.s[i].unit : p.s[p.l - 1 - i].reverseUnit;
+      if ((step === 3 ? w.units : w.reverseUnits)[i] !== need) {
         const box = $("unitRow" + i);
         box.classList.add("bad");
         box.focus();
@@ -1171,9 +1247,14 @@ function next() {
   }
   if (step === 3) {
     capture();
-    if (!w.model.blocks.some((b) => b.value.some((o) => o.type === "bar")))
+    if (!part().model.blocks.some((b) => b.value.some((o) => o.type === "bar")))
       return note("วาดบาร์อย่างน้อยหนึ่งแท่งก่อนนะครับ");
-    if (!match([w.values.answer], [p.ans]) || w.values.unit !== p.unit)
+    const current = part(),
+      expectedRow = p.s[w.partIndex];
+    if (
+      !match([current.values.answer], [expectedRow.e[4]]) ||
+      current.values.unit !== expectedRow.unit
+    )
       return note("ตรวจจำนวนและหน่วยอีกครั้ง");
     let canvas = editor.createExportCanvas(),
       scaled = document.createElement("canvas"),
@@ -1183,7 +1264,8 @@ function next() {
     scaled
       .getContext("2d")
       .drawImage(canvas, 0, 0, scaled.width, scaled.height);
-    w.image = scaled.toDataURL();
+    current.image = scaled.toDataURL();
+    if (w.partIndex < p.l - 1) return turnPart(w.partIndex + 1);
   }
   if (
     step === 4 &&

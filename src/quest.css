@@ -836,3 +836,58 @@ body.quest {
   font-size: 22px;
   min-width: 38px;
 }
+
+.quest .subjectChoices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 18px;
+  margin: 16px 0 26px;
+}
+.quest .subjectChoices > * {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 22px;
+  text-align: left;
+  background: linear-gradient(145deg, #eef2ff, #d9e3ff);
+  border: 2px solid #97afff;
+  border-radius: 22px;
+  box-shadow: 0 6px #748adc;
+  color: #192e69;
+  text-decoration: none;
+}
+.quest .subjectChoices button {
+  background: linear-gradient(145deg, #e6fff9, #bcf6e6);
+  border-color: #56cebd;
+  box-shadow: 0 6px #369d92;
+  color: #104d4a;
+}
+.quest .subjectChoices b {
+  font-size: clamp(21px, 2vw, 32px);
+}
+.quest .subjectChoices strong {
+  margin-top: auto;
+  padding-top: 14px;
+  font-size: 17px;
+}
+.quest .subjectChoices > *:hover {
+  transform: translateY(-3px);
+}
+.quest .workProgress {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 12px 0 24px;
+}
+.quest .workProgress button {
+  flex: 1 1 155px;
+  white-space: normal;
+}
+.quest .island .reader {
+  filter: none;
+  width: min(100%, 46vh, 432px);
+}
+.quest .reader-art {
+  shape-rendering: crispEdges;
+}

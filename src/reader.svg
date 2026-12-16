@@ -24,7 +24,7 @@
     <path fill="#fff1cc" d="M80 190v-50h10v-20h60v10h60v-10h50v10h10v10h10v60h-10v10H90v-20z"/>
     <g class="cheeks" fill="#ff7291"><path d="M90 180h40v20H90zm140 0h40v20h-40z"/></g>
     <g class="blink"><g class="pupils">
-      <path d="M120 140h20v30h-20zm100 0h20v30h-20z"/>
+      <path d="M115 135h25v35h-25zm105 0h25v35h-25z"/>
       <path fill="white" d="M120 140h10v10h-10zm100 0h10v10h-10z"/>
     </g></g>
     <path class="small-smile" d="M160 170h10v10h20v-10h10v10h-10v10h-20v-10h-10z"/>

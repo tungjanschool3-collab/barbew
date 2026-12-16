@@ -263,7 +263,8 @@ function auth(mode = "signin") {
         password: $("password").value,
         code: activate ? val("activation") : "",
       });
-      location.replace("/club/");
+      if (location.hash === "#thai") location.reload();
+      else location.replace("/club/");
     } catch (e) {
       $("loginError").textContent = e.message;
       $("go").disabled = false;

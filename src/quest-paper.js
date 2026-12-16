@@ -54,43 +54,71 @@ export async function pdf(items, user, draft = false) {
     w.picks[1].forEach((v, i) =>
       text("• " + v, 75 + 670 * (i % 2), 505 + 37 * Math.floor(i / 2), 650, 28),
     );
-    section("3   วิเคราะห์และเขียนประโยคสัญลักษณ์", 560);
+    section("3   วิเคราะห์ลำดับการคิด", 560);
+    box(755, 560, 678, 63);
+    text("4   ประโยคสัญลักษณ์และคำตอบ", 785, 604, 616, 33, true);
     w.eq.forEach((a, i) => {
       text(i + 1 + ". " + w.picks[2][i], 75, 682 + i * 56, 695);
-      text(a.join("   ") + " " + p.s[i].unit, 805, 682 + i * 56, 590, 36);
+      text(
+        a.join("   ") +
+          (i === p.l - 1
+            ? "   →   " + w.values.answer
+            : w.parts?.[i]?.values.answer
+              ? "   →   " + w.parts[i].values.answer
+              : "") +
+          " " +
+          p.s[i].unit,
+        805,
+        682 + i * 56,
+        590,
+        36,
+      );
     });
     section(
-      "4   วิธีทำ • บาร์โมเดล                                                กระดาษทด",
+      "     วิธีทำ • บาร์โมเดล                                                กระดาษทด",
       830,
     );
     g.strokeStyle = "#c3cfe0";
     g.lineWidth = 3;
     for (let x of [55, 752]) g.strokeRect(x, 900, 677, 325);
-    const img = new Image();
-    img.src = w.image;
-    await img.decode();
-    const scale = Math.min(657 / img.width, 305 / img.height);
-    g.drawImage(
-      img,
-      394 - (img.width * scale) / 2,
-      1062 - (img.height * scale) / 2,
-      img.width * scale,
-      img.height * scale,
-    );
-    const pad = document.createElement("canvas");
-    pad.width = 1200;
-    pad.height = 480;
-    let ctx = pad.getContext("2d");
-    for (let [color, ...pts] of w.ink) {
-      ctx.globalCompositeOperation = color ? "source-over" : "destination-out";
-      ctx.lineWidth = color ? 4 : 30;
-      ctx.lineCap = ctx.lineJoin = "round";
-      ctx.strokeStyle = color || "black";
-      ctx.beginPath();
-      pts.forEach((pt) => ctx.lineTo(...pt));
-      ctx.stroke();
+    const sheets = [...(w.parts || []), w];
+    const height = 313 / sheets.length;
+    for (const [idx, sheet] of sheets.entries()) {
+      if (!sheet?.image) continue;
+      const cy = 1062 + (idx - (sheets.length - 1) / 2) * height;
+      if (sheets.length > 1) {
+        text(String(idx + 1), 65, cy + 8, 30, 24, true);
+        text(String(idx + 1), 762, cy + 8, 30, 24, true);
+      }
+      const img = new Image();
+      img.src = sheet.image;
+      await img.decode();
+      const scale = Math.min(620 / img.width, (height - 6) / img.height);
+      g.drawImage(
+        img,
+        394 - (img.width * scale) / 2,
+        cy - (img.height * scale) / 2,
+        img.width * scale,
+        img.height * scale,
+      );
+      const pad = document.createElement("canvas");
+      pad.width = 1200;
+      pad.height = 480;
+      let ctx = pad.getContext("2d");
+      for (let [color, ...pts] of sheet.ink) {
+        ctx.globalCompositeOperation = color
+          ? "source-over"
+          : "destination-out";
+        ctx.lineWidth = color ? 4 : 30;
+        ctx.lineCap = ctx.lineJoin = "round";
+        ctx.strokeStyle = color || "black";
+        ctx.beginPath();
+        pts.forEach((pt) => ctx.lineTo(...pt));
+        ctx.stroke();
+      }
+      const width = Math.min(620, (height - 6) * 2.5);
+      g.drawImage(pad, 1100 - width / 2, cy - width / 5, width, width / 2.5);
     }
-    g.drawImage(pad, 760, 930, 660, 264);
     text(
       "ตอบ   " + p.goal + "   " + w.values.answer + " " + w.values.unit,
       75,

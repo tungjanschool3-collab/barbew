@@ -93,7 +93,7 @@
 }
 @keyframes reader-breathe {
   50% {
-    transform: translateY(-5px) scale(1.008, 1.015);
+    transform: translateY(-5px);
   }
 }
 @keyframes reader-blink {
@@ -121,10 +121,10 @@
     transform: rotate(0);
   }
   40% {
-    transform: rotate(-5deg);
+    transform: translateY(-4px);
   }
   80% {
-    transform: rotate(4deg);
+    transform: translateY(3px);
   }
 }
 @keyframes reader-read {
