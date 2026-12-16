@@ -1,3 +1,4 @@
+import { additions } from "./reading-bank.js";
 export const missions = ["อ่านแล้วให้เหตุผล", "อ่านแล้วสรุปใจความสำคัญ"];
 export const levels = ["ง่าย", "ปานกลาง", "ยาก"];
 export const steps = [
@@ -165,6 +166,12 @@ export const stories = [
       "คณะทำงานต้องเลือกรอบรถห้องสมุดจากจำนวนผู้ใช้ที่เพิ่มขึ้น หนองบัวเพิ่มมากที่สุด จึงตรงเกณฑ์กว่าริมคลองที่มียอดรวมสูงสุด",
   },
 ];
+stories.forEach((s, i) => (s.level = Math.floor(i / 2)));
+stories.push(...additions);
+stories.forEach((s, i) => {
+  s.key = "th-" + (i + 1);
+  s.summaryAsk = "สรุปใจความสำคัญเรื่อง “" + s.title + "” ด้วยคำของตนเอง 2–3 ประโยค";
+});
 export const rubric = [
   ["ตอบตรงคำถาม", "หลักฐานถูกต้อง", "เชื่อมโยงเหตุผล", "ภาษาชัดเจน"],
   ["ใจความหลัก", "ครบสาระสำคัญ", "กระชับ ใช้คำตนเอง", "ภาษาถูกต้อง"],
@@ -178,7 +185,17 @@ export function task(s, mission, i) {
         ? "เลือกหัวเรื่องที่ครอบคลุมเนื้อหา"
         : "เลือกคำถามที่ต้องใช้เหตุผลและหลักฐานจากเรื่อง",
       [main],
-      ["ผู้เขียนเกิดเมื่อไร", "เรื่องนี้มีกี่ตัวอักษร", "ภาพประกอบควรใช้สีอะไร"],
+      mission
+        ? [
+            "รายละเอียดเกี่ยวกับ" + s.extra,
+            "ความเห็นที่ว่า" + s.opinion,
+            "ข้อกล่าวอ้างว่า" + s.wrong[0],
+          ]
+        : [
+            "มีรายละเอียดใดปรากฏในตอนต้นของเรื่อง",
+            "ข้อความใดเป็นประโยคสุดท้ายของบทอ่าน",
+            "เรื่องนี้มีชื่อว่าอะไร",
+          ],
     ],
     [
       mission ? "เลือกสาระสำคัญสองส่วน" : "เลือกหลักฐานที่ใช้ตอบ 2 ข้อความ",
@@ -192,7 +209,13 @@ export function task(s, mission, i) {
       [mission ? s.extra : s.opinion],
       mission ? [...s.facts, s.meaning] : [...s.facts, s.extra],
     ],
-    ["เรียงเหตุการณ์หรือเหตุผลให้ต่อเนื่อง", s.chain, [a, b, c]],
+    [
+      s.sequence
+        ? "เรียง 3 ข้อความตามลำดับที่ปรากฏในบทอ่าน"
+        : "เรียงเหตุการณ์หรือเหตุผลให้ต่อเนื่อง",
+      s.chain,
+      [a, b, c],
+    ],
   ];
   const [prompt, correct, wrong] = list[i];
   const options = [
@@ -207,5 +230,13 @@ export function task(s, mission, i) {
       "ไม่สามารถระบุประเด็นใดได้",
     ]),
   ].slice(0, s.chart ? 8 : s.text.length === 1 ? 4 : 6);
-  return { prompt, correct, options, mode: i === 1 ? "set" : "order" };
+  if (i === 0) options.splice(4);
+  if (s.sequence && i === 2) options.splice(4);
+  if (s.sequence && i === 1) options.splice(5);
+  return {
+    prompt: s.prompts?.[mission]?.[i] || prompt,
+    correct,
+    options,
+    mode: i === 1 ? "set" : "order",
+  };
 }

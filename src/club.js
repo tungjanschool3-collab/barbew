@@ -301,6 +301,13 @@ function dashboard() {
         )) +
     (admin
       ? card(
+          "ยอดนักอ่าน ภาษาไทย ป.6",
+          "บทอ่าน คำถาม ป้าย เฉลย และเกณฑ์ตรวจ",
+          btn("จัดการบทอ่าน", thaiList, "primary"),
+        )
+      : "") +
+    (admin
+      ? card(
           "คลังเกม 100 ข้อ",
           "แก้ไข เพิ่มข้อ สร้างฉบับร่าง และเผยแพร่รายด่าน",
           btn("จัดการข้อสอบ", () => editStage(1), "primary") +
@@ -886,7 +893,7 @@ async function openDoc(d) {
     content =
       wrap(storyHTML(s)) +
       (staff() || d.review
-        ? wrap("<h3>แนวคำตอบ</h3>" + E(v.mission ? s.summary : s.reason))
+        ? wrap("<h3>แนวคำตอบ</h3>" + keyHTML(s, v.mission))
         : "") +
       wrap(
         thaiLines(v)
@@ -927,7 +934,7 @@ function grading(b) {
   const isThai = b.kind === "thai",
     m = b.body.mission || 0,
     labels = isThai ? rubric[m] : ["ตรงโจทย์", "ความสัมพันธ์", "วิธีทำ", "ความชัดเจน"],
-    max = isThai && m ? [3, 3, 2, 2] : [2, 3, 3, 2];
+    max = isThai ? weights[m] : [2, 3, 3, 2];
   return wrap(
     '<h2>ตรวจและคืนงาน</h2><p>เต็มเมื่อครบ ให้บางส่วนเมื่อถูกบางจุด และ 0 เมื่อไม่ปรากฏ</p><div class="formgrid">' +
       labels
@@ -1551,42 +1558,329 @@ async function editStage(stage) {
     notify(live ? "เผยแพร่แล้ว" : "บันทึกร่างแล้ว");
   }
 }
-function thaiList() {
+import { validateReading, weights, descriptors } from "./reading-rules.js";
+function rubricHTML(m) {
+  return (
+    "<details><summary>เกณฑ์ตรวจงานเขียน • 10 คะแนน</summary>" +
+    rubric[m]
+      .map(
+        (name, i) =>
+          "<p><b>" +
+          name +
+          " (" +
+          weights[m][i] +
+          ")</b> " +
+          descriptors[m][i] +
+          "</p>",
+      )
+      .join("") +
+    "<p>ให้เต็มเมื่อครบตามเกณฑ์ ให้ 0 เมื่อไม่ตอบหรือไม่ตรงประเด็น ด้านที่เต็ม 2 ให้ 1 เมื่อถูกบางส่วน ด้านที่เต็ม 3 ให้ 1 เมื่อมีข้อมูลถูกเพียงจุดเดียว และ 2 เมื่อเกือบครบแต่ยังขาดสาระหนึ่งส่วน ยอมรับการใช้ถ้อยคำต่างจากตัวอย่างเมื่อความหมายถูกต้อง</p></details>"
+  );
+}
+function keyHTML(s, m) {
+  return (
+    "<h3>" +
+    missions[m] +
+    "</h3>" +
+    [0, 1, 2, 3]
+      .map((i) => {
+        const q = task(s, m, i);
+        return (
+          "<p><b>" +
+          (i + 1) +
+          ". " +
+          E(q.prompt) +
+          "</b><br>" +
+          E(q.correct.join(i === 1 ? " • " : " → ")) +
+          "</p>"
+        );
+      })
+      .join("") +
+    "<p><b>5. " +
+    E(m ? s.summaryAsk || "สรุปใจความสำคัญ" : s.ask) +
+    "</b></p>" +
+    wrap(E(m ? s.summary : s.reason), "strip") +
+    "<p><b>6. ตรวจทาน</b> " +
+    checklist.join(" • ") +
+    "</p>" +
+    rubricHTML(m)
+  );
+}
+function keyPreview(s) {
+  pop(
+    "<h2>เฉลย • " +
+      E(s.title) +
+      "</h2>" +
+      storyHTML(s) +
+      [0, 1].map((m) => wrap(keyHTML(s, m))).join(""),
+  );
+}
+function readingForm(entry, entries) {
+  const s = entry?.draft || {
+    level: 0,
+    skill: "ท 1.1 ป.6/4 และ ป.6/5",
+    sequence: true,
+    summaryAsk: "สรุปใจความสำคัญด้วยคำของตนเอง 2–3 ประโยค",
+  };
+  const key = entry?.key || crypto.randomUUID();
+  let v = entry?.v || 0;
+  page();
+  const lines = (k, label) => area(k, label, s[k]?.join("\n") || "");
+  const fields = (k, label) => area(k, label, s[k] || "", 1000);
+  const sample = { ...stories[0], sequence: s.sequence };
+  hub.innerHTML =
+    row(
+      btn("← กลับคลัง", () => {
+        if (!dirty || confirm("ออกโดยไม่บันทึกการแก้ไข?")) {
+          dirty = false;
+          return thaiList();
+        }
+      }),
+    ) +
+    hero(
+      entry ? "แก้ไขบทอ่าน" : "เพิ่มบทอ่าน",
+      "ทั้งสองรูปแบบใช้เรื่องเดียวกัน แก้ไขได้โดยไม่เปลี่ยนใบงานที่เริ่มไปแล้ว",
+    ) +
+    '<div id="readingForm">' +
+    wrap(
+      "<h2>1 • เรื่องและระดับ</h2>" +
+        input("title", "ชื่อเรื่อง", s.title, "text", 'maxlength="120"') +
+        '<div class="formgrid">' +
+        select(
+          "level",
+          "ระดับ",
+          levels.map((l, i) => [i, l]),
+          s.level,
+        ) +
+        input("skill", "ตัวชี้วัด", s.skill) +
+        "</div>" +
+        lines("text", "เนื้อเรื่อง • ย่อหน้าละบรรทัด") +
+        area(
+          "chart",
+          "ตารางเสริม (ไม่บังคับ) บรรทัดแรกใส่ชื่อตาราง บรรทัดต่อไปใช้ ชื่อรายการ,สัปดาห์ที่ 1,สัปดาห์ที่ 2",
+          s.chart
+            ?.map((x) => (Array.isArray(x) ? x.join(",") : x))
+            .join("\n") || "",
+        ),
+    ) +
+    wrap(
+      '<h2>2 • คำถามและเฉลยงานเขียน</h2><div class="pair">' +
+        [0, 1]
+          .map(
+            (m) =>
+              "<div><h3>" +
+              missions[m] +
+              "</h3>" +
+              fields(m ? "summaryAsk" : "ask", "คำถามขั้นที่ 5") +
+              fields(m ? "summary" : "reason", "แนวคำตอบ") +
+              rubricHTML(m) +
+              "</div>",
+          )
+          .join("") +
+        "</div>",
+    ) +
+    wrap(
+      "<h2>3 • ป้ายที่ถูกต้องและตัวลวง</h2><p>เมื่อแก้เรื่อง ให้ตรวจว่าป้ายยังตรงกับเนื้อหา ขั้นแรกของแบบเหตุผลใช้คำถามขั้นที่ 5 เป็นคำตอบ</p>" +
+        fields("topic", "หัวเรื่องสำหรับแบบสรุป") +
+        lines("facts", "หลักฐานสำคัญ 2 ข้อ • บรรทัดละข้อ") +
+        fields("opinion", "ข้อคิดเห็นที่ต้องพิสูจน์") +
+        fields("extra", "รายละเอียดที่ตัดได้") +
+        fields("meaning", "ข้อความสำคัญที่ควรเก็บไว้") +
+        lines("chain", "ลำดับที่ถูกต้อง 3 ข้อ • บรรทัดละข้อ") +
+        lines("wrong", "ป้ายตัวลวง 3 ข้อ • บรรทัดละข้อ"),
+    ) +
+    wrap(
+      '<h2>4 • คำสั่งขั้นที่ 1–4</h2><div class="pair">' +
+        [0, 1]
+          .map(
+            (m) =>
+              "<div><h3>" +
+              missions[m] +
+              "</h3>" +
+              steps
+                .slice(0, 4)
+                .map((label, i) =>
+                  input(
+                    "q" + m + i,
+                    label,
+                    s.prompts?.[m]?.[i] ?? task(sample, m, i).prompt,
+                  ),
+                )
+                .join("") +
+              "</div>",
+          )
+          .join("") +
+        "</div>",
+    ) +
+    "</div>" +
+    '<div class="readSave">' +
+    row(
+      btn("ดูตัวอย่างและเฉลย", () => {
+        const story = collect();
+        validateReading(story, true);
+        keyPreview(story);
+      }) +
+        btn("บันทึกฉบับร่าง", () => save(false)) +
+        btn("เผยแพร่บทอ่าน", () => save(true), "primary"),
+    ) +
+    '<small id="readStatus">รุ่น ' +
+    v +
+    "</small></div>";
+  $("readingForm").oninput = () => {
+    dirty = true;
+    $("readStatus").textContent = "ยังไม่ได้บันทึก";
+  };
+  function collect() {
+    const story = { key, level: Number(val("level")), sequence: !!s.sequence };
+    for (const k of [
+      "title",
+      "skill",
+      "ask",
+      "summaryAsk",
+      "topic",
+      "reason",
+      "summary",
+      "opinion",
+      "extra",
+      "meaning",
+    ])
+      story[k] = val(k);
+    for (const k of ["text", "facts", "chain", "wrong"])
+      story[k] = val(k)
+        .split("\n")
+        .map((x) => x.trim())
+        .filter(Boolean);
+    story.prompts = [0, 1].map((m) =>
+      [0, 1, 2, 3].map((i) => val("q" + m + i)),
+    );
+    if (val("chart"))
+      story.chart = val("chart")
+        .split("\n")
+        .map((x, i) => {
+          if (!i) return x.trim();
+          const a = x.split(",").map((t) => t.trim());
+          if (
+            a.length !== 3 ||
+            a.some((t) => !t) ||
+            a.slice(1).some((t) => !Number.isFinite(Number(t)))
+          )
+            throw Error("ตรวจตารางบรรทัดที่ " + (i + 1));
+          return [a[0], Number(a[1]), Number(a[2])];
+        });
+    return story;
+  }
+  async function save(live) {
+    const story = collect();
+    validateReading(story, live);
+    if (
+      entries.some(
+        (e) =>
+          e.key !== key &&
+          [e.draft?.title, e.published?.title].includes(story.title),
+      )
+    )
+      throw Error("ชื่อเรื่องนี้มีแล้ว กรุณาใช้ชื่ออื่น");
+    if (
+      live &&
+      !confirm("เผยแพร่ “" + story.title + "” ทั้งสองรูปแบบให้สมาชิกเริ่มทำได้เลย?")
+    )
+      return;
+    $("readingForm").inert = true;
+    try {
+      const data = await call("readingSave", { key, v, story, live });
+      v = data.v;
+      dirty = false;
+      if (live) await thaiList();
+      else
+        $("readStatus").textContent =
+          "บันทึกร่างรุ่น " + v + " แล้ว • นักเรียนยังไม่เห็นการแก้ไขนี้";
+      notify(live ? "เผยแพร่แล้ว" : "บันทึกฉบับร่างแล้ว");
+    } finally {
+      if ($("readingForm")) $("readingForm").inert = false;
+    }
+  }
+}
+async function thaiList() {
+  const overrides = await call(admin ? "readingAdmin" : "readingList");
+  const map = new Map(
+    stories.map((s) => [s.key, { key: s.key, draft: s, published: s, v: 0 }]),
+  );
+  for (const r of overrides) {
+    const published = r.published || map.get(r.key)?.published;
+    map.set(r.key, { ...r, published, draft: r.draft || published });
+  }
+  const entries = [...map.values()];
   page();
   hub.innerHTML =
     hero(
-      "ยอดนักอ่าน • ภาษาไทย ป.6",
-      "อ่านเรื่อง ค้นหลักฐาน และเขียนคำตอบด้วยภาษาของตัวเอง",
+      admin ? "จัดการบทอ่าน ป.6" : "ยอดนักอ่าน • ภาษาไทย ป.6",
+      entries.length + " เรื่อง • อ่านให้เหตุผลและสรุปใจความสำคัญ",
     ) +
     wrap(
-      '<div class="tabs" id="missions"></div><p>ฝึกทักษะตามแนว <a href="https://www.niets.or.th/th/content/view/27181" target="_blank" rel="noopener">ผัง สทศ. ปี 2569</a> • เป็นแบบฝึกของห้องเรียน ครูตรวจงานเขียนเต็ม 10 คะแนน</p>',
+      '<div class="tabs" id="missions"></div><div class="formgrid">' +
+        select("difficulty", "เลือกระดับ", [
+          ["", "ทุกระดับ"],
+          ...levels.map((l, i) => [
+            i,
+            l +
+              " • " +
+              entries.filter((e) => e.draft.level === i).length +
+              " เรื่อง",
+          ]),
+        ]) +
+        input("searchReading", "ค้นชื่อเรื่องหรือคำถาม") +
+        "</div>" +
+        row(
+          (admin
+            ? btn("เพิ่มบทอ่าน", () => readingForm(null, entries), "primary")
+            : "") + '<b id="countReading"></b>',
+        ) +
+        '<div id="criteria"></div><small>แบบฝึกแต่งใหม่ตามแนว <a href="https://www.niets.or.th/uploads/editor/files/O-NET/TB_61ThP6%20O_NET69.pdf" target="_blank" rel="noopener">ผังข้อสอบ สทศ. 2569</a> • คะแนนงานเขียนเป็นเกณฑ์ของห้องเรียน</small>',
     ) +
     '<div class="grid" id="texts"></div>';
-  function selectM(m) {
+  let m = 0;
+  const base = actions.length;
+  function show() {
+    actions.length = base;
     $("missions").innerHTML = missions
       .map((name, i) =>
         btn(
           name,
-          () => selectM(i),
+          () => {
+            m = i;
+            show();
+          },
           m === i ? "active" : "",
           'data-mission="' + i + '"',
         ),
       )
       .join("");
-    $("texts").innerHTML = stories
-      .map((s, i) =>
-        wrap(
-          '<span class="badge">' +
-            levels[Math.floor(i / 2)] +
-            " • " +
-            s.skill +
-            "</span><h2>" +
-            E(s.title) +
-            "</h2><p>" +
-            E(m ? s.text[0].slice(0, 62) + "…" : s.ask) +
-            "</p>" +
-            row(
-              btn(
+    $("criteria").innerHTML = rubricHTML(m);
+    const list = entries
+      .map((entry, i) => ({ entry, i, s: entry.draft }))
+      .filter(
+        ({ s }) =>
+          (!val("difficulty") || s.level === +val("difficulty")) &&
+          [s.title, s.ask, s.topic, s.summaryAsk, s.skill]
+            .join(" ")
+            .includes(val("searchReading")),
+      )
+      .sort((a, b) => a.s.level - b.s.level);
+    $("countReading").textContent = "พบ " + list.length + " เรื่อง";
+    $("texts").innerHTML =
+      list
+        .map(({ entry, i, s }) => {
+          const draft =
+            admin &&
+            entry.published !== s &&
+            (!entry.published ||
+              Object.keys(s).some(
+                (k) =>
+                  JSON.stringify(s[k]) !== JSON.stringify(entry.published[k]),
+              ));
+          const controls = admin
+            ? btn("แก้ไขบทอ่าน", () => readingForm(entry, entries), "primary")
+            : btn(
                 "เริ่มอ่าน",
                 () =>
                   thai({
@@ -1607,14 +1901,44 @@ function thaiList() {
                   }),
                 "primary",
                 'data-story="' + i + '"',
+              );
+          return wrap(
+            '<span class="badge">' +
+              levels[s.level] +
+              " • " +
+              E(s.skill) +
+              "</span><h2>" +
+              E(s.title) +
+              "</h2>" +
+              (admin
+                ? "<small>" +
+                  (draft ? "มีฉบับร่าง" : "เผยแพร่แล้ว") +
+                  " • รุ่น " +
+                  entry.v +
+                  "</small>"
+                : "") +
+              "<p>" +
+              E(
+                (s.text?.[0] || "").slice(0, 90) +
+                  ((s.text?.[0]?.length || 0) > 90 ? "…" : ""),
+              ) +
+              "</p>" +
+              row(
+                controls +
+                  (staff()
+                    ? btn("เฉลยและเกณฑ์", () => {
+                        validateReading(s, true);
+                        keyPreview(s);
+                      })
+                    : ""),
               ),
-            ),
-          "card",
-        ),
-      )
-      .join("");
+            "card",
+          );
+        })
+        .join("") || "<p>ไม่พบเรื่องที่ตรงกับคำค้น</p>";
   }
-  selectM(0);
+  $("difficulty").onchange = $("searchReading").oninput = show;
+  show();
 }
 function storyHTML(s) {
   return (
@@ -1653,7 +1977,9 @@ const checklist = [
 ];
 function thaiLines(v) {
   return [
-    missions[v.mission] + " • " + (v.mission ? "สรุปเรื่อง" : v.story.ask),
+    missions[v.mission] +
+      " • " +
+      (v.mission ? v.story.summaryAsk || "สรุปเรื่อง" : v.story.ask),
     ...v.answers.map(
       (a, i) => i + 1 + ". " + steps[i] + " • " + a.filter(Boolean).join(" → "),
     ),
@@ -1737,7 +2063,7 @@ function thai(b) {
         "<small>" +
           missions[m] +
           " • " +
-          levels[Math.floor(v.storyId / 2)] +
+          levels[s.level ?? Math.floor(v.storyId / 2)] +
           '</small><progress value="' +
           (i + 1) +
           '" max="6"></progress><h2>ขั้น ' +
@@ -1758,7 +2084,9 @@ function thai(b) {
                   [
                     "ดูว่าเรื่องเน้นประเด็นใด",
                     "เลือกสองข้อความที่ตรวจสอบได้จากเรื่อง",
-                    "ลองแยกถ้อยคำแสดงความเห็นออกจากข้อมูล",
+                    m
+                      ? "หาข้อมูลย่อยที่ตัดออกแล้วใจความไม่เปลี่ยน"
+                      : "ลองแยกถ้อยคำแสดงความเห็นออกจากข้อมูล",
                     "เริ่มจากปัญหาหรือเกณฑ์ ตามด้วยหลักฐาน และผล",
                     "ใช้ข้อความที่เลือกไว้ เขียนใหม่ด้วยคำของตัวเอง",
                     "อ่านทวนและแก้ไขได้ก่อนส่ง",
@@ -1798,13 +2126,16 @@ function thai(b) {
     } else if (i === 4) {
       $("board").innerHTML =
         "<h3>" +
-        E(m ? "สรุปใจความสำคัญ 2–3 ประโยค" : s.ask) +
+        E(m ? s.summaryAsk || "สรุปใจความสำคัญ 2–3 ประโยค" : s.ask) +
         "</h3>" +
         wrap(E(v.answers[3].join(" → ")), "strip") +
-        (v.storyId < 2 ? "<small>ลองใช้กรอบ “เพราะ… จึง…”</small>" : "") +
+        (!m && (s.level ?? Math.floor(v.storyId / 2)) === 0
+          ? "<small>ลองใช้กรอบ “เพราะ… จึง…”</small>"
+          : "") +
         area("writing", "เขียนด้วยภาษาของตนเอง", v.writing, 900) +
         "<small>" +
         rubric[m].join(" • ") +
+        rubricHTML(m) +
         "</small>" +
         row(
           btn(
@@ -1903,7 +2234,7 @@ async function init() {
   Object.assign(me, current);
   if (location.hash === "#books") await library();
   else if (location.hash === "#game") await gameMap();
-  else if (location.hash === "#thai") thaiList();
+  else if (location.hash === "#thai") await thaiList();
   else dashboard();
 }
 init().catch((err) => {

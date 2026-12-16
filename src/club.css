@@ -469,3 +469,41 @@ pre {
     break-inside: avoid;
   }
 }
+
+.readSave {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  background: #fff;
+  padding: 10px 18px;
+  box-shadow: 0 -4px 18px #18365720;
+  border-radius: 18px;
+}
+#readingForm textarea {
+  min-height: 115px;
+}
+#readingForm #text {
+  min-height: 220px;
+}
+#readingForm .pair > div {
+  min-width: 0;
+}
+#texts .card {
+  display: flex;
+  flex-direction: column;
+}
+#texts .card .actions {
+  margin-top: auto;
+}
+#criteria details {
+  padding: 12px 0;
+}
+#readingForm label {
+  margin-top: 12px;
+}
+dialog .panel {
+  box-shadow: none;
+}
+#texts .badge {
+  align-self: start;
+}

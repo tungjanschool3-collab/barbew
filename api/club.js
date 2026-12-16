@@ -1,3 +1,4 @@
+import { validateReading } from "../src/reading-rules.js";
 import { score } from "../src/score.js";
 import { scryptSync, timingSafeEqual } from "node:crypto";
 import { requestCloud, teacherProof } from "../server/cloud.js";
@@ -13,7 +14,8 @@ export default async function handler(req, res) {
   let { op, pin, token, arg = {} } = req.body || {};
   const fail = (status, error) => res.status(status).json({ error });
   const denied = () => fail(403, "ไม่มีสิทธิ์เข้าถึง หรือรหัสไม่ถูกต้อง");
-  const call = (op, arg) => requestCloud(op, token, arg, true);
+  const call = (op, arg) =>
+    requestCloud(op, token, arg, op.startsWith("reading") ? "reading" : true);
   try {
     if (pin !== undefined || ["signin", "activate"].includes(op)) {
       const ip = req.headers["x-real-ip"] || req.socket.remoteAddress;
@@ -83,9 +85,19 @@ export default async function handler(req, res) {
         "begin",
         "pick",
         "audit",
+        "readingList",
+        "readingAdmin",
+        "readingSave",
       ].includes(op)
     )
       return denied();
+    if (op === "readingSave") {
+      try {
+        validateReading(arg.story, arg.live);
+      } catch (e) {
+        return fail(400, e.message);
+      }
+    }
     if (op === "publish") {
       try {
         validate(arg.data, arg.live);
