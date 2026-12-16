@@ -139,3 +139,20 @@ test("reading report separates attempts, incomplete rounds and maths", () => {
   });
   assert.equal(attemptStars(jobs.at(-1)), "");
 });
+
+test("Thai worksheet letters match the key for every story and mission", async () => {
+  const { printTask } = await import("../src/reading-pdf.js");
+  for (const story of stories) {
+    for (const m of missions.keys()) {
+      for (let i = 0; i < 4; i++) {
+        const printed = printTask(story, m, i);
+        assert.deepEqual(printed, printTask(story, m, i));
+        assert.deepEqual(
+          printed.codes.map(code => printed.options["กขคงจฉ".indexOf(code)]),
+          task(story, m, i).correct,
+        );
+        assert.deepEqual(new Set(printed.options), new Set(task(story, m, i).options));
+      }
+    }
+  }
+});

@@ -515,3 +515,31 @@ details summary {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+#printReading {
+  margin: 18px 0 8px;
+  border-top: 1px solid #bdd2e8;
+  padding-top: 16px;
+}
+#printReading .row > b { flex: 1 1 300px; }
+button.studentPrint {
+  color: white;
+  background: #2056ab;
+  border-color: #19498c;
+  box-shadow: 0 3px #123971;
+}
+[data-print] { font-size: 15px; padding: 9px 12px; }
+#printStatus.printing {
+  position: fixed;
+  inset: auto 50% 22px auto;
+  transform: translateX(50%);
+  width: max-content;
+  max-width: 94vw;
+  background: #153563;
+  color: white;
+  padding: 10px 20px;
+  border-radius: 14px;
+  z-index: 20;
+}
+@media(max-width: 600px) {
+  [data-print] { flex: 1 1 125px; }
+}

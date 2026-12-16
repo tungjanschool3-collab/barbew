@@ -16,6 +16,7 @@ import { missions, levels, stories, task, steps, rubric } from "./thai.js";
 import { bank } from "./quest-bank.js";
 import { pdf } from "./quest-paper.js";
 import { PDFDocument } from "pdf-lib";
+import { readingPDF } from "./reading-pdf.js";
 const $ = (id) => document.getElementById(id),
   hub = $("hub"),
   modal = $("modal"),
@@ -1871,7 +1872,9 @@ function readingForm(entry, entries) {
   }
 }
 async function thaiList({ guest = false, mission = 0 } = {}) {
-  const overrides = guest ? [] : await call(admin ? "readingAdmin" : "readingList");
+  const overrides = guest
+    ? []
+    : await call(admin ? "readingAdmin" : "readingList");
   const map = new Map(
     stories.map((s) => [s.key, { key: s.key, draft: s, published: s, v: 0 }]),
   );
@@ -1887,9 +1890,13 @@ async function thaiList({ guest = false, mission = 0 } = {}) {
       entries.length + " เรื่อง • อ่านให้เหตุผลและสรุปใจความสำคัญ",
     ) +
     wrap(
-      (guest ? row('<span class="badge">ฝึกแบบไม่สมัครสมาชิก</span>' +
-        btn("เข้าสู่ระบบสมาชิก", () => auth())) : "") +
-      '<div class="tabs" id="missions"></div><div class="formgrid">' +
+      (guest
+        ? row(
+            '<span class="badge">ฝึกแบบไม่สมัครสมาชิก</span>' +
+              btn("เข้าสู่ระบบสมาชิก", () => auth()),
+          )
+        : "") +
+        '<div class="tabs" id="missions"></div><div class="formgrid">' +
         select("difficulty", "เลือกระดับ", [
           ["", "ทุกระดับ"],
           ...levels.map((l, i) => [
@@ -1907,11 +1914,81 @@ async function thaiList({ guest = false, mission = 0 } = {}) {
             ? btn("เพิ่มบทอ่าน", () => readingForm(null, entries), "primary")
             : "") + '<b id="countReading"></b>',
         ) +
+        (staff()
+          ? '<div id="printReading"></div><p id="printStatus" role="status"></p>'
+          : "") +
         '<div id="criteria"></div><small>แบบฝึกแต่งใหม่ตามแนว <a href="https://www.niets.or.th/uploads/editor/files/O-NET/TB_61ThP6%20O_NET69.pdf" target="_blank" rel="noopener">ผังข้อสอบ สทศ. 2569</a> • คะแนนงานเขียนเป็นเกณฑ์ของห้องเรียน</small>',
     ) +
     '<div class="grid" id="texts"></div>';
   let m = mission;
   const base = actions.length;
+  const published = entries
+    .filter((e) => e.published)
+    .map((e) => e.published)
+    .sort((a, b) => a.level - b.level);
+  function printable(s, mode) {
+    const rank = published.filter((x) => x.level === s.level).indexOf(s) + 1;
+    return {
+      s,
+      m: mode,
+      id:
+        (mode ? "S" : "R") +
+        (s.level + 1) +
+        "-" +
+        String(rank).padStart(2, "0"),
+    };
+  }
+  const full = [0, 1].flatMap((mode) =>
+    published.map((s) => printable(s, mode)),
+  );
+  function printButtons(items, scope) {
+    if (!staff() || !items.length) return "";
+    const status = $("printStatus");
+    const button = (teacher) => {
+      const label = teacher ? "เฉลยครู" : "ใบงานนักเรียน";
+      return btn(
+        "PDF " + label,
+        async () => {
+          if (!staff()) return;
+          const panel = $("hub");
+          panel.inert = true;
+          status.classList.add("printing");
+          try {
+            const bytes = await readingPDF(items, teacher, reviewItems, (n) => {
+              if (!status.isConnected) throw Error("ออกจากหน้าบทอ่านแล้ว");
+              status.textContent =
+                "กำลังจัดหน้า" + label + " " + n + " / " + items.length;
+            });
+            if (!status.isConnected) return;
+            const range =
+              items.length === 1
+                ? items[0].id
+                : items[0].id + "_" + items.at(-1).id;
+            download(
+              new Blob([bytes], { type: "application/pdf" }),
+              "Thai-P6-" +
+                (teacher ? "Teacher" : "Student") +
+                "-" +
+                range +
+                ".pdf",
+            );
+            status.textContent =
+              "ดาวน์โหลด" + label + " " + items.length + " หน้าแล้ว";
+            notify(status.textContent);
+          } catch (error) {
+            status.textContent = "ดาวน์โหลดไม่สำเร็จ • " + error.message;
+            throw error;
+          } finally {
+            status.classList.remove("printing");
+            panel.inert = false;
+          }
+        },
+        teacher ? "primary" : "studentPrint",
+        'data-print="' + scope + "-" + (teacher ? "teacher" : "student") + '"',
+      );
+    };
+    return button(false) + button(true);
+  }
   function show() {
     actions.length = base;
     $("missions").innerHTML = missions
@@ -1928,17 +2005,38 @@ async function thaiList({ guest = false, mission = 0 } = {}) {
       )
       .join("");
     $("criteria").innerHTML = rubricHTML(m);
+    const matches = (s) =>
+      (!val("difficulty") || s.level === +val("difficulty")) &&
+      [s.title, s.ask, s.topic, s.summaryAsk, s.skill]
+        .join(" ")
+        .includes(val("searchReading"));
     const list = entries
       .map((entry, i) => ({ entry, i, s: entry.draft }))
-      .filter(
-        ({ s }) =>
-          (!val("difficulty") || s.level === +val("difficulty")) &&
-          [s.title, s.ask, s.topic, s.summaryAsk, s.skill]
-            .join(" ")
-            .includes(val("searchReading")),
-      )
+      .filter(({ s }) => matches(s))
       .sort((a, b) => a.s.level - b.s.level);
     $("countReading").textContent = "พบ " + list.length + " เรื่อง";
+    if (staff()) {
+      const filtered = published.filter(matches).map((s) => printable(s, m));
+      $("printStatus").textContent = "";
+      $("printReading").innerHTML =
+        "<h3>ดาวน์โหลด PDF • A4 ชุดละ 1 หน้า</h3><small>พิมพ์เฉพาะฉบับเผยแพร่แล้ว • ใบงานนักเรียนไม่มีเฉลย</small>" +
+        row(
+          "<b>" +
+            missions[m] +
+            " • " +
+            (val("difficulty") ? levels[+val("difficulty")] : "ทุกระดับ") +
+            " • " +
+            filtered.length +
+            " เรื่อง</b>" +
+            printButtons(filtered, "filtered"),
+        ) +
+        row(
+          "<b>รวมทั้งสองรูปแบบ • ทุกระดับ • " +
+            full.length +
+            " ชุด</b>" +
+            printButtons(full, "all"),
+        );
+    }
     $("texts").innerHTML =
       list
         .map(({ entry, i, s }) => {
@@ -2004,7 +2102,10 @@ async function thaiList({ guest = false, mission = 0 } = {}) {
                         keyPreview(s);
                       })
                     : ""),
-              ),
+              ) +
+              (staff() && entry.published
+                ? row(printButtons([printable(entry.published, m)], "single"))
+                : ""),
             "card",
           );
         })
