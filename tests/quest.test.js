@@ -169,3 +169,49 @@ test("All printed quantities, goals, units, cards, bar parts, estimates and reve
     );
   }
 });
+
+import { working } from "../src/quest-working.js";
+test("Teacher scratch work reconstructs all 240 calculations by place value", () => {
+  let count = 0;
+  for (const p of bank)
+    for (const { e } of p.s) {
+      count++;
+      const [a, op, b, , answer] = e;
+      const work = working(e);
+      assert.ok(work.steps.length > 0 && work.steps.length <= 4, p.id);
+      if (op === "÷") {
+        assert.equal(Number(work.dividend) / work.scale, a);
+        assert.equal(work.divisor / work.scale, b);
+        assert.equal(Number(work.quotient), answer);
+        assert.equal(work.steps.at(-1).rem, 0);
+        for (const { partial, digit, product, rem } of work.steps) {
+          assert.equal(product, digit * work.divisor);
+          assert.equal(partial - product, rem);
+          assert.ok(rem >= 0 && rem < work.divisor);
+        }
+      } else {
+        assert.equal(Number(work.result), answer);
+        assert.equal(Number(work.top), op === "×" ? b : a);
+        assert.equal(Number(work.bottom), op === "×" ? a : b);
+        for (const s of work.steps) {
+          assert.ok(!s.includes("undefined"));
+          const [lhs, result] = s.split("   ")[1].split(" = ");
+          const nums = lhs.match(/[0-9]+/g).map(Number);
+          const total =
+            op === "×"
+              ? nums[0] * nums[1]
+              : op === "−"
+                ? nums[0] - nums[1]
+                : nums[0] + nums[1];
+          assert.equal(total + (nums[2] || 0), Number(result), p.id);
+        }
+      }
+    }
+  assert.equal(count, 240);
+});
+test("Teacher borrow, carry and decimal shift examples", () => {
+  assert.deepEqual(working([40, "−", 1.5, "=", 38.5]).marks, [10, 9, 3]);
+  assert.equal(working([6, "×", 8.25, "=", 49.5]).result, "49.50");
+  assert.equal(working([66.5, "÷", 9.5, "=", 7]).scale, 10);
+  assert.equal(working([2.25, "÷", 2, "=", 1.125]).dividend, "2.250");
+});

@@ -618,3 +618,67 @@ body.quest {
     font-size: clamp(9px, 2.85cqw, 12px);
   }
 }
+.keys .filters {
+  position: sticky;
+  top: 0;
+  background: #f2f7ff;
+  padding: 10px 0;
+  z-index: 2;
+}
+.keys article {
+  max-width: 1070px;
+  margin: 18px auto;
+}
+.key-page canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border: 1px solid #cfddf0;
+  margin-top: 16px;
+}
+.keys #keyStatus {
+  font-weight: bold;
+  color: #10695f;
+  text-align: center;
+}
+.keys button:disabled {
+  opacity: 0.5;
+}
+@media (max-width: 670px) {
+  .keys .filters {
+    position: static;
+  }
+  .keys .box {
+    padding: 9px;
+  }
+  .keys .row {
+    font-size: 14px;
+  }
+  .key-page {
+    overflow: auto;
+  }
+  .key-page canvas {
+    min-width: 700px;
+  }
+}
+@media print {
+  .keys #keyStatus,
+  .keys article > .row,
+  .keys article > p,
+  .keys article:not(:has(canvas)) {
+    display: none;
+  }
+  .keys article.box {
+    break-after: page;
+    border: none;
+    padding: 0;
+    box-shadow: none;
+    margin: 0;
+  }
+  .keys canvas {
+    margin: 0;
+    border: 0;
+    max-height: 96vh;
+    object-fit: contain;
+  }
+}

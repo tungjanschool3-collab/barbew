@@ -1,11 +1,5 @@
-import {
-  bank,
-  match,
-  draw,
-  optionsFor,
-  cardAnswers,
-  segments,
-} from "./quest-bank.js";
+import { teacherPage, teacherPDF } from "./quest-key.js";
+import { bank, match, draw, optionsFor, cardAnswers } from "./quest-bank.js";
 import { createPageBuilder } from "./page-builder.js";
 import "./style.css";
 import "./quest.css";
@@ -1000,11 +994,13 @@ function teacher() {
     "</div></main>";
 }
 function answers() {
+  let visible = [],
+    busy = false;
   app.innerHTML =
     top() +
-    '<main><div class="filters row">' +
+    '<main class="keys"><div class="filters row">' +
     field("query", "", "ค้นหารหัสหรือโจทย์") +
-    '<select id="group"><option value="">ทุกชุด</option>' +
+    '<select id="group" aria-label="ชุดโจทย์"><option value="">ทุกชุด</option>' +
     domains
       .flatMap((v, i) =>
         levels.map(
@@ -1021,66 +1017,84 @@ function answers() {
       )
       .join("") +
     "</select>" +
-    btn("พิมพ์", () => window.print()) +
+    btn("PDF", () => exportKeys(visible), "go", 'id="batch"') +
     btn("ล็อก", teacher, "on") +
-    '</div><div id="solutions"></div></main>';
+    '</div><div id="keyStatus" role="status"></div><div id="solutions"></div></main>';
+  const host = $("solutions"),
+    status = $("keyStatus");
+  async function exportKeys(items) {
+    if (!items.length || busy) return;
+    busy = true;
+    const name =
+      items.length === 1 ? items[0].id : items[0].id + "_" + items.at(-1).id;
+    status.textContent = "กำลังจัดหน้าเฉลย…";
+    try {
+      const bytes = await teacherPDF(items, (n) => {
+        if (!host.isConnected) throw Error("locked");
+        status.textContent = "กำลังจัดหน้า " + n + " / " + items.length;
+      });
+      if (!host.isConnected) return;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob([bytes], { type: "application/pdf" }),
+      );
+      a.download = "BarBew_teacher_" + name + ".pdf";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      status.textContent = "สร้าง PDF แล้ว " + items.length + " หน้า";
+    } catch (error) {
+      if (host.isConnected)
+        status.textContent = "สร้างไฟล์ไม่ได้ กรุณาลองอีกครั้งหรือเลือกชุดเล็กลง";
+    } finally {
+      busy = false;
+    }
+  }
+  function toggle(article, open) {
+    const preview = article.querySelector(".key-page"),
+      control = article.querySelector("[data-view]");
+    preview.replaceChildren();
+    control.setAttribute("aria-expanded", String(open));
+    control.textContent = open ? "ย่อใบงาน" : "ดูใบงาน";
+    if (open)
+      preview.append(teacherPage(bank.find((p) => p.id === article.id)));
+  }
+  host.onclick = (e) => {
+    const article = e.target.closest("article");
+    if (!article) return;
+    if (e.target.closest("[data-download]"))
+      exportKeys([bank.find((p) => p.id === article.id)]);
+    if (e.target.closest("[data-view]"))
+      toggle(article, !article.querySelector("canvas"));
+  };
   $("query").oninput = $("group").onchange = () => {
-    $("solutions").innerHTML = bank
-      .filter(
-        (x) =>
-          x.id.startsWith($("group").value) &&
-          (x.id + x.q).includes($("query").value.toUpperCase()),
-      )
+    visible = bank.filter(
+      (p) =>
+        p.id.startsWith($("group").value) &&
+        (p.id + p.q).includes($("query").value.trim().toUpperCase()),
+    );
+    $("batch").textContent = "ดาวน์โหลด PDF • " + visible.length + " ข้อ";
+    $("batch").disabled = !visible.length;
+    if (!busy)
+      status.textContent = visible.length
+        ? "เฉลยครบ 6 ขั้น • A4 ข้อละ 1 หน้า"
+        : "ไม่พบโจทย์";
+    host.innerHTML = visible
       .map(
-        (x) =>
-          '<article class="box"><b>' +
-          x.id +
+        (p) =>
+          '<article class="box" id="' +
+          p.id +
+          '"><div class="row"><b>' +
+          p.id +
           " • " +
-          x.q +
-          "</b><p>① หา " +
-          x.goal +
-          "</p>② " +
-          x.facts.join(" · ") +
-          "<p>③ ลำดับการคิดและ ④ วิธีทำ</p>" +
-          x.s
-            .map(
-              (row) =>
-                row.label +
-                "　" +
-                row.e.join(" ") +
-                " " +
-                row.unit +
-                '<div style="display:flex;height:24px;margin:6px 0">' +
-                segments(row)
-                  .map(
-                    (v, i) =>
-                      '<span style="text-align:center;flex:' +
-                      v +
-                      ";background:" +
-                      colors[i % 6] +
-                      '">' +
-                      v +
-                      "</span>",
-                  )
-                  .join("") +
-                "</div>",
-            )
-            .join("") +
-          "<p>⑤ ตรวจคำตอบ " +
-          x.ans +
+          (p.d ? "ทศนิยม" : "จำนวนนับ") +
           " " +
-          x.unit +
-          "</p>⑥ ประมาณ " +
-          x.estimate +
-          " " +
-          x.unit +
-          " • ย้อนกลับ " +
-          x.inverse
-            .map((e, i) => e.join(" ") + " " + x.s[x.l - 1 - i].reverseUnit)
-            .join(" → ") +
-          "</article>",
+          p.l +
+          ' ขั้นตอน</b><span class="grow"></span><button data-view aria-expanded="false">ดูใบงาน</button><button class="go" data-download>PDF ข้อนี้</button></div><p>' +
+          esc(p.q) +
+          '</p><div class="key-page"></div></article>',
       )
       .join("");
+    if (visible.length) toggle(host.firstElementChild, true);
   };
   $("query").oninput();
 }
