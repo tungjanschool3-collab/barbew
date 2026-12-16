@@ -1,4 +1,4 @@
-import { validateReading } from "../src/reading-rules.js";
+import { validateReading, weights } from "../src/reading-rules.js";
 import { score } from "../src/score.js";
 import { scryptSync, timingSafeEqual } from "node:crypto";
 import { requestCloud, teacherProof } from "../server/cloud.js";
@@ -118,15 +118,22 @@ export default async function handler(req, res) {
         )
           return fail(400, "กรอกข้อมูลให้ครบ ตรวจชื่อผู้ใช้และปี");
     }
-    if (
-      op === "mark" &&
-      (!Array.isArray(arg.review?.marks) ||
-        arg.review.marks.length !== 4 ||
-        arg.review.marks.some(
-          (v, i) => !Number.isInteger(v) || v < 0 || v > arg.review.max[i],
-        ))
-    )
-      return fail(400, "ตรวจคะแนนแต่ละหัวข้อ");
+    if (op === "mark") {
+      const work = await call("read", { id: arg.id });
+      if (!work) return denied();
+      const max =
+        work.kind === "thai"
+          ? weights[work.body.mission === 1 ? 1 : 0]
+          : [2, 3, 3, 2];
+      const marks = arg.review?.marks;
+      if (
+        !Array.isArray(marks) ||
+        marks.length !== 4 ||
+        marks.some((v, i) => !Number.isInteger(v) || v < 0 || v > max[i])
+      )
+        return fail(400, "ตรวจคะแนนแต่ละหัวข้อ");
+      arg.review.max = max;
+    }
     const data = await call(op, arg);
     if (!data) return denied();
     if (data.conflict)

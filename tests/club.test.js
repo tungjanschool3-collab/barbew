@@ -36,3 +36,41 @@ test("Thai registration CSV", () =>
   ]));
 
 import { validateReading } from "../src/reading-rules.js";
+
+import { weights } from "../src/reading-rules.js";
+test("All 120 reading exercises have distinct cards, ordered quotations and ten-point rubrics", () => {
+  for (const s of stories) {
+    if (s.sequence) {
+      const text = s.text.join(" ");
+      let offset = 0;
+      for (const part of s.chain) {
+        const pos = text.indexOf(part, offset);
+        assert(pos >= offset, s.key);
+        offset = pos + part.length;
+      }
+      assert(text.includes(s.extra));
+    }
+    for (const m of [0, 1]) {
+      assert.equal(
+        weights[m].reduce((a, b) => a + b),
+        10,
+      );
+      for (let j = 0; j < 4; j++) {
+        const q = task(s, m, j);
+        assert.equal(
+          new Set(q.options.map((x) => x.trim())).size,
+          [4, 5, 4, 6][j],
+          s.key,
+        );
+        assert.equal(q.correct.length, [1, 2, 1, 3][j]);
+        assert.equal(q.mode, j === 1 ? "set" : "order");
+        if (j === 2) assert.deepEqual(q.correct, [m ? s.extra : s.opinion]);
+        if (j === 1 || j === 3)
+          assert.deepEqual(
+            q.options.filter((x) => !q.correct.includes(x)),
+            s.wrong,
+          );
+      }
+    }
+  }
+});
