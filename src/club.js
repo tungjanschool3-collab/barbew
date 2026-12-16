@@ -1,3 +1,4 @@
+import { starCount, attemptStars, readingProgress } from "./island-report.js";
 import "./club.css";
 import bear from "./reader.svg";
 import {
@@ -744,7 +745,7 @@ async function library() {
               "</h3><small>" +
               E(d.profile.name + " " + d.room + " • " + time(d.updated)) +
               "</small><b>" +
-              E(points(d)) +
+              E(points(d) + (attemptStars(d) ? " • " + attemptStars(d) : "")) +
               "</b>" +
               (d.review ? "<p>" + E(d.review.note) + "</p>" : "") +
               row(btn("เปิดงาน", () => openDoc(d), "primary")),
@@ -775,7 +776,10 @@ async function report() {
         '</div><div id="rep"></div>',
     );
   const render = () => {
-    const data = [["ห้อง", "เลขที่", "ชื่อ", "งาน", "สถานะ", "คะแนน", "เวลา"]];
+    const summaries = [];
+    const data = [
+      ["ห้อง", "เลขที่", "ชื่อ", "งาน", "สถานะ", "คะแนน", "ดาวรอบนี้", "เวลา"],
+    ];
     for (const p of people.filter(
       (p) =>
         !p.staff &&
@@ -783,6 +787,16 @@ async function report() {
         [p.profile.name, p.seat].join(" ").includes(val("query")),
     )) {
       const jobs = docs.filter((d) => d.owner_id === p.id);
+      const r = readingProgress(jobs);
+      summaries.push([
+        p.room,
+        p.seat,
+        p.profile.name,
+        r.passed + "/10",
+        r.score + "/100",
+        r.stars + "/30",
+        r.playing.join(", ") || "—",
+      ]);
       for (const d of jobs.length ? jobs : [null])
         data.push([
           p.room,
@@ -797,10 +811,19 @@ async function report() {
             : d?.title || "—",
           d ? state(d) : "ยังไม่เริ่ม",
           d ? points(d) : "",
+          attemptStars(d),
           d ? time(d.updated) : "",
         ]);
     }
     $("rep").innerHTML =
+      '<h3>เกาะยอดนักอ่าน • สรุปรายคน</h3><p>ใช้คะแนนดีที่สุดของแต่ละด่านที่เล่นจบแล้ว</p><div class="scroll"><table id="thaiProgress"><thead><tr><th>ห้อง</th><th>เลขที่</th><th>ชื่อ</th><th>ผ่านด่าน</th><th>คะแนน</th><th>ดาว</th><th>กำลังเล่นด่าน</th></tr></thead><tbody>' +
+      summaries
+        .map(
+          (r) =>
+            "<tr>" + r.map((c) => "<td>" + E(c) + "</td>").join("") + "</tr>",
+        )
+        .join("") +
+      "</tbody></table></div><h3>ประวัติทุกรอบและงานอื่น ๆ</h3>" +
       row(btn("ดาวน์โหลดคะแนน CSV", () => csvFile(data, "BarBew-report"))) +
       '<div class="scroll"><table>' +
       data
@@ -1233,7 +1256,7 @@ async function gameMap(base = 0) {
           locked =
             s.stage > base + 1 &&
             !games.some((x) => +x.stage === s.stage - 1 && x.passed === "true"),
-          stars = pass ? (best === 10 ? 3 : best >= 8 ? 2 : 1) : 0;
+          stars = starCount(best, pass);
         return (
           '<article class="islet ' +
           (locked ? "lock" : "") +
@@ -1282,7 +1305,13 @@ function reviewGame(v) {
   return wrap(
     "<h2>ทบทวนผล " +
       v.score +
-      "/10</h2>" +
+      "/10</h2><p>ทำแล้ว " +
+      v.answers.length +
+      "/10 ข้อ • " +
+      (v.answers.length === 10
+        ? "ดาวรอบนี้ " + starCount(v.score, v.passed) + "/3"
+        : "กำลังทำ") +
+      "</p>" +
       v.answers
         .map(
           (a, i) =>

@@ -119,3 +119,23 @@ test("Thai island keys match the task and ordered evidence occurs in the passage
   const craft = thaiStages[7].qs[7].prompt;
   assert(craft.indexOf("ร้อยเป็นพวง") < craft.indexOf("แขวนพวงแรก"));
 });
+
+import { attemptStars, readingProgress } from "../src/island-report.js";
+test("reading report separates attempts, incomplete rounds and maths", () => {
+  const jobs = [6, 7, 8, 9, 10].map((score) => ({
+    stage: "11",
+    kind: "game",
+    sent: true,
+    score: String(score),
+    passed: String(score >= 7),
+  }));
+  assert.deepEqual(jobs.map(attemptStars), ["☆☆☆", "★☆☆", "★★☆", "★★☆", "★★★"]);
+  jobs.push({ ...jobs[4], stage: 1 }, { ...jobs[0], stage: 12, sent: false });
+  assert.deepEqual(readingProgress(jobs), {
+    score: 10,
+    passed: 1,
+    stars: 3,
+    playing: [2],
+  });
+  assert.equal(attemptStars(jobs.at(-1)), "");
+});
