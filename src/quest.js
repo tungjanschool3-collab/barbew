@@ -949,7 +949,10 @@ function mount() {
   editor.restore(part().model);
   editor.setTool("bar");
   editor.setColor("#60b9ef");
-  root.onpointerup = () => queueMicrotask(capture);
+  // The drawing editor commits the shape on window.pointerup, after bubbling
+  // through root. A microtask here can still see the previous drawing.
+  root.onpointerup = () => window.addEventListener("pointerup", capture, { once: true });
+  root.onlostpointercapture = capture;
   root.onkeyup = capture;
   root.onfocusout = () => queueMicrotask(capture);
   const pad = $("pad");
