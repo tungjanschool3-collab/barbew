@@ -2,6 +2,7 @@ import "./member.js";
 import * as cloud from "./classroom.js";
 import { mascot, react, motionLabel, toggleMotion } from "./reader.js";
 import { teacherPage, teacherPDF } from "./quest-key.js";
+import { blankPDF } from "./blank-worksheets.js";
 import { bank, match, draw, optionsFor, cardAnswers } from "./quest-bank.js";
 import { createPageBuilder } from "./page-builder.js";
 import "./style.css";
@@ -1349,6 +1350,7 @@ function answers(credential) {
       .join("") +
     "</select>" +
     btn("PDF", () => exportKeys(visible), "go", 'id="batch"') +
+    btn("ใบงานนักเรียน", () => exportKeys(visible, true), "blankPdf", 'id="blankBatch"') +
     btn(
       "ผลงานนักเรียน",
       () => {
@@ -1366,14 +1368,17 @@ function answers(credential) {
     '</div><div id="keyStatus" role="status"></div><div id="solutions"></div></main>';
   const host = $("solutions"),
     status = $("keyStatus");
-  async function exportKeys(items) {
+  async function exportKeys(items, blank = false) {
     if (!items.length || busy) return;
     busy = true;
     const name =
       items.length === 1 ? items[0].id : items[0].id + "_" + items.at(-1).id;
-    status.textContent = "กำลังจัดหน้าเฉลย…";
+    const kind = blank ? "ใบงานนักเรียน (ไม่มีเฉลย)" : "เฉลยครู";
+    status.textContent = "กำลังจัดหน้า" + kind + "…";
+    const controls = app.querySelectorAll(".keys .filters input, .keys .filters select, #batch, #blankBatch, [data-download], [data-blank]");
+    controls.forEach(el => el.disabled = true);
     try {
-      const bytes = await teacherPDF(items, (n) => {
+      const bytes = blank ? await blankPDF(items) : await teacherPDF(items, (n) => {
         if (!host.isConnected) throw Error("locked");
         status.textContent = "กำลังจัดหน้า " + n + " / " + items.length;
       });
@@ -1382,15 +1387,16 @@ function answers(credential) {
       a.href = URL.createObjectURL(
         new Blob([bytes], { type: "application/pdf" }),
       );
-      a.download = "BarBew_teacher_" + name + ".pdf";
+      a.download = (blank ? "BarBew_student_" : "BarBew_teacher_") + name + ".pdf";
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-      status.textContent = "สร้าง PDF แล้ว " + items.length + " หน้า";
+      status.textContent = "สร้าง PDF " + kind + " แล้ว " + items.length + " หน้า";
     } catch (error) {
       if (host.isConnected)
         status.textContent = "สร้างไฟล์ไม่ได้ กรุณาลองอีกครั้งหรือเลือกชุดเล็กลง";
     } finally {
       busy = false;
+      controls.forEach(el => el.disabled = false);
     }
   }
   function toggle(article, open) {
@@ -1400,7 +1406,7 @@ function answers(credential) {
     if (oldPage) oldPage.width = oldPage.height = 1;
     preview.replaceChildren();
     control.setAttribute("aria-expanded", String(open));
-    control.textContent = open ? "ย่อใบงาน" : "ดูใบงาน";
+    control.textContent = open ? "ย่อเฉลย" : "ดูเฉลย";
     if (open)
       preview.append(teacherPage(bank.find((p) => p.id === article.id)));
   }
@@ -1409,6 +1415,8 @@ function answers(credential) {
     if (!article) return;
     if (e.target.closest("[data-download]"))
       exportKeys([bank.find((p) => p.id === article.id)]);
+    if (e.target.closest("[data-blank]"))
+      exportKeys([bank.find((p) => p.id === article.id)], true);
     if (e.target.closest("[data-view]"))
       toggle(article, !article.querySelector("canvas"));
   };
@@ -1420,11 +1428,13 @@ function answers(credential) {
         p.id.startsWith($("group").value) &&
         (p.id + p.q).includes($("query").value.trim().toUpperCase()),
     );
-    $("batch").textContent = "ดาวน์โหลด PDF • " + visible.length + " ข้อ";
+    $("batch").textContent = "PDF เฉลยครู • " + visible.length + " ข้อ";
+    $("blankBatch").textContent = "PDF ใบงานนักเรียน • " + visible.length + " ข้อ";
+    $("blankBatch").disabled = !visible.length;
     $("batch").disabled = !visible.length;
     if (!busy)
       status.textContent = visible.length
-        ? "เฉลยครบ 6 ขั้น • A4 ข้อละ 1 หน้า"
+        ? "ใบงานนักเรียนไม่มีเฉลย • A4 ข้อละ 1 หน้า • เลือกชุดหรือค้นหาเพื่อดาวน์โหลดเฉพาะข้อที่แสดง"
         : "ไม่พบโจทย์";
     host.innerHTML = visible
       .map(
@@ -1437,7 +1447,7 @@ function answers(credential) {
           (p.d ? "ทศนิยม" : "จำนวนนับ") +
           " " +
           p.l +
-          ' ขั้นตอน</b><span class="grow"></span><button data-view aria-expanded="false">ดูใบงาน</button><button class="go" data-download>PDF ข้อนี้</button></div><p>' +
+          ' ขั้นตอน</b><span class="grow"></span><button data-view aria-expanded="false">ดูเฉลย</button><button class="go" data-download>PDF เฉลยครู</button><button class="blankPdf" data-blank>PDF ใบงานนักเรียน</button></div><p>' +
           esc(p.q) +
           '</p><div class="key-page"></div></article>',
       )

@@ -618,6 +618,15 @@ body.quest {
     font-size: clamp(9px, 2.85cqw, 12px);
   }
 }
+.quest .keys button.blankPdf {
+  background: #2056ab;
+  color: white;
+  border-color: #19498c;
+  box-shadow: 0 3px 0 #123971;
+}
+.quest .keys button.blankPdf:hover {
+  background: #184686;
+}
 .keys .filters {
   position: sticky;
   top: 0;
