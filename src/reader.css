@@ -30,7 +30,7 @@
   animation: reader-peek 9s ease-in-out infinite;
 }
 .reader-art .blink {
-  transform-origin: 180px 136px;
+  transform-origin: 180px 155px;
   animation: reader-blink 5s ease-in-out infinite;
 }
 .reader-art .pupils {
@@ -180,7 +180,7 @@
   }
   36%,
   68% {
-    transform: translate(40px, -50px) rotate(22deg);
+    transform: translate(22px, -50px) rotate(22deg);
   }
 }
 @keyframes reader-hop {
@@ -223,3 +223,4 @@
     gap: 4px;
   }
 }
+
