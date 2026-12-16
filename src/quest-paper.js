@@ -1,4 +1,5 @@
 import { PDFDocument } from "pdf-lib";
+import { paperImage } from "./paper-image.js";
 export const checks = [
   "สิ่งที่ต้องการหา",
   "ข้อมูลครบถ้วน",
@@ -15,7 +16,7 @@ export async function pdf(items, user, draft = false) {
     const c = document.createElement("canvas");
     c.width = 1488;
     c.height = 2105;
-    const g = c.getContext("2d");
+    const g = c.getContext("2d", { willReadFrequently: true });
     function box(x, y, width, height, color = "#edf3ff") {
       g.fillStyle = color;
       g.fillRect(x, y, width, height);
@@ -174,13 +175,7 @@ export async function pdf(items, user, draft = false) {
         true,
       );
     }
-    const bytes = await new Promise((resolve) =>
-      c.toBlob(
-        async (blob) => resolve(await blob.arrayBuffer()),
-        "image/jpeg",
-        0.94,
-      ),
-    );
+    const bytes = await paperImage(c);
     page.drawImage(await doc.embedJpg(bytes), {
       x: 0,
       y: 0,

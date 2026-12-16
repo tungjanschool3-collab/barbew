@@ -1,4 +1,5 @@
 import { PDFDocument } from "pdf-lib";
+import { paperImage } from "./paper-image.js";
 import { segments } from "./quest-bank.js";
 import { working } from "./quest-working.js";
 const ink = "#182f52",
@@ -387,11 +388,7 @@ export async function teacherPDF(items, onPage) {
   const doc = await PDFDocument.create();
   for (const [i, p] of items.entries()) {
     const c = teacherPage(p);
-    const blob = await new Promise((resolve) =>
-      c.toBlob(resolve, "image/jpeg", 0.94),
-    );
-    c.width = c.height = 1;
-    const img = await doc.embedJpg(await blob.arrayBuffer());
+    const img = await doc.embedJpg(await paperImage(c));
     const page = doc.addPage([595.28, 841.89]);
     page.drawImage(img, {
       x: 0,

@@ -1195,6 +1195,8 @@ function show(n) {
         frame.src = preview = URL.createObjectURL(
           new Blob([bytes], { type: "application/pdf" }),
         );
+      }).catch(() => {
+        if (frame.isConnected) note("สร้างตัวอย่างไม่ได้ กรุณากดเปิด PDF ตรวจทานอีกครั้ง");
     });
     document.querySelectorAll("input[type=checkbox]").forEach(
       (b, i) =>
