@@ -308,9 +308,10 @@ function dashboard() {
       : "") +
     (admin
       ? card(
-          "คลังเกม 100 ข้อ",
-          "แก้ไข เพิ่มข้อ สร้างฉบับร่าง และเผยแพร่รายด่าน",
+          "คลังเกมคณิตศาสตร์และภาษาไทย",
+          "เกาะนักคิด • คณิตศาสตร์ และเกาะยอดนักอ่าน • ภาษาไทย ป.6",
           btn("จัดการข้อสอบ", () => editStage(1), "primary") +
+            btn("จัดการเกาะยอดนักอ่าน", () => editStage(11), "primary") +
             btn("ประวัติ", audit),
         )
       : "") +
@@ -328,7 +329,12 @@ function dashboard() {
         card(
           "เกาะนักคิด",
           "ฝึกวางป้าย 10 ด่าน เก็บดาวและทำลายสถิติ",
-          btn("แผนที่ด่าน", gameMap, "primary"),
+          btn("แผนที่ด่าน", () => gameMap(), "primary"),
+        ) +
+        card(
+          "เกาะยอดนักอ่าน",
+          "ภาษาไทย ป.6 • 10 ด่าน 100 ข้อ ฝึกอ่านตามแนว O-NET",
+          btn("เล่นเกมภาษาไทย", () => gameMap(10), "primary"),
         ) +
         card(
           "ยอดนักอ่าน ป.6",
@@ -661,7 +667,7 @@ const kinds = {
   wat: "น้องนักอ่าน",
   paper: "ใบงานคณิต",
   thai: "ยอดนักอ่าน",
-  game: "เกาะนักคิด",
+  game: "เกมทั้งสองวิชา",
 };
 function state(d) {
   return d.review
@@ -726,7 +732,11 @@ async function library() {
         .map((d) =>
           wrap(
             '<span class="badge">' +
-              kinds[d.kind] +
+              (d.kind === "game" && Number(d.stage) > 10
+                ? "เกาะยอดนักอ่าน"
+                : d.kind === "game"
+                  ? "เกาะนักคิด"
+                  : kinds[d.kind]) +
               " • " +
               state(d) +
               "</span><h3>" +
@@ -778,7 +788,13 @@ async function report() {
           p.room,
           p.seat,
           p.profile.name,
-          d?.title || "—",
+          d?.kind === "game"
+            ? (Number(d.stage) > 10 ? "ภาษาไทย" : "คณิตศาสตร์") +
+              " • ด่าน " +
+              (((+d.stage - 1) % 10) + 1) +
+              " • " +
+              d.title
+            : d?.title || "—",
           d ? state(d) : "ยังไม่เริ่ม",
           d ? points(d) : "",
           d ? time(d.updated) : "",
@@ -1191,14 +1207,23 @@ function tiles(q, selected, change, checkLabel, check) {
   };
   render();
 }
-async function gameMap() {
+async function gameMap(base = 0) {
   const [map, all] = await Promise.all([call("map"), allBooks(admin)]);
   const games = all.filter((x) => x.kind === "game" && x.login === me.login);
   page();
   hub.innerHTML =
-    hero("เกาะนักคิด", "10 ด่าน • ด่านละ 10 ข้อ • ผ่านตามเกณฑ์เพื่อเปิดเกาะต่อไป") +
+    hero(
+      base ? "เกาะยอดนักอ่าน • ภาษาไทย ป.6" : "เกาะนักคิด",
+      "10 ด่าน • ด่านละ 10 ข้อ • ผ่านตามเกณฑ์เพื่อเปิดเกาะต่อไป",
+    ) +
+    row(
+      btn(base ? "ไปเกาะนักคิด • คณิตศาสตร์" : "ไปเกาะยอดนักอ่าน • ภาษาไทย", () =>
+        gameMap(base ? 0 : 10),
+      ),
+    ) +
     '<div class="map">' +
     map
+      .filter((x) => x.stage > base && x.stage <= base + 10)
       .sort((a, b) => a.stage - b.stage)
       .map((s) => {
         const list = games.filter((x) => +x.stage === s.stage),
@@ -1206,14 +1231,14 @@ async function gameMap() {
           best = Math.max(0, ...done.map((x) => +x.score)),
           pass = list.some((x) => x.passed === "true"),
           locked =
-            s.stage > 1 &&
+            s.stage > base + 1 &&
             !games.some((x) => +x.stage === s.stage - 1 && x.passed === "true"),
           stars = pass ? (best === 10 ? 3 : best >= 8 ? 2 : 1) : 0;
         return (
           '<article class="islet ' +
           (locked ? "lock" : "") +
           '"><strong>' +
-          s.stage +
+          (s.stage - base) +
           "</strong><b>" +
           E(s.title) +
           '</b><div class="stars">' +
@@ -1270,7 +1295,7 @@ function reviewGame(v) {
             "</summary><p>ตอบ " +
             E(a.choice.join(" → ")) +
             "</p><p>เฉลย " +
-            E(v.qs[i].correct.join(" → ")) +
+            E(v.qs[i].correct.join(v.qs[i].mode === "set" ? " • " : " → ")) +
             "</p>" +
             E(v.qs[i].why) +
             "</details>",
@@ -1284,9 +1309,9 @@ async function play(b) {
     n = v.answers.length,
     q = v.qs[n];
   hub.innerHTML =
-    row(btn("← แผนที่", gameMap)) +
+    row(btn("← แผนที่", () => gameMap(v.stage > 10 ? 10 : 0))) +
     "<h2>ด่าน " +
-    v.stage +
+    (((v.stage - 1) % 10) + 1) +
     " • " +
     E(b.title) +
     " • ข้อ " +
@@ -1315,7 +1340,7 @@ async function play(b) {
         "/10</h2><p>" +
         E(q.prompt) +
         "</p>" +
-        wrap(E(a.correct.join(" → ")), "strip") +
+        wrap(E(a.correct.join(q.mode === "set" ? " • " : " → ")), "strip") +
         "<p>" +
         E(a.why) +
         "</p>" +
@@ -1323,20 +1348,23 @@ async function play(b) {
           ? "<h2>" +
             (a.score >= v.need ? "ผ่านด่านแล้ว!" : "ฝึกอีกครั้งได้เลย") +
             "</h2>" +
-            row(btn("กลับแผนที่", gameMap, "primary")) +
+            row(
+              btn("กลับแผนที่", () => gameMap(v.stage > 10 ? 10 : 0), "primary"),
+            ) +
             reviewGame(v)
           : row(btn("ข้อต่อไป", () => play(b), "primary", 'id="nextGame"')));
     },
   );
 }
 async function editStage(stage) {
+  const base = stage > 10 ? 10 : 0;
   const all = await call("edit"),
     current = all.find((r) => r.stage === stage),
     data = current?.draft || { title: "", need: 7, qs: [] };
   page();
   hub.innerHTML =
     hero(
-      "คลังข้อสอบเกาะนักคิด",
+      base ? "คลังข้อสอบเกาะยอดนักอ่าน • ภาษาไทย ป.6" : "คลังข้อสอบเกาะนักคิด",
       "แก้ฉบับร่างแล้วกดเผยแพร่เมื่อพร้อม รอบที่เริ่มไปแล้วจะยังใช้ข้อสอบเดิม",
     ) +
     wrap(
@@ -1347,10 +1375,10 @@ async function editStage(stage) {
             () => {
               if (!dirty || confirm("ละทิ้งการแก้ไขที่ยังไม่บันทึก?")) {
                 dirty = false;
-                return editStage(i + 1);
+                return editStage(base + i + 1);
               }
             },
-            stage === i + 1 ? "active" : "",
+            stage === base + i + 1 ? "active" : "",
           ),
         ).join("") +
         '</div><div class="formgrid">' +
@@ -1467,7 +1495,10 @@ async function editStage(stage) {
                 id:
                   q && !copy
                     ? q.id
-                    : "G" + stage + "-" + crypto.randomUUID().slice(0, 8),
+                    : (base ? "TH" : "G") +
+                      (stage - base) +
+                      "-" +
+                      crypto.randomUUID().slice(0, 8),
                 prompt: val("promptQ"),
                 options: lines("optionsQ"),
                 correct: lines("correctQ"),
@@ -2256,6 +2287,7 @@ async function init() {
   const current = await call("me");
   Object.assign(me, current);
   if (location.hash === "#books") await library();
+  else if (location.hash === "#thai-game") await gameMap(10);
   else if (location.hash === "#game") await gameMap();
   else if (location.hash === "#thai") await thaiList();
   else dashboard();

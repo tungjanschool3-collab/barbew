@@ -246,7 +246,14 @@ export function teacherPage(p) {
     box(769, y, 3, stride - 8, "#d3dfed");
     const off = y + (p.l === 1 ? 60 : p.l === 2 ? 15 : 3);
     text(
-      i + 1 + ".  " + row.label + "    " + row.e.join(" ") + " " + row.unit,
+      i +
+        1 +
+        ".  " +
+        row.label +
+        "    " +
+        [...row.e.slice(0, 4), "?"].join(" ") +
+        " " +
+        row.unit,
       83,
       off + 37,
       661,

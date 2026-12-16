@@ -814,3 +814,25 @@ body.quest {
 #notice {
   pointer-events: none;
 }
+
+.quest .eq .fixedEq {
+  background: #eef2ff;
+  color: #3446a1;
+  font-weight: 800;
+  pointer-events: none;
+}
+.quest .tools button.barColor {
+  background: var(--paint);
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  color: transparent;
+}
+.quest .tools button.barColor[aria-pressed="true"] {
+  outline: 2px solid #1c305d;
+  color: white;
+}
+.quest .tools button.mathStamp {
+  font-size: 22px;
+  min-width: 38px;
+}

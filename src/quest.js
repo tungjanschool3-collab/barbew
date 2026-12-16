@@ -1,4 +1,4 @@
-import './member.js'
+import "./member.js";
 import * as cloud from "./classroom.js";
 import { mascot, react, motionLabel, toggleMotion } from "./reader.js";
 import { teacherPage, teacherPDF } from "./quest-key.js";
@@ -48,8 +48,7 @@ const colors = [
 ];
 const levels = ["ง่าย", "ปานกลาง", "ยาก"],
   domains = ["จำนวนนับ", "ทศนิยม"];
-let user =
-    cloud.session() || {},
+let user = cloud.session() || {},
   run,
   index = 0,
   p,
@@ -162,7 +161,8 @@ function top() {
     " " +
     esc(user.grade) +
     "</span>" +
-    ' <a href="/club/">สมาชิก</a> ' + cloud.status() +
+    ' <a href="/club/">สมาชิก</a> ' +
+    cloud.status() +
     btn(
       sound ? "🔊" : "🔇",
       (el) => {
@@ -197,11 +197,7 @@ async function leave() {
   } catch (e) {
     if (!confirm(e.message + " • จะออกโดยไม่เก็บการเปลี่ยนแปลงในแท็บนี้หรือไม่")) return;
   }
-  if (
-    cloud.connected() &&
-    !confirm("ออกจากระบบบนเครื่องนี้หรือไม่?")
-  )
-    return;
+  if (cloud.connected() && !confirm("ออกจากระบบบนเครื่องนี้หรือไม่?")) return;
   cloud.logout();
   user = {};
   run = null;
@@ -273,7 +269,7 @@ function home(n = 0) {
           esc(user.grade) +
           "</p>" +
           btn("ไปเลือกด่าน", () => home(1), "go") +
-          '<p><a href="/club/#books">คลังงาน</a> · <a href="/club/#game">เกม 10 ด่าน</a> · <a href="/club/#thai">ยอดนักอ่าน</a></p>' +
+          '<p><a href="/club/#books">คลังงาน</a> · <a href="/club/#game">เกาะนักคิด</a> · <a href="/club/#thai-game">เกาะยอดนักอ่าน</a> · <a href="/club/#thai">ยอดนักอ่าน</a></p>' +
           btn("โหลดงานล่าสุดจากคลาวด์", async () => {
             app.inert = true;
             try {
@@ -358,7 +354,12 @@ function home(n = 0) {
     "</div></main>";
 }
 async function start(k) {
- if(run&&cloud.connected())try{await cloud.flush(run)}catch(e){return alert(e.message)}
+  if (run && cloud.connected())
+    try {
+      await cloud.flush(run);
+    } catch (e) {
+      return alert(e.message);
+    }
   if (
     run &&
     run.items.some((x) => !x.done) &&
@@ -661,16 +662,29 @@ function cards() {
 function equation(i, back = false) {
   const v = back ? w.back : w.eq;
   v[i] ??= back ? [String(p.inverse[i][0])] : [];
+  if (!back) {
+    v[i][3] = "=";
+    v[i][4] = "?";
+  }
   return (
     '<div class="eq">' +
     ["จำนวนแรก", "เครื่องหมาย", "จำนวนถัดไป", "เท่ากับ", "ผลลัพธ์"]
       .map((t, j) =>
-        field(
-          "e" + i + j,
-          v[i][j],
-          ["จำนวน", "+ − × ÷", "จำนวน", "=", "คำตอบ"][j],
-          j % 2 ? 1 : 10,
-        ),
+        !back && j >= 3
+          ? '<input readonly tabindex="-1" class="fixedEq" id="e' +
+            i +
+            j +
+            '" aria-label="' +
+            (j === 3 ? "เท่ากับ" : "จำนวนที่ต้องหา") +
+            '" value="' +
+            v[i][j] +
+            '">'
+          : field(
+              "e" + i + j,
+              v[i][j],
+              ["จำนวน", "+ − × ÷", "จำนวน", "=", "คำตอบ"][j],
+              j % 2 ? 1 : 10,
+            ),
       )
       .join("") +
     field("unitRow" + i, (back ? w.reverseUnits : w.units)[i], "หน่วย", 18) +
@@ -680,7 +694,7 @@ function equation(i, back = false) {
 function keypad() {
   return (
     '<div class="row tools">' +
-    [..."1234567890.+−×÷=", "⌫"]
+    [...(step === 2 ? "1234567890.+−×÷" : "1234567890.+−×÷="), "⌫"]
       .map((v) =>
         btn(v, () => {
           if (!focus) return note("แตะช่องที่จะกรอกก่อน");
@@ -719,7 +733,15 @@ function work() {
       )
       .join("") +
     '<div class="row tools">' +
-    [...w.picks[1], ...w.eq.map((r) => r[4]), "?"]
+    [
+      ...w.picks[1],
+      ...new Set(
+        w.eq
+          .slice(1)
+          .map((r) => r[0])
+          .filter(Boolean),
+      ),
+    ]
       .map((v) =>
         btn(esc(v), () => {
           editor.setPendingSymbol(v);
@@ -752,7 +774,51 @@ function work() {
         ),
       )
       .join("") +
-    '<input type="color" id="color" value="#60b9ef" aria-label="สีบาร์">' +
+    [
+      ["ฟ้า", "#60b9ef"],
+      ["เขียว", "#159b81"],
+      ["ส้ม", "#ed8836"],
+      ["ม่วง", "#9363d7"],
+    ]
+      .map(([name, color], i) =>
+        btn(
+          "✓",
+          (b) => {
+            document
+              .querySelectorAll(".barColor")
+              .forEach((el) =>
+                el.setAttribute("aria-pressed", String(el === b)),
+              );
+            editor.setColor(color);
+            capture();
+          },
+          "barColor",
+          'aria-label="สีบาร์' +
+            name +
+            '" aria-pressed="' +
+            !i +
+            '" style="--paint:' +
+            color +
+            '"',
+        ),
+      )
+      .join("") +
+    [..."+−×÷=?"]
+      .map((symbol) =>
+        btn(
+          symbol,
+          (b) => {
+            editor.setPendingSymbol(symbol);
+            editor.setTool("symbol");
+            document
+              .querySelectorAll(".tool")
+              .forEach((el) => el.classList.toggle("on", el === b));
+            note("แตะกระดานเพื่อวาง " + symbol);
+          },
+          "tool mathStamp",
+        ),
+      )
+      .join("") +
     btn("ย้อนกลับ", () => {
       editor.undo();
       capture();
@@ -819,8 +885,7 @@ function mount() {
   editor ??= createPageBuilder(root, () => {});
   editor.restore(w.model);
   editor.setTool("bar");
-  editor.setColor($("color").value);
-  $("color").oninput = (e) => editor.setColor(e.target.value);
+  editor.setColor("#60b9ef");
   root.onpointerup = () => setTimeout(capture, 30);
   root.onkeyup = capture;
   root.onfocusout = () => setTimeout(capture, 50);
@@ -1034,6 +1099,10 @@ function show(n) {
       };
       for (let j = 0; j < 5; j++) {
         let el = $("e" + i + j);
+        if (el.readOnly) {
+          el.onfocus = () => (focus = null);
+          continue;
+        }
         el.onfocus = () => (focus = el);
         el.oninput = () => {
           (n === 2 ? w.eq : w.back)[i][j] = el.value.trim();
@@ -1082,7 +1151,7 @@ function next() {
   if (step === 2 || step === 5) {
     const rows = step === 2 ? w.eq : w.back;
     for (let i = 0; i < p.l; i++) {
-      let e = step === 2 ? p.s[i].e : p.inverse[i];
+      let e = step === 2 ? [...p.s[i].e.slice(0, 4), "?"] : p.inverse[i];
       const need = step === 2 ? p.s[i].unit : p.s[p.l - 1 - i].reverseUnit;
       if ((step === 2 ? w.units : w.reverseUnits)[i] !== need) {
         const box = $("unitRow" + i);
@@ -1288,9 +1357,14 @@ function answers(credential) {
 }
 home();
 
-document.addEventListener("click",async e=>{
- const a=e.target.closest('a[href^="/"]')
- if(!a||!cloud.connected()||!run)return
- e.preventDefault()
- try{await cloud.flush(run);location.href=a.href}catch(err){alert(err.message)}
-})
+document.addEventListener("click", async (e) => {
+  const a = e.target.closest('a[href^="/"]');
+  if (!a || !cloud.connected() || !run) return;
+  e.preventDefault();
+  try {
+    await cloud.flush(run);
+    location.href = a.href;
+  } catch (err) {
+    alert(err.message);
+  }
+});

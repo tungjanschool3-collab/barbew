@@ -74,3 +74,20 @@ test("All 120 reading exercises have distinct cards, ordered quotations and ten-
     }
   }
 });
+import { thaiStages } from "../server/thai-stages.js";
+test("Thai island is independent, 100 unique questions with explanations", () => {
+  assert.equal(thaiStages.length, 10);
+  const all = thaiStages.flatMap((a) => {
+    assert(validate(a));
+    assert.equal(a.need, 7);
+    assert.equal(a.qs.length, 10);
+    return a.qs;
+  });
+  for (const key of ["id", "prompt"])
+    assert.equal(new Set(all.map((q) => q[key])).size, 100);
+  for (const q of all) {
+    assert(q.why.length > 10);
+    assert(q.options.length >= 4);
+    assert(q.options.filter((x) => !q.correct.includes(x)).length >= 2);
+  }
+});

@@ -242,6 +242,11 @@ test("teacher report grades six stages independently across all 120 problems", (
     };
     const grade = (w) => score(w, { name: "A" });
     assert.equal(grade(item), 6, p.id);
+    assert.equal(
+      grade({ ...item, eq: item.eq.map((r) => [...r.slice(0, 4), "?"]) }),
+      6,
+      p.id,
+    );
     for (const patch of [
       { hasBar: false },
       { names: ["A", "A"] },

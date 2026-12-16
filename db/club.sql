@@ -8,7 +8,7 @@ create table barbew_private.books(
  title text not null, body jsonb not null, ver int default 1, updated timestamptz default now(),
  sent timestamptz, review jsonb, parent uuid);
 create index on barbew_private.books(owner_id,updated);
-create table barbew_private.exams(stage int primary key check(stage between 1 and 10),content jsonb, draft jsonb, v int default 0, updated timestamptz default now());
+create table barbew_private.exams(stage int primary key check(stage between 1 and 20),content jsonb, draft jsonb, v int default 0, updated timestamptz default now());
 create table barbew_private.history(event_id uuid primary key default gen_random_uuid(), actor text, action text, detail jsonb, at_time timestamptz default now());
 alter table barbew_private.members enable row level security;
 alter table barbew_private.books enable row level security;
@@ -133,7 +133,7 @@ begin
  if op='map' then return coalesce((select jsonb_agg(jsonb_build_object('stage',stage,'title',content->>'title','need',content->'need')) from barbew_private.exams where content is not null),'[]');end if;
  if op='begin' and u.id is not null then
  s:=(arg->>'stage')::int;
- if s>1 and not exists(select 1 from barbew_private.books where owner_id=u.id and kind='game' and body->>'stage'=(s-1)::text and body->>'passed'='true') then return null; end if;
+ if s not in (1,11) and not exists(select 1 from barbew_private.books where owner_id=u.id and kind='game' and body->>'stage'=(s-1)::text and body->>'passed'='true') then return null; end if;
  perform pg_advisory_xact_lock(hashtext(u.id::text),s);
  select id into k from barbew_private.books where owner_id=u.id and kind='game' and sent is null and body->>'stage'=s::text limit 1;
  if found then return jsonb_build_object('id',k);end if;

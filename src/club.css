@@ -507,3 +507,11 @@ dialog .panel {
 #texts .badge {
   align-self: start;
 }
+
+.question,
+#qs b,
+#board p,
+details summary {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

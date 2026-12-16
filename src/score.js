@@ -12,7 +12,12 @@ export function score(item, profile) {
       cards(0),
       cards(1),
       cards(2) &&
-        p.s.every((s, i) => match(item.eq[i], s.e) && item.units[i] === s.unit),
+        p.s.every(
+          (s, i) =>
+            (match(item.eq[i], s.e) ||
+              match(item.eq[i], [...s.e.slice(0, 4), "?"])) &&
+            item.units[i] === s.unit,
+        ),
       match([v.answer], [p.ans]) && v.unit === p.unit && item.hasBar === true,
       item.ticks.length === 14 &&
         item.ticks.every((x) => x === true) &&
