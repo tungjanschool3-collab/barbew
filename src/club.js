@@ -182,12 +182,17 @@ function page() {
 function auth(mode = "signin") {
   page();
   const activate = mode === "activate",
-    master = mode === "admin";
+    master = mode === "admin",
+    reading = location.hash === "#thai" && mode === "signin";
   hub.innerHTML =
     hero(
-      master ? "ผู้ดูแลระบบ" : "สมาชิก BarBew",
-      "ใช้บัญชีเดียวกันทั้งห้องวาดบาร์และน้องนักอ่าน",
+      reading ? "ยอดนักอ่าน • ภาษาไทย ป.6" : master ? "ผู้ดูแลระบบ" : "สมาชิก BarBew",
+      reading ? "ฝึกอ่านให้เหตุผลและสรุปใจความสำคัญได้ทันที หรือเข้าสู่ระบบเพื่อเก็บงานและส่งครู" : "ใช้บัญชีเดียวกันทั้งห้องวาดบาร์และน้องนักอ่าน",
     ) +
+    (reading ? wrap(
+      "<h2>ฝึกอ่านฟรี ไม่ต้องสมัครสมาชิก</h2><p>เลือกได้ 60 เรื่อง ครบ 6 ขั้น ดาวน์โหลด PDF ได้ก่อนออกจากหน้า ระบบไม่เก็บงานข้ามครั้ง</p>" +
+      btn("เริ่มอ่านโดยไม่เข้าสู่ระบบ", () => thaiList({ guest: true }), "primary", 'id="guestThai"')
+    ) : "") +
     '<div class="pair">' +
     wrap(
       "<h2>" +
@@ -1124,7 +1129,7 @@ async function sheet(b, d) {
           "ยอดนักอ่าน",
           b.title,
           d.profile.name,
-          d.review ? "ตรวจแล้ว" : b.sent ? "ส่งแล้ว" : "ร่าง",
+          b.guest ? "ฝึกอ่าน" : d.review ? "ตรวจแล้ว" : b.sent ? "ส่งแล้ว" : "ร่าง",
           b.id.slice(0, 8),
         ]
           .join("-")
@@ -1865,8 +1870,8 @@ function readingForm(entry, entries) {
     }
   }
 }
-async function thaiList() {
-  const overrides = await call(admin ? "readingAdmin" : "readingList");
+async function thaiList({ guest = false, mission = 0 } = {}) {
+  const overrides = guest ? [] : await call(admin ? "readingAdmin" : "readingList");
   const map = new Map(
     stories.map((s) => [s.key, { key: s.key, draft: s, published: s, v: 0 }]),
   );
@@ -1882,6 +1887,8 @@ async function thaiList() {
       entries.length + " เรื่อง • อ่านให้เหตุผลและสรุปใจความสำคัญ",
     ) +
     wrap(
+      (guest ? row('<span class="badge">ฝึกแบบไม่สมัครสมาชิก</span>' +
+        btn("เข้าสู่ระบบสมาชิก", () => auth())) : "") +
       '<div class="tabs" id="missions"></div><div class="formgrid">' +
         select("difficulty", "เลือกระดับ", [
           ["", "ทุกระดับ"],
@@ -1903,7 +1910,7 @@ async function thaiList() {
         '<div id="criteria"></div><small>แบบฝึกแต่งใหม่ตามแนว <a href="https://www.niets.or.th/uploads/editor/files/O-NET/TB_61ThP6%20O_NET69.pdf" target="_blank" rel="noopener">ผังข้อสอบ สทศ. 2569</a> • คะแนนงานเขียนเป็นเกณฑ์ของห้องเรียน</small>',
     ) +
     '<div class="grid" id="texts"></div>';
-  let m = 0;
+  let m = mission;
   const base = actions.length;
   function show() {
     actions.length = base;
@@ -1949,6 +1956,7 @@ async function thaiList() {
                 "เริ่มอ่าน",
                 () =>
                   thai({
+                    guest,
                     id: crypto.randomUUID(),
                     ver: 0,
                     body: {
@@ -2075,10 +2083,18 @@ function thai(b) {
     s = v.story,
     m = v.mission,
     title = s.title + " • " + missions[m];
+  const guest = b.guest === true;
+  const profile = { name: "", grade: "" };
+  function returnToList() {
+    if (dirty && !confirm("กลับไปเลือกเรื่องใหม่? คำตอบจะหายเมื่อออกจากหน้านี้")) return;
+    dirty = false;
+    return thaiList({ guest: true, mission: m });
+  }
   let timer,
     serial = Promise.resolve(),
     scale = 1.1;
   function save(send = false) {
+    if (guest) return;
     clearTimeout(timer);
     const snapshot = JSON.stringify(v);
     serial = serial
@@ -2102,6 +2118,7 @@ function thai(b) {
   }
   function changed() {
     dirty = true;
+    if (guest) return;
     clearTimeout(timer);
     if ($("sync")) $("sync").textContent = "รอบันทึก";
     timer = setTimeout(
@@ -2120,11 +2137,13 @@ function thai(b) {
   }
   function render() {
     page();
-    leaving = save;
+    leaving = guest ? null : save;
     const i = v.step;
     const checklist = reviewItems(m);
     hub.innerHTML =
       row(
+        guest ? btn("← เลือกเรื่องใหม่", returnToList) +
+          '<small>โหมดฝึก • งานนี้ไม่บันทึกเข้าคลัง ดาวน์โหลด PDF ได้ในขั้นที่ 6 ก่อนออก</small>' :
         btn("← เก็บไว้ทำต่อ", async () => {
           await save();
           await library();
@@ -2173,7 +2192,7 @@ function thai(b) {
                       ? "มองหาข้อความในบทอ่านจากต้นเรื่องไปท้ายเรื่อง"
                       : "เริ่มจากปัญหาหรือเกณฑ์ ตามด้วยหลักฐาน และผล",
                     "ใช้ข้อความที่เลือกไว้ เขียนใหม่ด้วยคำของตัวเอง",
-                    "อ่านทวนและแก้ไขได้ก่อนส่ง",
+                    guest ? "อ่านทวนก่อนดาวน์โหลด PDF" : "อ่านทวนและแก้ไขได้ก่อนส่ง",
                   ][i],
                 ),
               ),
@@ -2256,7 +2275,17 @@ function thai(b) {
               "</label>",
           )
           .join("") +
-        row(
+        (guest ? '<p>กรอกข้อมูลสำหรับพิมพ์บนใบงานได้ตามต้องการ ข้อมูลนี้ไม่ส่งไปยังระบบสมาชิก</p>' +
+          input("guestName", "ชื่อ–สกุล (ไม่บังคับ)", profile.name, "text", 'maxlength="60" autocomplete="off"') +
+          input("guestGrade", "ชั้น (ไม่บังคับ)", profile.grade, "text", 'maxlength="20" autocomplete="off"') +
+          row(btn("ดาวน์โหลด PDF", async () => {
+            if (!checklist.every((_, i) => v.checks[i])) throw Error("ตรวจให้ครบทุกช่องก่อนดาวน์โหลด");
+            await sheet({ ...b, kind: "thai", title }, { profile: {
+              name: profile.name.trim() || "ผู้ฝึกอ่าน",
+              grade: profile.grade.trim() || "ไม่ระบุชั้น",
+            } });
+            notify("ดาวน์โหลดแล้ว • เก็บไฟล์ไว้ส่งครูได้เลย");
+          }, "primary", 'id="guestPdf"')) : row(
           btn("ดู PDF", () =>
             sheet({ ...b, kind: "thai", title }, { profile: me.profile }),
           ) +
@@ -2278,7 +2307,11 @@ function thai(b) {
               },
               "primary",
             ),
-        );
+        ));
+      if (guest) {
+        $("guestName").oninput = e => { profile.name = e.target.value; };
+        $("guestGrade").oninput = e => { profile.grade = e.target.value; };
+      }
       for (const e of document.querySelectorAll("[data-tick]"))
         e.onchange = () => {
           v.checks[e.dataset.tick] = e.checked;
@@ -2290,7 +2323,7 @@ function thai(b) {
       document.querySelector(".pair section:last-child").scrollIntoView();
   }
   render();
-  if (!b.ver) changed();
+  if (!guest && !b.ver) changed();
 }
 document.addEventListener(
   "click",
