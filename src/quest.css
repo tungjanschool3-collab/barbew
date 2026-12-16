@@ -331,3 +331,290 @@ body.quest {
     break-inside: avoid;
   }
 }
+.quest main.adventure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2vw;
+  padding: 2vw;
+  background:
+    radial-gradient(ellipse at top left, #2452a8, transparent 65%),
+    linear-gradient(146deg, #173584, #091c56);
+  color: white;
+}
+.atlas {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+}
+.isle {
+  position: relative;
+  width: min(100%, 112vh);
+  aspect-ratio: 900/640;
+  border-radius: 28px;
+  background: url("/wat-island.svg") center/100% 100% no-repeat;
+  box-shadow:
+    0 0 0 4px #69ceff,
+    0 9px 0 4px #25589c,
+    0 24px 40px #071c5880;
+  container-type: inline-size;
+}
+.route {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.quest button.station,
+.quest button.station:hover,
+.quest button.station:active {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: none;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  box-shadow: none;
+  width: 10%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  opacity: 1;
+}
+.station .medal {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font: bold 5.1cqw/1 Arial;
+  border-radius: 50%;
+  background: linear-gradient(#8298be, #3f577f);
+  border: 0.55cqw solid #e1edff;
+  text-shadow: 0 0.3cqw 0.4cqw #18346f;
+  box-shadow:
+    inset 0 0.65cqw 0 #ffffff60,
+    inset 0 -0.65cqw #0002,
+    0 0.6cqw 0 #143069,
+    0 1cqw 0.7cqw #14214d70;
+  transition: transform 0.15s;
+}
+.station:not(:disabled):hover .medal {
+  transform: scale(1.1);
+}
+.quest .station:disabled {
+  cursor: not-allowed;
+}
+.passed .medal {
+  background: linear-gradient(#40d8ff, #0756da);
+  border-color: white;
+}
+.current .medal {
+  border-color: #fff8ad;
+  background: linear-gradient(#ffb125, #ff4b23);
+  box-shadow:
+    inset 0 0.6cqw #ffffff60,
+    0 0.65cqw #ae3617,
+    0 0 0 1.15cqw #ffd447,
+    0 0 3cqw 1cqw #fff698;
+}
+.place,
+.stars,
+.lock,
+.pointer {
+  position: absolute;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.place {
+  top: 113%;
+  background: #142e6a;
+  border-radius: 2em;
+  padding: 0.15em 0.7em;
+  border: 0.23cqw solid #fff8;
+  color: white;
+  font-size: clamp(10px, 2.25cqw, 26px);
+  line-height: 1.4;
+}
+.current .place {
+  background: #872614;
+  border-color: #ffdb67;
+}
+.stars,
+.pointer {
+  bottom: 88%;
+  color: #ffdf35;
+  font-size: 4cqw;
+  line-height: 1.1;
+  -webkit-text-stroke: 0.15cqw #a4520a;
+  text-shadow:
+    0 0.35cqw #883d0e,
+    0 0.4cqw 0.5cqw #754109;
+  letter-spacing: -0.25cqw;
+}
+.pointer {
+  bottom: 112%;
+  animation: point 0.9s ease-in-out infinite alternate;
+}
+.lock {
+  right: -20%;
+  bottom: -5%;
+  font-size: 3.5cqw;
+}
+.checkpoint {
+  width: clamp(282px, 26vw, 460px);
+  padding: 1.5vw;
+  text-align: center;
+  border: 2px solid #5988e9;
+  background: linear-gradient(#294da6, #102972);
+  border-radius: 28px;
+  box-shadow: 0 8px #08184e;
+  align-self: safe center;
+}
+.checkpoint img {
+  width: min(16vh, 60%);
+  display: block;
+  margin: 1vh auto;
+  filter: drop-shadow(0 5px 6px #122562);
+}
+.ribbon {
+  color: #ffed9d;
+  font-weight: bold;
+}
+.checkpoint h2 {
+  outline: none !important;
+  color: white;
+  font-size: clamp(21px, 2.1vw, 36px);
+}
+.checkpoint p {
+  color: #def0ff;
+  font-size: 0.94em;
+}
+.quest .checkpoint button {
+  width: 100%;
+  display: block;
+  margin: 10px auto 0;
+  color: #183479;
+}
+.quest .checkpoint button.go {
+  color: #522502;
+  background: linear-gradient(#ffec8b, #ffb52b);
+  border-color: #fff29e;
+  box-shadow: 0 5px #ce7017;
+}
+.quest .checkpoint button.on {
+  color: white;
+}
+.meters {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+.meters i {
+  height: 8px;
+  width: 11%;
+  background: #102365;
+  border-radius: 8px;
+}
+.meters i.filled {
+  background: #ffdb49;
+}
+@keyframes point {
+  to {
+    transform: translateY(-18%);
+  }
+}
+@media (max-aspect-ratio: 6/5), (max-width: 830px) {
+  .quest main.adventure {
+    display: block;
+    padding: 16px;
+  }
+  .atlas {
+    display: block;
+  }
+  .isle {
+    width: 100%;
+    border-radius: 16px;
+  }
+  .checkpoint {
+    width: 100%;
+    margin: 22px auto 10px;
+    padding: 14px;
+  }
+  .checkpoint img {
+    float: left;
+    width: 22%;
+    margin: 0 5px 0 0;
+  }
+  .checkpoint button {
+    clear: both;
+  }
+  .station .place {
+    padding: 0.1em 0.35em;
+  }
+  .quest .station:before {
+    content: "";
+    position: absolute;
+    inset: -10px;
+  }
+}
+@media (max-height: 620px) and (min-width: 831px) {
+  .checkpoint img {
+    display: none;
+  }
+  .quest main.adventure {
+    align-items: safe center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pointer {
+    animation: none;
+  }
+}
+.station:nth-of-type(3) .pointer {
+  bottom: 42%;
+  left: -39%;
+  transform: rotate(-90deg);
+  animation: none;
+}
+.station.passed .stars {
+  animation: earn 0.45s ease-out both;
+}
+@keyframes earn {
+  from {
+    opacity: 0;
+    transform: translateY(25%) scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .station.passed .stars {
+    animation: none;
+  }
+}
+@media (max-width: 420px) {
+  .quest header {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .quest header .brand {
+    font-size: 19px;
+  }
+  .quest header .grow {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .quest header button {
+    padding: 4px;
+  }
+  .station .place {
+    font-size: clamp(9px, 2.85cqw, 12px);
+  }
+}

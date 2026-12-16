@@ -252,6 +252,145 @@ function start(k) {
   overview();
 }
 const problem = (a) => bank.find((x) => x.id === a.id);
+function reached() {
+  return w.done ? 6 : (w.passed ?? w.step);
+}
+function openItem(i) {
+  index = i;
+  w = run.items[i];
+  p = problem(w);
+  w.passed = reached();
+  if (w.done || w.onMap) journey();
+  else show(w.step);
+}
+function journey(celebrate = false) {
+  const progress = reached(),
+    complete = progress === 6;
+  w.onMap = true;
+  w.passed = progress;
+  w.step = Math.min(progress, 5);
+  save();
+  const h = top();
+  const points = [
+    [670, 462],
+    [430, 485],
+    [201, 427],
+    [202, 255],
+    [444, 260],
+    [688, 210],
+  ];
+  const track =
+    "M670 462 Q550 421 430 485 T201 427 C75 423 80 282 202 255 S350 294 444 260 S567 184 688 210";
+  const path =
+    '<svg class="route" aria-hidden="true" viewBox="0 0 900 640">' +
+    [
+      ["#ac6a35", 42],
+      ["#ffe89f", 35],
+      ["#fffbed", 10],
+    ]
+      .map(
+        ([color, width], i) =>
+          '<path d="' +
+          track +
+          '" fill="none" stroke="' +
+          color +
+          '" stroke-width="' +
+          width +
+          '" stroke-linecap="round" ' +
+          (i === 2 ? 'stroke-dasharray="6 23"' : "") +
+          "/>",
+      )
+      .join("") +
+    "</svg>";
+  const nodes = points
+    .map(([x, y], i) => {
+      const status =
+        i < progress ? "passed" : i === progress ? "current" : "locked";
+      const caption =
+        i < progress ? "ผ่านแล้ว" : i === progress ? "ทำต่อ" : "ยังไม่เปิด";
+      const attr =
+        'style="left:' +
+        x / 9 +
+        "%;top:" +
+        y / 6.4 +
+        '%" aria-label="ขั้นที่ ' +
+        (i + 1) +
+        " " +
+        titles[i] +
+        " " +
+        caption +
+        '" ' +
+        (i > progress
+          ? "disabled"
+          : i === progress
+            ? 'aria-current="step"'
+            : "");
+      return btn(
+        '<span class="medal">' +
+          (i + 1) +
+          '</span><span class="place">' +
+          titles[i] +
+          "</span>" +
+          (i < progress
+            ? '<span class="stars">★★★</span>'
+            : i > progress
+              ? '<span class="lock">🔒</span>'
+              : '<span class="pointer">▼</span>'),
+        () => show(i),
+        "station " + status,
+        attr,
+      );
+    })
+    .join("");
+  const nextIndex = run.items.findIndex((a, i) => !a.done && i > index);
+  const other = nextIndex < 0 ? run.items.findIndex((a) => !a.done) : nextIndex;
+  const heading = complete
+    ? "พิชิตครบ 6 ขั้นแล้ว!"
+    : celebrate
+      ? "ผ่านขั้นที่ " + progress + " แล้ว!"
+      : "แผนที่การผจญภัย";
+  const action = complete
+    ? btn("ดาวน์โหลด PDF ข้อนี้", () => download([w]), "go", 'id="map-pdf"') +
+      (other < 0
+        ? btn("ดาวน์โหลด PDF ทั้งชุด", () => download(run.items), "on")
+        : btn("ทำข้อที่ " + (other + 1) + " ต่อ →", () => openItem(other), "on"))
+    : btn(
+        "ขั้นที่ " + (progress + 1) + " • " + titles[progress] + " →",
+        () => show(progress),
+        "go",
+      );
+  app.innerHTML =
+    h +
+    '<main class="adventure"><div class="atlas"><div class="isle">' +
+    path +
+    nodes +
+    "</div></div>" +
+    '<section class="checkpoint"><div class="ribbon">แผนที่ผจญภัย • ข้อ ' +
+    (index + 1) +
+    " / " +
+    run.items.length +
+    "</div>" +
+    mascot +
+    '<h2 tabindex="-1">' +
+    heading +
+    '</h2><div class="meters" aria-label="ผ่านแล้ว ' +
+    progress +
+    ' ขั้น">' +
+    titles
+      .map((_, i) => '<i class="' + (i < progress ? "filled" : "") + '"></i>')
+      .join("") +
+    "</div>" +
+    "<p>" +
+    (complete
+      ? "บันทึกคำตอบในเครื่องนี้แล้ว เลือกดาวน์โหลดใบงานเพื่อส่งครูได้เลย"
+      : prompts[progress]) +
+    "</p>" +
+    action +
+    btn("กลับหน้ารวมข้อ", overview, "", 'id="map-overview"') +
+    "</section></main>";
+  document.querySelector(".checkpoint h2").focus({ preventScroll: true });
+}
+
 function overview() {
   let h = top(),
     done = run.items.filter((a) => a.done);
@@ -273,10 +412,7 @@ function overview() {
     run.items
       .map((a, i) =>
         tile((a.done ? "✓ " : "") + (i + 1), i, () => {
-          index = i;
-          w = a;
-          p = problem(a);
-          show(w.step);
+          openItem(i);
         }),
       )
       .join("") +
@@ -309,6 +445,7 @@ async function download(items) {
 }
 const expected = () => cardAnswers(p, step);
 function invalidate() {
+  w.passed = Math.min(reached(), step);
   if (step < 5) {
     w.done = false;
     w.ticks = [];
@@ -650,6 +787,7 @@ function conclusion() {
   );
 }
 function show(n) {
+  w.onMap = false;
   step = w.step = n;
   let h =
     top() +
@@ -658,7 +796,7 @@ function show(n) {
       .map((t, i) =>
         btn(
           i + 1 + " " + t,
-          () => (i <= step ? show(i) : note("ทำขั้นปัจจุบันให้ครบก่อนนะครับ")),
+          () => (i <= reached() ? show(i) : note("ทำขั้นปัจจุบันให้ครบก่อนนะครับ")),
           step === i ? "on" : "",
         ),
       )
@@ -705,6 +843,7 @@ function show(n) {
     btn("ขอคำใบ้", () => note(hints[n])) +
     "</aside></div></main><footer>" +
     btn("ทุกข้อ", overview) +
+    btn("แผนที่", () => journey()) +
     (n ? btn("← กลับ", () => show(n - 1)) : "") +
     '<span class="grow"></span>' +
     (w.done ? btn("PDF", () => download([w])) : "") +
@@ -756,6 +895,7 @@ function show(n) {
         (b.onchange = () => {
           w.ticks[i] = b.checked;
           w.done = false;
+          w.passed = 4;
           save();
         }),
     );
@@ -764,6 +904,7 @@ function show(n) {
         ($(id).oninput = (e) => {
           w.names[i] = e.target.value.trim();
           w.done = false;
+          w.passed = 4;
           save();
         }),
     );
@@ -823,13 +964,11 @@ function next() {
     )
       return note("ตรวจค่าประมาณและผลการเปรียบเทียบให้ครบ");
     w.done = true;
-    save();
-    overview();
-    note("ส่งคำตอบแล้ว • บันทึกในเครื่องนี้");
+    journey(true);
     return;
   }
-  show(step + 1);
-  note("ผ่านแล้ว เก่งมาก!");
+  w.passed = Math.max(reached(), step + 1);
+  journey(true);
 }
 
 function teacher() {
