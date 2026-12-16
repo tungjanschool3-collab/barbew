@@ -1,0 +1,20 @@
+import { scryptSync } from "node:crypto";
+export async function requestCloud(op, token, arg = {}) {
+  const response = await fetch(
+    "https://ynllscjnxjnizdakjyee.supabase.co/rest/v1/rpc/barbew_v1",
+    {
+      method: "POST",
+      headers: {
+        apikey: "sb_publishable_XklgSTil3DMhIhLDn5zMiA_cYwofptH",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ op, token, arg }),
+      signal: AbortSignal.timeout(20000),
+    },
+  );
+  if (!response.ok) throw Error("Supabase " + response.status);
+  return response.json();
+}
+export function teacherProof(pin) {
+  return scryptSync(pin, "barbew-cloud-read-v1", 32).toString("hex");
+}

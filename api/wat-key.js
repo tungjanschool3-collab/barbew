@@ -1,6 +1,8 @@
+import { requestCloud, teacherProof } from "../server/cloud.js";
+import { score } from "../src/score.js";
 import { scryptSync, timingSafeEqual } from "node:crypto";
 const attempts = new Map();
-export default function handler(req, res) {
+export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).end();
   const ip = req.headers["x-real-ip"] || req.socket.remoteAddress;
@@ -20,5 +22,22 @@ export default function handler(req, res) {
     ),
   );
   if (valid) attempts.delete(ip);
+  if (valid && ["list", "paper"].includes(req.body.op)) {
+    try {
+      const { op, id, offset } = req.body;
+      const data = await requestCloud(op, teacherProof(pin), { id, offset });
+      if (!data) return res.status(404).end();
+      return res.json(
+        op === "paper"
+          ? data
+          : data.map(({ item, ...row }) => ({
+              ...row,
+              score: score(item, row.profile),
+            })),
+      );
+    } catch {
+      return res.status(503).end();
+    }
+  }
   return res.status(valid ? 200 : 403).json({ valid });
 }

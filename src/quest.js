@@ -1,3 +1,4 @@
+import * as cloud from "./classroom.js";
 import { mascot, react, motionLabel, toggleMotion } from "./reader.js";
 import { teacherPage, teacherPDF } from "./quest-key.js";
 import { bank, match, draw, optionsFor, cardAnswers } from "./quest-bank.js";
@@ -46,7 +47,8 @@ const colors = [
 ];
 const levels = ["ง่าย", "ปานกลาง", "ยาก"],
   domains = ["จำนวนนับ", "ทศนิยม"];
-let user = JSON.parse(localStorage.getItem("wat.player") || "{}"),
+let user =
+    cloud.session() || JSON.parse(localStorage.getItem("wat.player") || "{}"),
   run,
   index = 0,
   p,
@@ -61,10 +63,12 @@ let user = JSON.parse(localStorage.getItem("wat.player") || "{}"),
   d,
   l,
   wide = false;
-const key = () => "wat.v3." + JSON.stringify([user.name, user.grade]);
+const key = () =>
+  cloud.slot() || "wat.v3." + JSON.stringify([user.name, user.grade]);
 function save() {
   try {
-    localStorage.setItem(key(), JSON.stringify(run));
+    cloud.queue(run);
+    cloud.store().setItem(key(), JSON.stringify(run));
   } catch {
     alert("พื้นที่จัดเก็บเต็ม กรุณาดาวน์โหลดใบงานก่อนออก");
   }
@@ -135,8 +139,18 @@ function placed(i) {
     }
   } catch {}
 }
+let autoLock;
+function renewLock() {
+  clearTimeout(autoLock);
+  if ($("solutions") || $("classroom"))
+    autoLock = setTimeout(teacher, 15 * 60 * 1000);
+}
+for (const event of ["pointerdown", "keydown"])
+  document.addEventListener(event, renewLock);
 function top() {
+  queueMicrotask(renewLock);
   actions = [];
+  queueMicrotask(() => cloud.bind(() => run));
   selected = null;
   focus = null;
   note("");
@@ -147,6 +161,7 @@ function top() {
     " " +
     esc(user.grade) +
     "</span>" +
+    cloud.status() +
     btn(
       sound ? "🔊" : "🔇",
       (el) => {
@@ -175,10 +190,91 @@ function top() {
   );
 }
 
+async function connect(create) {
+  const profile = {
+    name: $("student").value.trim(),
+    grade: $("grade").value.trim(),
+  };
+  if (create && (!profile.name || !profile.grade))
+    return note("กรอกชื่อและระดับชั้นก่อนนะครับ");
+  const token = $("restoreCode").value.trim();
+  if (!create && !token) return note("กรอกรหัสส่วนตัวที่ได้จากเครื่องแรก");
+  const local = create
+    ? JSON.parse(
+        localStorage.getItem(
+          "wat.v3." + JSON.stringify([profile.name, profile.grade]),
+        ) || "null",
+      )
+    : null;
+  if (local && !confirm("คัดลอกชุดเดิมของชื่อนี้ไปยังบัญชีใหม่หรือไม่")) return;
+  const b = app;
+  b.inert = true;
+  try {
+    user = await cloud.login(token && !create ? token : "", profile, local);
+    run = null;
+    home(1);
+    if (create) cloud.showCode();
+    else note("เปิดงานล่าสุดแล้ว");
+  } catch (e) {
+    alert(e.message);
+  } finally {
+    b.inert = false;
+  }
+}
+async function leave() {
+  try {
+    await cloud.flush(run);
+  } catch (e) {
+    if (!confirm(e.message + " • จะออกโดยไม่เก็บการเปลี่ยนแปลงในแท็บนี้หรือไม่")) return;
+  }
+  if (
+    cloud.connected() &&
+    !confirm("จดรหัสส่วนตัวแล้วหรือยัง? ออกจากระบบจะล้างงานคลาวด์ในแท็บนี้")
+  )
+    return;
+  cloud.logout();
+  user = {};
+  run = null;
+  localStorage.removeItem("wat.player");
+  home();
+}
+function sendButton(items) {
+  const ready = items.filter((a) => a.done && !a.sent);
+  if (!ready.length) return "<strong>✓ ส่งแล้ว</strong>";
+  return btn(
+    cloud.connected()
+      ? "ส่งงานให้ครู • " + ready.length + " ข้อ"
+      : "เปิดคลาวด์เพื่อส่งงาน",
+    async (b) => {
+      if (!cloud.connected()) {
+        home();
+        $("cloudBox").scrollIntoView();
+        return;
+      }
+      if (!confirm("ส่งใบงานให้ครู " + ready.length + " ข้อ? เมื่อส่งแล้วจะเก็บฉบับนี้ไว้"))
+        return;
+      app.inert = true;
+      b.disabled = true;
+      try {
+        await cloud.submit(run, ready);
+        save();
+        b.textContent = "✓ ส่งแล้ว";
+        note("ครูเปิดดูใบงานได้แล้ว");
+      } catch (e) {
+        alert(e.message);
+        b.disabled = false;
+      } finally {
+        app.inert = false;
+      }
+    },
+    "on",
+    "data-send",
+  );
+}
 function home(n = 0) {
   stage = n;
   let h = top();
-  if (user.name) run = JSON.parse(localStorage.getItem(key()) || "null");
+  if (user.name) run = JSON.parse(cloud.store().getItem(key()) || "null");
   for (const item of run?.items || []) {
     if (item.cardVersion === 3) continue;
     const q = problem(item);
@@ -200,30 +296,54 @@ function home(n = 0) {
   let opts = [domains, levels, [3, 5, 7, 10]];
   let body =
     n === 0
-      ? "<h1>น้องนักอ่าน<br>พิชิตโจทย์ปัญหา</h1><label>ชื่อ–นามสกุล" +
-        field("student", user.name, "ชื่อและนามสกุล") +
-        "</label><label>ระดับชั้น" +
-        field("grade", user.grade, "เช่น ป.5/1", 15) +
-        "</label>" +
-        btn(
-          "เริ่มเรียน →",
-          () => {
-            let name = $("student").value.trim(),
-              grade = $("grade").value.trim();
-            if (!name || !grade) return note("กรอกชื่อและระดับชั้นก่อนนะครับ");
-            user = { name, grade };
-            localStorage.setItem("wat.player", JSON.stringify(user));
-            home(1);
-          },
-          "go",
-        ) +
-        " " +
-        btn("เปลี่ยนผู้เล่น", () => {
-          user = {};
-          run = null;
-          localStorage.removeItem("wat.player");
-          home();
-        })
+      ? cloud.connected()
+        ? "<h1>บัญชีคลาวด์</h1><p>" +
+          esc(user.name) +
+          " • " +
+          esc(user.grade) +
+          "</p>" +
+          btn("ไปเลือกด่าน", () => home(1), "go") +
+          btn("ดูรหัสส่วนตัว", cloud.showCode) +
+          btn("โหลดงานล่าสุดจากคลาวด์", async () => {
+            app.inert = true;
+            try {
+              if (await cloud.latest()) home(1);
+            } catch (e) {
+              alert(e.message);
+            } finally {
+              app.inert = false;
+            }
+          }) +
+          btn("ออกจากระบบ", leave) +
+          "<p>ย้ายเครื่องโดยใช้รหัสส่วนตัว • ออกจากระบบทุกครั้งเมื่อใช้เครื่องร่วมกัน</p>"
+        : "<h1>น้องนักอ่าน<br>พิชิตโจทย์ปัญหา</h1><label>ชื่อ–นามสกุล" +
+          field("student", user.name, "ชื่อและนามสกุล") +
+          "</label><label>ระดับชั้น" +
+          field("grade", user.grade, "เช่น ป.5/1", 15) +
+          '</label><div class="cloudBox" id="cloudBox">' +
+          btn("☁ เปิดใช้คลาวด์ครั้งแรก", () => connect(true), "on") +
+          '<p>บันทึกชื่อ ชั้น และงานใน Supabase • เก็บรหัสส่วนตัวไว้ย้ายเครื่อง</p><details><summary>มีรหัสแล้ว • เปิดงานจากเครื่องอื่น</summary><input id="restoreCode" type="password" placeholder="รหัสส่วนตัว" autocomplete="off">' +
+          btn("เปิดงานล่าสุด", () => connect(false), "go") +
+          "</details></div><small>เล่นเฉพาะเครื่องนี้</small> " +
+          btn(
+            "เริ่มเรียน →",
+            () => {
+              let name = $("student").value.trim(),
+                grade = $("grade").value.trim();
+              if (!name || !grade) return note("กรอกชื่อและระดับชั้นก่อนนะครับ");
+              user = { name, grade };
+              localStorage.setItem("wat.player", JSON.stringify(user));
+              home(1);
+            },
+            "go",
+          ) +
+          " " +
+          btn("เปลี่ยนผู้เล่น", () => {
+            user = {};
+            run = null;
+            localStorage.removeItem("wat.player");
+            home();
+          })
       : "<h1>" +
         ["", "เลือกด่าน", "เลือกระดับ", "วันนี้จะทำกี่ข้อดี?"][n] +
         "</h1><p>" +
@@ -284,7 +404,7 @@ function start(k) {
   )
     return;
   const id = key() + "." + d + l,
-    seen = JSON.parse(localStorage.getItem(id) || "[]");
+    seen = JSON.parse(cloud.store().getItem(id) || "[]");
   run = {
     d,
     l,
@@ -309,7 +429,7 @@ function start(k) {
       choices: [],
     })),
   };
-  localStorage.setItem(id, JSON.stringify(seen));
+  cloud.store().setItem(id, JSON.stringify(seen));
   save();
   overview();
 }
@@ -448,6 +568,7 @@ function journey(celebrate = false) {
       : prompts[progress]) +
     "</p>" +
     action +
+    (complete ? sendButton([w]) : "") +
     btn("กลับหน้ารวมข้อ", overview, "", 'id="map-overview"') +
     "</section></main>";
   if (celebrate) react("cheer");
@@ -483,6 +604,7 @@ function overview() {
     (done.length
       ? btn("ดาวน์โหลด PDF • " + done.length + " ข้อ", () => download(done), "go")
       : "") +
+    (done.length ? sendButton(done) : "") +
     btn("สุ่มชุดใหม่", () => home(1)) +
     "</div></div></main>";
 }
@@ -1060,6 +1182,7 @@ function teacher() {
       async () => {
         const pin = $("pin");
         try {
+          const credential = pin.value;
           let res = await fetch("/api/wat-key", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -1067,7 +1190,7 @@ function teacher() {
           });
           pin.value = "";
           if (!pin.isConnected) return;
-          if (res.ok && (await res.json()).valid) return answers();
+          if (res.ok && (await res.json()).valid) return answers(credential);
           note(res.status === 429 ? "ลองใหม่ใน 1 นาที" : "ตรวจรหัสอีกครั้ง");
         } catch {
           note("เชื่อมต่อห้องครูไม่ได้");
@@ -1077,7 +1200,7 @@ function teacher() {
     ) +
     "</div></main>";
 }
-function answers() {
+function answers(credential) {
   let visible = [],
     busy = false;
   app.innerHTML =
@@ -1102,6 +1225,19 @@ function answers() {
       .join("") +
     "</select>" +
     btn("PDF", () => exportKeys(visible), "go", 'id="batch"') +
+    btn(
+      "ผลงานนักเรียน",
+      () => {
+        app.innerHTML =
+          top() +
+          '<main class="keys"><div class="row">' +
+          btn("กลับหน้าเฉลย", () => answers(credential)) +
+          btn("ล็อก", teacher, "on") +
+          '</div><div id="classroom"></div></main>';
+        cloud.classroom($("classroom"), credential);
+      },
+      "on",
+    ) +
     btn("ล็อก", teacher, "on") +
     '</div><div id="keyStatus" role="status"></div><div id="solutions"></div></main>';
   const host = $("solutions"),

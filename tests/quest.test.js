@@ -218,3 +218,41 @@ test("Teacher borrow, carry and decimal shift examples", () => {
   assert.equal(working([66.5, "÷", 9.5, "=", 7]).scale, 10);
   assert.equal(working([2.25, "÷", 2, "=", 1.125]).dividend, "2.250");
 });
+
+import { score } from "../src/score.js";
+test("teacher report grades six stages independently across all 120 problems", () => {
+  for (const p of bank) {
+    const item = {
+      id: p.id,
+      picks: [[p.goal], p.facts, p.s.map((s) => s.label)],
+      eq: p.s.map((s) => s.e),
+      units: p.s.map((s) => s.unit),
+      values: {
+        answer: p.ans,
+        unit: p.unit,
+        estimate: p.estimate,
+        reason: "สมเหตุสมผล",
+      },
+      hasBar: true,
+      ticks: Array(14).fill(true),
+      names: ["A", "B"],
+      back: p.inverse,
+      choices: p.s.map(() => "ตรงกัน"),
+      reverseUnits: p.s.map((s) => s.reverseUnit).reverse(),
+    };
+    const grade = (w) => score(w, { name: "A" });
+    assert.equal(grade(item), 6, p.id);
+    for (const patch of [
+      { hasBar: false },
+      { names: ["A", "A"] },
+      { reverseUnits: [] },
+      { units: [] },
+      { back: [] },
+      { eq: [] },
+      { ticks: [] },
+    ]) {
+      assert.equal(grade({ ...item, ...patch }), 5, p.id);
+    }
+    assert.equal(grade({ id: p.id }), 0);
+  }
+});
