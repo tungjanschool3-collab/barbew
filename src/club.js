@@ -2156,6 +2156,14 @@ const reviewItems = (m) =>
         "ใช้หลักฐานสองส่วน ตรวจตัวเลขและหน่วยเมื่อมี ไม่สรุปเกินข้อมูล",
         "เรียบเรียงด้วยภาษาของตนและตรวจคำสะกดแล้ว",
       ];
+import { estimate } from "./estimate.js";
+function feedback(story,m,writing){
+  const {scores,total,tips}=estimate(story,m,writing)
+  return wrap('<section id="writingScore"><h3>คะแนนประมาณการจากงานเขียน '+total+'/10</h3>'+
+    scores.map((x,i)=>'<div>'+rubric[m][i]+' • '+x+'/'+weights[m][i]+'</div>').join('')+
+    '<p>'+ (tips.join(' • ') || 'ลองอ่านทวนอีกครั้งว่าทุกข้อความมีหลักฐานรองรับ')+'</p>'+
+    '<small>ระบบเทียบคำสำคัญและรูปแบบประโยค อาจคลาดเคลื่อนเมื่อใช้คำต่างกัน และยังตรวจความหมายหรือการสะกดได้ไม่ครบ คะแนนจริงขึ้นอยู่กับครูผู้ตรวจ</small></section>','strip')
+}
 function thaiLines(v) {
   return [
     missions[v.mission] +
@@ -2364,6 +2372,7 @@ function thai(b) {
           .slice(0, -1)
           .map((x) => "<p>" + E(x) + "</p>")
           .join("") +
+        feedback(s,m,v.writing) +
         checklist
           .map(
             (c, j) =>

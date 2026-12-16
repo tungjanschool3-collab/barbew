@@ -919,3 +919,5 @@ body.compact-header .problem-panel {
 .reader-link:hover{filter:brightness(1.08);transform:translateY(-1px)}
 @media(max-width:540px){.reader-link img{width:30px;height:30px}.app-header .reader-link{padding:5px 8px;gap:4px}.app-header .subtitle{display:none}}
 @media(max-width:365px){.reader-link span,.reader-link img{display:none}}
+
+@media print { #practiceKey { display:none !important } }

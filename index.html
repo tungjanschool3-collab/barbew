@@ -30,6 +30,8 @@
       <button id="btnPrevProblem" class="pill-btn" title="ข้อก่อนหน้า">◀</button>
       <span id="problemIndex" class="problem-index">ข้อที่ 1/1</span>
       <button id="btnNextProblem" class="pill-btn" title="ข้อถัดไป">▶</button>
+      <a class="pill-btn" href="/?practice=natural" target="_blank" rel="noopener">จำนวนนับ 3 ขั้น · 20 ข้อ ↗</a>
+      <a class="pill-btn" href="/?practice=decimal" target="_blank" rel="noopener">ทศนิยม 3 ขั้น · 20 ข้อ ↗</a>
       <button id="btnNewProblem" class="pill-btn new-btn" title="เพิ่มข้อใหม่">➕ ข้อใหม่</button>
       <input id="bookTitle" placeholder="ตั้งชื่อชุดงาน" maxlength="100" style="width:9em;font:inherit;border-radius:12px;padding:5px;border:1px solid #a39ad9"><a href="/club/#books" class="pill-btn">คลังงาน</a><button id="sendBook" class="pill-btn">ส่งครู</button><button id="btnSaveProblem" class="pill-btn save-btn" title="บันทึกโจทย์ข้อนี้">💾 บันทึก</button>
       <label class="upload-btn pill-btn">
@@ -52,6 +54,7 @@
     <label class="problem-label" for="problemText">โจทย์ปัญหา</label>
     <textarea id="problemText" class="problem-text" placeholder="พิมพ์โจทย์ปัญหาที่นี่... หรืออัปโหลดไฟล์ .txt (แยกแต่ละข้อด้วยบรรทัดว่าง)"></textarea>
 
+    <details id="practiceKey" hidden style="margin:8px 0;color:#28345c;line-height:1.8"><summary style="cursor:pointer;font-weight:bold">ดูเฉลย 3 ขั้นตอน</summary><ol></ol></details>
     <!-- Print-only worksheet header: name/class/number blanks, the
          worksheet title, and a plain-text copy of the problem — shown
          only when printing (see the @media print rules in style.css),

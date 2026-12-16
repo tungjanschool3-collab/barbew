@@ -217,7 +217,12 @@ const DEFAULT_PROBLEMS = [
   "นักเรียนเก็บเห็ดได้ 5.4 กิโลกรัมในตอนเช้า และเก็บได้อีก 3.6 กิโลกรัมในตอนบ่าย นำเห็ดทั้งหมดแบ่งใส่ถุง ถุงละ 0.45 กิโลกรัม ถ้าขายหมดในราคาถุงละ 28.50 บาท จะได้เงินกี่บาท",
 ];
 
-let problems=DEFAULT_PROBLEMS.slice(),drawings=[],currentIndex=0;
+import { practiceSets } from './practice.js'
+const practiceIndex=['natural','decimal'].indexOf(new URLSearchParams(location.search).get('practice'))
+const practice=practiceSets[practiceIndex]
+const keyPanel=document.getElementById('practiceKey')
+if(practice) document.getElementById('bookTitle').value=['จำนวนนับ','ทศนิยม'][practiceIndex]+' 3 ขั้นตอน'
+let problems=practice?.map(item=>item.question) ?? DEFAULT_PROBLEMS.slice(),drawings=[],currentIndex=0;
 
 // Snapshot whatever is currently on the canvas into the drawing slot for
 // the problem we're about to navigate away from.
@@ -232,10 +237,22 @@ problemText.style.fontSize = fontSizeRange.value + "px";
 
 problemText.addEventListener("input", () => {
   problems[currentIndex] = problemText.value;
+  refreshKey();
 });
 
+function refreshKey(){
+  const item=practiceSets.flat().find(row=>row.question===problemText.value.trim())
+  keyPanel.open=false
+  keyPanel.hidden=!item
+  keyPanel.querySelector('ol').replaceChildren(...(item?.steps||[]).map(text=>{
+    const li=document.createElement('li')
+    li.textContent=text
+    return li
+  }))
+}
 function renderProblem() {
   problemText.value = problems[currentIndex] || "";
+  refreshKey();
   problemIndexLabel.textContent = `ข้อที่ ${currentIndex + 1}/${problems.length}`;
   editor.restore(drawings[currentIndex]);
 }
