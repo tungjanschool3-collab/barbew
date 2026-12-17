@@ -16,6 +16,7 @@ export function cloudWork(tool, snapshot, restore) {
   mount.innerHTML='<input maxlength="86" aria-label="ชื่อผลงาน" placeholder="ตั้งชื่อผลงาน"><button id="saveCloud">บันทึกเข้าคลัง</button><span role="status"></span><button id="copyCloud" hidden>บันทึกเป็นสำเนา</button><a href="/club/#books">คลังงาน</a><a href="./">งานใหม่</a><button id="sendCloud">ส่งครู</button>'
   const [title,save,status,copy]=mount.children
   let id=existing||crypto.randomUUID(),ver=0,timer,dirty=false,busy=false,ready=!existing,blocked=false
+  let previousId=null
   const key=label+' • '
   title.value=new Date().toLocaleString('th-TH')
   function changed(){
@@ -40,7 +41,7 @@ export function cloudWork(tool, snapshot, restore) {
     save.disabled=true
     status.textContent='กำลังบันทึก…'
     try{
-      const result=await api('write',{id,ver,kind:'bar',title:key+(title.value.trim()||'ไม่มีชื่อ'),body:{tool,work:snapshot()},send:false})
+      const result=await api('write',{id,ver,kind:'bar',title:key+(title.value.trim()||'ไม่มีชื่อ'),body:{tool,work:snapshot(),previousId},send:false})
       ver=result.ver
       history.replaceState(null,'','?book='+id)
       status.textContent=dirty?'รอบันทึก':'✓ บันทึกเข้าคลังแล้ว'
@@ -67,8 +68,8 @@ export function cloudWork(tool, snapshot, restore) {
       if(dirty||blocked||!ver)return
       const work=snapshot()
       status.textContent='กำลังส่งครู…'
-      await api('write',{id:crypto.randomUUID(),ver:0,kind:'bar',parent:id,
-        title:key+(title.value.trim()||'ไม่มีชื่อ'),body:{tool,work,finished:true},send:true})
+      await api('write',{id:crypto.randomUUID(),ver:0,kind:'bar',parent:previousId||id,
+        title:key+(title.value.trim()||'ไม่มีชื่อ'),body:{tool,work,previousId,finished:true},send:true})
       location.href='/club/#books'
     }catch(e){status.textContent='ส่งไม่สำเร็จ • '+e.message}
     finally{document.body.inert=false;send.disabled=false}
@@ -95,6 +96,16 @@ export function cloudWork(tool, snapshot, restore) {
     status.textContent='กำลังเปิดงาน…'
     api('read',{id}).then(async b=>{
       if(b.kind!=='bar'||b.body.tool!==tool||b.sent)throw Error('เปิดงานนี้เพื่อแก้ไขไม่ได้')
+      previousId=b.body.previousId||null
+      if(previousId){
+        send.textContent='ส่งครูอีกครั้ง'
+        const prior=await api('read',{id:previousId})
+        const info=document.createElement('details')
+        const summary=document.createElement('summary')
+        summary.textContent='ดูคำแนะนำครู'
+        info.append(summary,document.createTextNode(prior.review?.note||'ไม่มีข้อเสนอแนะ'))
+        mount.append(info)
+      }
       ver=b.ver
       title.value=b.title.startsWith(key)?b.title.slice(key.length):b.title
       await restore(b.body.work)

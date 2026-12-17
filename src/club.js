@@ -962,7 +962,28 @@ async function openDoc(d) {
     if (b.kind === "bar") location.href = "/?copy=" + b.id;
   };
   if (visual) {
-    content=wrap('<div id="workPreview"></div>')
+    d.review=b.review
+    const revision=async()=>{
+      const docs=await allBooks()
+      let draft=docs.find(x=>x.parent===b.id && !x.sent && x.kind==='bar')
+      if(!draft){
+        const id=crypto.randomUUID()
+        await call("write",{id,ver:0,kind:"bar",parent:b.id,send:false,
+          title:b.title.replace(/ · แก้ไขครั้งที่ [0-9]+$/,"").slice(0,94)+" · แก้ไขครั้งที่ "+(Number(b.title.match(/ · แก้ไขครั้งที่ ([0-9]+)$/)?.[1]||0)+1),
+          body:{tool:v.tool,work:v.work,previousId:b.id}})
+        draft={id}
+      }
+      location.href="/"+v.tool+"/?book="+encodeURIComponent(draft.id)
+    }
+    const previous=async()=>{
+      const doc=(await allBooks(admin)).find(x=>x.id===v.previousId && x.sent && x.kind==='bar')
+      if(!doc)throw Error("ไม่พบฉบับก่อนหน้า")
+      await openDoc(doc)
+    }
+    const history=(b.review?.history||[]).map((r,i)=>'<p>ครั้งที่ '+(i+1)+' • '+E(points({review:r}))+' • '+(r.revise?'ส่งกลับให้แก้':'ครูตรวจแล้ว')+'<br>'+E(r.note)+'</p>').join('')
+    content=wrap(row((!staff() && b.review?.revise ? btn("แก้ไขและส่งใหม่",revision,"primary"):"")+
+      (v.previousId ? btn("เปิดฉบับก่อนหน้า",previous):""))+
+      '<div id="workPreview"></div>')+(history?wrap('<h3>ประวัติผลตรวจเดิม</h3>'+history):"")
   } else if (b.kind === "wat" || b.kind === "paper") {
     const items = b.kind === "paper" ? [v.item] : v.items;
     solutions = items;

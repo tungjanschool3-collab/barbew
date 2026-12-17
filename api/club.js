@@ -166,6 +166,18 @@ export default async function handler(req, res) {
       )
         return fail(400, "ตรวจคะแนนแต่ละหัวข้อ");
       arg.review.max = max;
+      if (work.kind === "bar" && ["board","decimal"].includes(work.body?.tool)) {
+        // Take the previous review from storage, never from the client's history.
+        const previous = work.review;
+        const history = previous ? [...(previous.history || []), {
+          marks: previous.marks, labels: previous.labels, max: previous.max,
+          note: previous.note, revise: previous.revise, version: previous.version,
+          reviewedAt: previous.reviewedAt
+        }] : [];
+        arg.review = {marks, max, labels:["ตรงโจทย์","ความสัมพันธ์","วิธีทำ","ความชัดเจน"],
+          note:String(arg.review.note ?? ""), revise:!!arg.review.revise,
+          version:work.ver, reviewedAt:new Date().toISOString(), history};
+      }
     }
     const data = await call(op, arg);
     if (!data) return denied();
