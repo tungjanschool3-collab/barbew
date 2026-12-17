@@ -1,4 +1,19 @@
-import "./member.js";
+import { api, member } from "./member.js";
+let visitStatus = "";
+async function recordVisit() {
+  if (!member()?.login || member().staff) return;
+  try {
+    const { arrived } = await api("visit");
+    visitStatus = "เข้าเรียนแล้ว " + new Date(arrived).toLocaleTimeString("th-TH", {
+      timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit",
+    }) + " น.";
+  } catch {
+    visitStatus = "เช็กเวลาไม่ได้ กดเพื่อลองใหม่";
+  }
+  const label = document.getElementById("visitStatus");
+  if (label) label.textContent = visitStatus;
+}
+window.addEventListener("pageshow", recordVisit);
 import * as cloud from "./classroom.js";
 import { mascot, react, motionLabel, toggleMotion } from "./reader.js";
 import { teacherPage, teacherPDF } from "./quest-key.js";
@@ -162,7 +177,11 @@ function top() {
     " " +
     esc(user.grade) +
     "</span>" +
-    ' <a href="/club/">สมาชิก</a> ' +
+    (member()?.login
+      ? ' <a href="/club/">สมาชิก</a> ' + (member().staff ? "" :
+        btn(visitStatus || "กำลังเช็กเวลา…", recordVisit, "", 'id="visitStatus" aria-live="polite"'))
+      : ' <a href="/club/#wat">เข้าสู่ระบบเพื่อเช็กเวลา</a> ' +
+        btn("สมาชิกอีเมล", () => $("emailLogin").showModal())) +
     cloud.status() +
     btn(
       sound ? "🔊" : "🔇",
@@ -297,7 +316,7 @@ function home(n = 0, stageChoice = false) {
             "</label><label>ระดับชั้น" +
             field("grade", user.grade, "เช่น ป.5/1", 15) +
             '</label><div class="cloudBox" id="cloudBox">' +
-            '<a href="/club/">เข้าสู่ระบบสมาชิก • บันทึกและส่งงาน</a></div><small>ทดลองเล่นโดยไม่บันทึก</small> ' +
+            '<a href="/club/#wat">เข้าสู่ระบบสมาชิก • เช็กเวลาและส่งงาน</a></div><small>ทดลองเล่นโดยไม่บันทึก</small> ' +
             btn(
               "เริ่มเรียน →",
               () => {

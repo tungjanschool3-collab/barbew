@@ -269,7 +269,8 @@ function auth(mode = "signin") {
         password: $("password").value,
         code: activate ? val("activation") : "",
       });
-      if (location.hash === "#thai") location.reload();
+      if (location.hash === "#wat") location.replace("/wat/");
+      else if (location.hash === "#thai") location.reload();
       else location.replace("/club/");
     } catch (e) {
       $("loginError").textContent = e.message;
@@ -300,7 +301,8 @@ function dashboard() {
         card(
           "ตรวจงานและคะแนน",
           "ดูสถานะตามห้อง คืนงานพร้อมคำแนะนำ",
-          btn("งานนักเรียน", library, "primary") + btn("รายงานรายห้อง", report),
+          btn("งานนักเรียน", library, "primary") + btn("รายงานรายห้อง", report) +
+          btn("เวลาเข้าเรียน ป.6", () => attendance()),
         )
       : card(
           "คลังงานของฉัน",
@@ -2454,11 +2456,27 @@ document.addEventListener(
   },
   true,
 );
+async function attendance(day) {
+  const data = await call("attendance", { day });
+  const count = data.students.filter(student => student.arrived).length;
+  page();
+  hub.innerHTML = '<h1>เวลาเข้าเรียน ป.6 ปีการศึกษา 2569</h1>' +
+    '<label>วันที่ <input id="schoolDay" type="date" value="' + E(data.day) + '"></label>' +
+    '<p>เข้าเรียนแล้ว ' + count + ' จาก ' + data.students.length + ' คน</p>' +
+    '<table><thead><tr><th>เลขที่</th><th>รหัส</th><th>ชื่อ</th><th>เข้าเรียนครั้งแรก (ไทย)</th></tr></thead><tbody>' +
+    data.students.map(s => '<tr><td>' + E(s.seat) + '</td><td>' + E(s.login) +
+      '</td><td>' + E(s.name) + '</td><td>' + (s.arrived ? new Date(s.arrived).toLocaleTimeString("th-TH", {timeZone:"Asia/Bangkok"}) : "ยังไม่เข้าเรียน") +
+      '</td></tr>').join("") + '</tbody></table>' + btn("อัปเดตรายงาน", () => attendance(data.day));
+  $("schoolDay").onchange = event => {
+    if (event.target.value) attendance(event.target.value).catch(fail);
+  };
+}
 async function init() {
   if (location.hash === "#admin") return auth("admin");
   if (!me?.login) return auth();
   const current = await call("me");
   Object.assign(me, current);
+  if (location.hash === "#wat") return location.replace("/wat/");
   if (location.hash === "#books") await library();
   else if (location.hash === "#thai-game") await gameMap(10);
   else if (location.hash === "#game") await gameMap();
