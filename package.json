@@ -25,6 +25,7 @@
   },
   "homepage": "https://github.com/tungjanschool3-collab/barbew#readme",
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "pdf-lib": "^1.17.1",
     "three": "^0.186.1"
   },

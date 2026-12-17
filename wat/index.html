@@ -5,6 +5,22 @@
     content="width=device-width,initial-scale=1"
   /><title>BarBew Kingdom • อาณาจักรนักอ่านและนักคิด</title>
   <body class="quest">
+    <details class="wat-login">
+      <summary>เช็กเวลาเข้าเรียน · สมัครสมาชิกด้วยอีเมล</summary>
+      <div id="attendance-anchor"></div>
+    </details>
+    <style>
+      .wat-login { background:white; color:#21365c; padding:12px 5%; line-height:1.6; }
+      .wat-login summary { cursor:pointer; font-weight:700; }
+      .wat-login .attendance { max-width:620px; margin:auto; }
+      .wat-login [hidden] { display:none!important; }
+      .wat-login input { display:block; box-sizing:border-box; width:100%; padding:10px; margin-bottom:10px; }
+      .wat-login button { margin:4px; padding:10px; border-radius:12px; background:#513897; color:white; }
+    </style>
+    <script type="module">
+      import { mountAttendance } from '/src/wat-attendance.js';
+      mountAttendance(document.getElementById('attendance-anchor'));
+    </script>
     <div id="app"></div>
     <div id="notice" role="status"></div>
     <script type="module" src="/src/quest.js"></script>
