@@ -1,0 +1,127 @@
+import "./quick-tools.css";
+
+const bar = document.createElement("div");
+bar.id = "quickTools";
+bar.setAttribute("role", "group");
+bar.setAttribute("aria-label", "เครื่องมือเขียนแบบลอย");
+bar.innerHTML = `
+  <button class="handle" aria-label="ลากย้ายแถบเครื่องมือ" title="ลากย้าย">⠿</button>
+  <button data-action="pen" aria-label="ปากกา"><svg viewBox="0 0 24 24"><path d="m4 16 12-12 4 4-12 12-5 1z M13 7l4 4"/></svg></button>
+  <button data-action="erase" aria-label="ยางลบ"><svg viewBox="0 0 24 24"><path d="m3 14 11-11 7 7-10 10H9z M8 9l7 7 M10 20h11"/></svg></button>
+  <button class="colors" aria-label="เลือกสี" aria-expanded="false"><i></i></button>
+  <button data-action="undo" aria-label="ย้อนกลับ"><svg viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M4 10h10q7 0 7 8"/></svg></button>
+  <div class="swatches" hidden></div>`;
+document.body.append(bar);
+const find = s => bar.querySelector(s);
+const grip = find(".handle"), palette = find(".swatches"), colors = find(".colors");
+for (const button of bar.querySelectorAll("[aria-label]")) button.title = button.getAttribute("aria-label");
+
+function controls() {
+  const get = s => document.querySelector(s);
+  if (document.body.classList.contains("writingPad"))
+    return {pen:get("#padPen"), erase:get("#eraser"), undo:get("#padUndo"), input:get("#pen")};
+  if (get("#paper"))
+    return {pen:get('#tools [value="pen"]'), erase:get('#tools [value="rubber"]'), undo:get("#undo"), input:get("#color")};
+  if (get("#draw"))
+    return {pen:get('[data-writing-tool="ink"]'), erase:get('[data-writing-tool="rubber"]'), undo:get("#modelUndo"), swatches:document.querySelectorAll(".barColor")};
+  return {pen:get('#toolbar [data-tool="ink"]'), erase:get('#toolbar [data-tool="rubber"]'), undo:get("#btnUndo"), swatches:document.querySelectorAll("#colorPalette button")};
+}
+const active = el => el?.matches('.active,.on,[aria-pressed="true"]');
+const paint = el => el?.style.getPropertyValue("--paint") || el?.style.backgroundColor;
+function sync() {
+  const tools = controls();
+  for (const action of ["pen","erase"])
+    find("[data-action="+action+"]").setAttribute("aria-pressed",String(!!active(tools[action])));
+  colors.style.setProperty("--ink-color",tools.input?.value || paint([...tools.swatches].find(active)) || "#193460");
+}
+function closeColors() {
+  palette.hidden = true;
+  colors.setAttribute("aria-expanded","false");
+}
+for (const button of bar.querySelectorAll("[data-action]")) {
+  button.onclick = () => {
+    closeColors();
+    controls()[button.dataset.action]?.click();
+    sync();
+  };
+}
+colors.onclick = () => {
+  if (!palette.hidden) return closeColors();
+  const tools = controls();
+  palette.replaceChildren();
+  const choices = tools.input ? ["#193460","#dc2626","#047857","#2563eb","#9333ea","#ea580c","#0e7490","#db2777","#000000","#ffffff"] : [...tools.swatches];
+  choices.forEach(choice => {
+    const button = document.createElement("button");
+    const color = tools.input ? choice : paint(choice);
+    button.style.backgroundColor = color;
+    button.setAttribute("aria-label", "สี " + (choice.getAttribute?.("aria-label") || color));
+    button.onclick = () => {
+      tools.pen.click();
+      if (tools.input) {
+        tools.input.value = color;
+        tools.input.dispatchEvent(new Event("change",{bubbles:true}));
+      } else choice.click();
+      closeColors();
+      sync();
+    };
+    palette.append(button);
+  });
+  palette.hidden = false;
+  colors.setAttribute("aria-expanded","true");
+  palette.classList.toggle("above",bar.getBoundingClientRect().bottom + palette.offsetHeight + 12 > innerHeight);
+};
+document.addEventListener("pointerdown",e => {
+  if (!palette.hidden && !bar.contains(e.target)) closeColors();
+},true);
+document.addEventListener("keydown",e => {
+  if (e.key === "Escape" && !palette.hidden) {
+    closeColors();
+    e.stopImmediatePropagation();
+  }
+});
+
+let drag, position;
+function bounds() {
+  const top = document.getElementById("lessonClock").getBoundingClientRect().bottom + 6;
+  const reserve = document.querySelector(".sheetPan") ? 32 : 0;
+  const bottom = Math.max(6,innerHeight-bar.offsetHeight-6-reserve);
+  return {top:Math.min(top,bottom), right:innerWidth-bar.offsetWidth-6, bottom};
+}
+function place(x,y) {
+  const b = bounds();
+  bar.style.left = Math.max(6,Math.min(x,b.right))+"px";
+  bar.style.top = Math.max(b.top,Math.min(y,b.bottom))+"px";
+}
+function fit() {
+  if (!bar.offsetWidth) return;
+  closeColors();
+  const b = bounds();
+  place(position ? 6 + position.x*(b.right-6) : b.right,
+        position ? b.top + position.y*(b.bottom-b.top) : b.top);
+}
+grip.onpointerdown = e => {
+  if (drag || e.button !== 0) return;
+  e.preventDefault();
+  closeColors();
+  drag = {id:e.pointerId,x:e.clientX-bar.offsetLeft,y:e.clientY-bar.offsetTop};
+  grip.setPointerCapture(e.pointerId);
+};
+grip.onpointermove = e => {
+  if (drag?.id !== e.pointerId) return;
+  place(e.clientX-drag.x,e.clientY-drag.y);
+  const b = bounds();
+  position = {x:(bar.offsetLeft-6)/Math.max(1,b.right-6),y:(bar.offsetTop-b.top)/Math.max(1,b.bottom-b.top)};
+};
+grip.onlostpointercapture = grip.onpointercancel = grip.onpointerup = e => {
+  if (drag?.id === e.pointerId) drag = null;
+};
+window.addEventListener("resize",fit);
+window.addEventListener("writingmodechange",() => {
+  closeColors();
+  if (!document.body.classList.contains("writingMode")) return;
+  sync();
+  fit();
+});
+const observer = new ResizeObserver(fit);
+observer.observe(bar);
+window.addEventListener("DOMContentLoaded", () => observer.observe(document.getElementById("lessonClock")));

@@ -840,6 +840,7 @@ function work() {
             b.classList.add("on");
           },
           "tool " + (t === "bar" ? "on" : ""),
+          `data-writing-tool="${t}"`,
         ),
       )
       .join("") +
@@ -891,7 +892,7 @@ function work() {
     btn("ย้อนกลับ", () => {
       editor.undo();
       capture();
-    }) +
+    }, "", 'id="modelUndo"') +
     btn("คัดลอก · Ctrl+C", copyObject, "", 'title="Ctrl+C"') +
     btn("วาง · Ctrl+V", pasteObject, "", 'title="Ctrl+V"') +
     btn("ลบ", () => {
@@ -915,7 +916,7 @@ function work() {
       part().ink.pop();
       paint();
       invalidate();
-    }) +
+    }, "", 'id="padUndo"') +
     btn("ล้าง", () => {
       if (confirm("ล้างลายมือทั้งหมด?")) {
         part().ink = [];

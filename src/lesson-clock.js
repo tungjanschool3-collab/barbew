@@ -1,3 +1,4 @@
+import "./quick-tools.js";
 import "./lesson-clock.css";
 
 const clock = document.createElement("div");
