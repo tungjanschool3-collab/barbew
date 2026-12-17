@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="th">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>โจทย์ปัญหาทศนิยม ป.6 · BarBew</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #101b33;
+      color: white;
+      font:
+        16px Tahoma,
+        sans-serif;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    header,
+    footer,
+    #tools,
+    #activity {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px;
+    }
+    header {
+      justify-content: space-between;
+      padding: 8px 14px;
+    }
+    b {
+      color: #83e7d5;
+    }
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+      border: 1px solid #485875;
+      border-radius: 9px;
+      padding: 6px 11px;
+      background: #233454;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover,
+    button.on {
+      background: #9ae8db;
+      color: #102440;
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    #next,
+    #reveal,
+    #apply {
+      background: #ffcf57;
+      color: #162644;
+      font-weight: bold;
+    }
+    #tools {
+      background: #192946;
+    }
+    #color {
+      width: 38px;
+      height: 35px;
+      padding: 3px;
+    }
+    main {
+      min-height: 0;
+      flex: 1;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+      background: #fff;
+      border-radius: 6px;
+    }
+    #activity {
+      background: #162543;
+    }
+    #step {
+      color: #ffdf8a;
+      font-weight: bold;
+      font-size: clamp(16px, 1.7vw, 26px);
+    }
+    #weight {
+      width: 108px;
+    }
+    dialog {
+      border: 0;
+      border-radius: 16px;
+      padding: 20px;
+      color: #162644;
+      max-width: min(960px, 95vw);
+    }
+    dialog::backdrop {
+      background: #040b20c9;
+    }
+    textarea {
+      width: 100%;
+      background: #f5f7ff;
+      color: #172445;
+      cursor: text;
+      resize: vertical;
+    }
+    #tiles {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    #tiles img {
+      width: 100%;
+      display: block;
+    }
+    #tiles button {
+      font-size: 14px;
+    }
+    #pages,
+    [hidden] {
+      display: none !important;
+    }
+    #paper {
+      display: none;
+    }
+    #timer {
+      font-variant-numeric: tabular-nums;
+    }
+    canvas.show {
+      animation: enter 0.28s ease-out;
+    }
+    @keyframes enter {
+      from {
+        opacity: 0.45;
+        transform: translateY(7px);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      canvas.show {
+        animation: none;
+      }
+    }
+    @media (max-width: 780px), (max-height: 550px) {
+      body {
+        font-size: 13px;
+      }
+      button,
+      select,
+      input {
+        padding: 3px 6px;
+      }
+      header,
+      #tools,
+      footer,
+      #activity {
+        padding: 3px;
+        gap: 3px;
+      }
+      header strong,
+      #hint {
+        display: none;
+      }
+    }
+    @page {
+      size: A4 landscape;
+      margin: 6mm;
+    }
+    @media print {
+      body {
+        display: block;
+        background: white;
+        height: auto;
+      }
+      body > *:not(#paper) {
+        display: none !important;
+      }
+      #paper {
+        display: block;
+      }
+      #paper img {
+        width: 100%;
+        display: block;
+        break-after: page;
+        break-inside: avoid;
+      }
+      #paper img:last-child {
+        break-after: auto;
+      }
+    }
+  </style>
+  <header>
+    <strong><b>BarBew</b>　ทศนิยม ป.6</strong><span id="title"></span>
+    <div>
+      <button id="grid">ทุกหน้า</button> <button id="save">บันทึกภาพ</button>
+      <button id="print">พิมพ์ / PDF</button> <button id="full">เต็มจอ</button>
+    </div>
+  </header>
+  <div id="tools">
+    <button data-mode="type">T พิมพ์ข้อความ</button
+    ><button data-mode="move">✥ ย้าย</button
+    ><button data-mode="ink">✎ ปากกา</button
+    ><button data-mode="laser">● จุดชี้</button
+    ><button data-mode="erase">ยางลบ</button>
+    <input type="color" id="color" aria-label="เลือกสี" value="#1749b7" />
+    <select id="size" aria-label="ขนาดตัวอักษรและปากกา">
+      <option value="36">เล็ก</option>
+      <option value="48" selected>กลาง</option>
+      <option value="65">ใหญ่</option>
+      <option value="86">ใหญ่มาก</option>
+    </select>
+    <button id="undo">↶ ย้อนกลับ</button><button id="redo">↷ ทำซ้ำ</button
+    ><button id="clear">ล้างหน้านี้</button> <button id="timer">◷ 60 วินาที</button>
+  </div>
+  <main>
+    <canvas
+      id="screen"
+      width="1920"
+      height="1080"
+      aria-label="สไลด์สำหรับพิมพ์และวาด"
+    ></canvas>
+  </main>
+  <div id="activity">
+    <label id="kg" hidden
+      >น้ำหนัก (กก.)
+      <input
+        id="weight"
+        type="number"
+        min="0.01"
+        max="999"
+        step="0.01"
+        placeholder="เช่น 32.5"
+    /></label>
+    <span id="step" aria-live="polite"></span
+    ><button id="reveal">เปิดทีละขั้น</button><button id="hide">ซ่อน</button>
+  </div>
+  <footer>
+    <button id="prev">← ก่อนหน้า</button><span id="count"></span
+    ><button id="next">ถัดไป →</button><span id="hint">แตะตำแหน่งที่ต้องการพิมพ์</span
+    ><small id="status"></small>
+  </footer>
+  <dialog id="editor">
+    <form method="dialog">
+      <label
+        >ข้อความบนสไลด์<textarea
+          id="words"
+          rows="4"
+          cols="35"
+          maxlength="450"
+        ></textarea>
+      </label>
+      <p>ขึ้นบรรทัดใหม่ด้วย Enter</p>
+      <button value="cancel">ยกเลิก</button>
+      <button id="apply" value="ok">วางข้อความ</button>
+    </form>
+  </dialog>
+  <dialog id="menu">
+    <button onclick="this.parentNode.close()">ปิด</button>
+    <div id="tiles"></div>
+  </dialog>
+  <dialog id="printing">
+    <h3>พิมพ์สไลด์พร้อมข้อความและลายมือ</h3>
+    <p>เลือกเครื่องพิมพ์หรือบันทึกเป็น PDF ในหน้าต่างถัดไป</p>
+    <button id="pdfOne">ดาวน์โหลด PDF หน้านี้</button>
+    <button id="pdfAll">ดาวน์โหลด PDF ทั้ง 16 หน้า</button>
+    <p>พิมพ์ผ่านเครื่องพิมพ์</p>
+    <button id="single">หน้าปัจจุบัน</button> <button id="all">ทั้ง 16 หน้า</button>
+    <button onclick="this.parentNode.close()">ยกเลิก</button>
+  </dialog>
+  <div id="paper"></div>
+  <script type="module" src="/src/decimal.js"></script>
+</html>

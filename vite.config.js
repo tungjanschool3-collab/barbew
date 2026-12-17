@@ -4,6 +4,7 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
+        decimal: resolve(process.cwd(), "decimal/index.html"),
         board: resolve(process.cwd(), "board/index.html"),
         club: resolve(process.cwd(), "club/index.html"),
         classic: resolve(process.cwd(), "wat/classic.html"),
