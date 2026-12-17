@@ -33,3 +33,45 @@
 #lessonClock.compact .dockClock {order:2}
 #lessonClock.compact .hideClock {order:3}
 #lessonClock.compact button {padding:3px 7px;min-width:40px;height:38px}
+
+#lessonClock :is(#toggleTools,#swapPaper) {display:none}
+@media screen {
+  body:has(#toolbar,#draw,#paper) #lessonClock {flex-wrap:wrap;align-items:center;gap:4px}
+  body:has(#toolbar,#draw,#paper) #lessonClock #toggleTools,
+  body.writingMode:has(#padView) #lessonClock #swapPaper {
+    display:block;min-height:40px;padding:4px 10px;border-color:#78ddcf;line-height:1.45
+  }
+  body:has(#toolbar,#draw,#paper) #lessonClock .toggleClock {min-width:0}
+  body:has(#toolbar,#draw,#paper) #lessonClock #clockFace {flex-basis:100%}
+  body:has(#toolbar,#draw,#paper) #lessonClock.compact #clockFace {flex-basis:auto}
+  body:has(#toolbar,#draw,#paper) #lessonClock.compact::before {content:"";order:1;flex-basis:100%;height:0}
+  body:has(#toolbar,#draw,#paper) #lessonClock.compact #clockFace {order:2}
+  .writingMode #lessonClock #toggleTools {color:#103153;background:#7de9d3}
+  .writingMode :is(#toolbar,.app-header,.problem-panel,#btnToggleHeader,.add-blocks,.block-controls,.block-resize-handle),
+  .writingMode:has(#paper) :is(header,main > aside,.question,.controls),
+  .writingMode.quest :is(#app header,#app footer,#app > nav,#app > .story,#coach,#grid > .box > :not(#draw,#padView,.sheetPan)),
+  .writingMode.quest:not(.writingPad) #padView,.writingMode.writingPad #draw {display:none!important}
+  .writingMode :is(.page-builder,#grid,#grid > .box),
+  .writingMode.quest #app main,.writingMode:has(#paper) main {
+    padding:0;margin:0;width:100%;max-width:none;border:0;grid-template-columns:minmax(0,1fr);gap:0
+  }
+  .writingMode .page-block.active-drawing .canvas-wrap {min-height:calc(100dvh - var(--clock-space,48px) - 2px)}
+  .writingMode #padView {width:100%!important}
+  .writingMode .sheet {border-radius:0}
+  @media (max-width:440px) {
+    .writingMode:has(#padView) #lessonClock .toggleClock {font-size:0;padding:0;min-width:36px}
+    .writingMode:has(#padView) #lessonClock .toggleClock::before {content:"⏱";font-size:20px}
+  }
+}
+
+@media screen {
+  .writingMode:has(#paper),.writingPad {--sheetH:calc(100dvh - var(--clock-space,48px) - 32px)}
+  .writingMode .paperView,.writingPad #padView {height:var(--sheetH);overflow:hidden;position:relative}
+  .writingMode #paper {width:max(100%,calc(var(--sheetH) * 10 / 7));max-width:none}
+  .writingPad #pad {width:max(100%,calc(var(--sheetH) * 2.5));max-width:none;box-sizing:border-box}
+  .sheetPan {display:none}
+  .writingPad #padView + .sheetPan,.writingMode .paperView + .sheetPan {
+    display:block;box-sizing:border-box;width:100%;height:30px;margin:0;padding:0 12px;
+    border:none;accent-color:#08776c;cursor:grab;background:#eef6fc;touch-action:none
+  }
+}

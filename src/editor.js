@@ -40,19 +40,26 @@ export class BarModelEditor {
     this._drawScheduled = false;
     this._bindEvents();
     this._resize();
-    let observedWidth;
-    this.resizeObserver = new ResizeObserver(([entry]) => {
-      if (entry.contentRect.width === observedWidth) return;
-      observedWidth = entry.contentRect.width;
+    let observedWidth, observedFloor;
+    this.refreshSize = () => {
+      const width = wrap.clientWidth;
+      const floor = parseFloat(getComputedStyle(wrap).minHeight) || 0;
+      if (width === observedWidth && observedFloor === floor) return;
+      observedFloor = floor;
+      this.viewportFloor = floor;
+      observedWidth = width;
       this._resize();
       this._scheduleDraw();
-    });
+    };
+    this.resizeObserver = new ResizeObserver(this.refreshSize);
     this.resizeObserver.observe(wrap);
+    window.addEventListener("writingmodechange", this.refreshSize);
     this._scheduleDraw();
   }
 
   destroy() {
     this.listeners.abort();
+    window.removeEventListener("writingmodechange", this.refreshSize);
     this.resizeObserver.disconnect();
   }
 
@@ -296,7 +303,7 @@ export class BarModelEditor {
     // Keep at least one full viewport of graph paper. Previously this used
     // only 60vh, leaving the page's pink background exposed below short
     // drawings instead of continuing the usable paper area.
-    const floor = this.printMode ? 0 : this.minimumHeight;
+    const floor = this.printMode ? 0 : Math.max(this.minimumHeight, this.viewportFloor || 0);
     const margin = 40;
     const contentBottomPx = this._contentBottomWorld() * this.scale + margin;
     return Math.max(floor, contentBottomPx);
