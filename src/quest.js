@@ -1,3 +1,5 @@
+import { settings, mountPencil } from "./pencil.js";
+import { paintInk } from "./wat-ink.js";
 import { api, member } from "./member.js";
 let visitStatus = "";
 async function enterLesson() {
@@ -813,9 +815,11 @@ function work() {
         }),
       )
       .join("") +
-    '</div><h3>บาร์โมเดล</h3><div class="row tools">' +
+    '</div><h3>บาร์โมเดล</h3><div id="pencilSettings"></div><div class="row tools">' +
     [
       ["วาดบาร์", "bar"],
+      ["ปากกา", "ink"],
+      ["ยางลบ", "rubber"],
       ["ย้าย", "select"],
       ["แบ่ง", "scissors-solid"],
       ["ข้อความ", "text"],
@@ -897,8 +901,9 @@ function work() {
       $("coach").hidden = !$("coach").hidden;
     }) +
     '</div><div id="draw"></div>' +
-    '<h3>กระดาษทด</h3><div class="row tools"><input type="color" id="pen" value="#193460" aria-label="สีปากกา">' +
-    btn("ปากกา / ยางลบ", (b) => b.classList.toggle("on"), "", 'id="eraser"') +
+    '<h3>กระดาษทด · เขียนแสดงวิธีทำ</h3><div id="padSettings"></div><div class="row tools"><input type="color" id="pen" value="#193460" aria-label="สีปากกา">' +
+    btn("ปากกา", () => padTool(false), "on", 'id="padPen" aria-pressed="true"') +
+    btn("ยางลบ", () => padTool(true), "", 'id="eraser" aria-pressed="false"') +
     btn("ย้อนกลับ", () => {
       part().ink.pop();
       paint();
@@ -958,21 +963,19 @@ function capture() {
     invalidate();
   }
 }
-function paint() {
-  let ctx = $("pad").getContext("2d");
-  ctx.clearRect(0, 0, 1200, 480);
-  for (let [color, ...pts] of part().ink) {
-    ctx.globalCompositeOperation = color ? "source-over" : "destination-out";
-    ctx.strokeStyle = color || "black";
-    ctx.lineWidth = color ? 4 : 30;
-    ctx.lineCap = ctx.lineJoin = "round";
-    ctx.beginPath();
-    pts.forEach(([x, y]) => ctx.lineTo(x, y));
-    if (pts.length === 1) ctx.lineTo(pts[0][0] + 0.1, pts[0][1]);
-    ctx.stroke();
+function padTool(erase) {
+  for (const button of [$("padPen"), $("eraser")]) {
+    const chosen = (button.id === "eraser") === erase;
+    button.classList.toggle("on", chosen);
+    button.setAttribute("aria-pressed", String(chosen));
   }
 }
+function paint() {
+  paintInk($("pad").getContext("2d"), part().ink);
+}
 function mount() {
+  mountPencil($("pencilSettings"));
+  mountPencil($("padSettings"), "pad");
   $("draw").append(root);
   editor ??= createPageBuilder(root, () => {});
   editor.restore(part().model);
@@ -988,7 +991,7 @@ function mount() {
   paint();
   let line, active;
   pad.onpointerdown = (e) => {
-    if (line && e.pointerType !== "pen") return;
+    if (e.button !== 0 || line) return;
     active = e.pointerId;
     e.preventDefault();
     pad.setPointerCapture(e.pointerId);
@@ -998,14 +1001,19 @@ function mount() {
   };
   pad.onpointermove = (e) => {
     if (!line || active !== e.pointerId) return;
-    line.push([
-      Math.round((e.offsetX * 1200) / pad.clientWidth),
-      Math.round((e.offsetY * 480) / pad.clientHeight),
-    ]);
+    const rect = pad.getBoundingClientRect();
+    for (const sample of [...(e.getCoalescedEvents?.() || []), e]) {
+      const x = Math.round((sample.clientX - rect.left - pad.clientLeft) * 1200 / pad.clientWidth);
+      const y = Math.round((sample.clientY - rect.top - pad.clientTop) * 480 / pad.clientHeight);
+      if (line.length === 1) line.push([x, y, line[0] ? settings.pen : settings.rubber]);
+      else if (line.at(-1)[0] !== x || line.at(-1)[1] !== y) line.push([x,y]);
+    }
     paint();
   };
-  pad.onlostpointercapture = (e) => {
+  pad.onpointerup = pad.onlostpointercapture = pad.onpointercancel = (e) => {
     if (active !== e.pointerId) return;
+    if (e.type === "pointerup") pad.onpointermove(e);
+    active = null;
     line = null;
     invalidate();
   };

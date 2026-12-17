@@ -1,14 +1,17 @@
 import "./pencil.css";
 
-const panel = document.querySelector("#pencilSettings");
+
 export const settings = { only: false, pen: 4, rubber: 26 };
-if (panel) {
+export function mountPencil(panel, prefix = "") {
+  if (!panel) return;
   panel.innerHTML = `
     <label><input type="checkbox" id="pencilOnly"> เฉพาะ Apple Pencil</label>
     <label>ปากกา <input id="penWidth" type="range" min="1" max="24"><output></output></label>
     <label>ยางลบ <input id="rubberWidth" type="range" min="6" max="96" step="2"><output></output></label>`;
+  for (const input of panel.querySelectorAll("input")) input.id = prefix + input.id;
   for (const [id, key] of [["pencilOnly","only"],["penWidth","pen"],["rubberWidth","rubber"]]) {
-    const input = panel.querySelector("#" + id);
+    const input = panel.querySelector("#" + prefix + id);
+    input.dataset.pencilSetting = key;
     const option = input.type === "checkbox";
     const storage = "barbew.pencil." + key;
     let saved;
@@ -23,17 +26,24 @@ if (panel) {
     sync();
     input.oninput = () => {
       sync();
+      for (const peer of document.querySelectorAll('[data-pencil-setting="' + key + '"]')) {
+        if (peer === input) continue;
+        if (option) peer.checked = input.checked;
+        else peer.value = peer.nextElementSibling.value = input.value;
+      }
       try { localStorage.setItem(storage, String(settings[key])); } catch {}
     };
   }
-  document.addEventListener("pointerdown", event => {
+}
+
+mountPencil(document.querySelector("#pencilSettings"));
+document.addEventListener("pointerdown", event => {
     if (settings.only && event.pointerType !== "pen" &&
-        event.target.closest?.(".drawing-canvas, .scratch-canvas, #paper")) {
+        event.target.closest?.(".drawing-canvas, .scratch-canvas, #paper, #pad")) {
       event.preventDefault();
       event.stopImmediatePropagation();
     }
-  }, true);
-}
+}, true);
 
 // Sample the rubber's travel so fast pen movements do not leave gaps.
 export function sweep(from, to, radius, erase) {

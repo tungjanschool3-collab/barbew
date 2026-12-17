@@ -1,10 +1,14 @@
-#pencilSettings {display:flex;align-items:center;gap:5px 12px;flex-wrap:wrap;flex:none;padding:6px 10px;background:#f5f8ff;border:1px solid #c9d7f3;border-radius:12px;color:#183965;font:600 14px/1.4 Tahoma,sans-serif}
-#pencilSettings label {display:flex;align-items:center;gap:6px;min-height:34px;white-space:nowrap;cursor:pointer}
-#pencilSettings input {margin:0;padding:0;accent-color:#1762b8;width:88px;height:28px;cursor:pointer}
-#pencilSettings input[type=checkbox] {width:21px;height:21px}
-#pencilSettings output {text-align:center;min-width:25px;background:#dfeaff;border-radius:6px}
-aside #pencilSettings {margin:8px 0}
-aside #pencilSettings label {width:100%;justify-content:space-between}
-aside #pencilSettings label:first-child {justify-content:flex-start}
+:is(#pencilSettings,#padSettings) {display:flex;align-items:center;gap:5px 12px;flex-wrap:wrap;flex:none;padding:6px 10px;background:#f5f8ff;border:1px solid #c9d7f3;border-radius:12px;color:#183965;font:600 14px/1.4 Tahoma,sans-serif}
+:is(#pencilSettings,#padSettings) label {display:flex;align-items:center;gap:6px;min-height:34px;white-space:nowrap;cursor:pointer}
+:is(#pencilSettings,#padSettings) input {margin:0;padding:0;accent-color:#1762b8;width:88px;height:28px;cursor:pointer}
+:is(#pencilSettings,#padSettings) input[type=checkbox] {width:21px;height:21px}
+:is(#pencilSettings,#padSettings) output {text-align:center;min-width:25px;background:#dfeaff;border-radius:6px}
+aside :is(#pencilSettings,#padSettings) {margin:8px 0}
+aside :is(#pencilSettings,#padSettings) label {width:100%;justify-content:space-between}
+aside :is(#pencilSettings,#padSettings) label:first-child {justify-content:flex-start}
 .pencil-only .drawing-canvas,.pencil-only .scratch-canvas,.pencil-only #paper {touch-action:none!important;-webkit-touch-callout:none;user-select:none}
-@media print {#pencilSettings {display:none}}
+@media print {:is(#pencilSettings,#padSettings) {display:none}}
+
+.quest :is(#pencilSettings,#padSettings) {margin:8px 0}
+.quest :is(#pencilSettings,#padSettings) input[type=range] {width:100px}
+.pencil-only #pad {-webkit-touch-callout:none;user-select:none}

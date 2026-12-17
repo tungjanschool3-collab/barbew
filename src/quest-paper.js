@@ -1,3 +1,4 @@
+import { paintInk } from "./wat-ink.js";
 import { PDFDocument } from "pdf-lib";
 import { paperImage } from "./paper-image.js";
 export const checks = [
@@ -105,18 +106,7 @@ export async function pdf(items, user, draft = false) {
       const pad = document.createElement("canvas");
       pad.width = 1200;
       pad.height = 480;
-      let ctx = pad.getContext("2d");
-      for (let [color, ...pts] of sheet.ink) {
-        ctx.globalCompositeOperation = color
-          ? "source-over"
-          : "destination-out";
-        ctx.lineWidth = color ? 4 : 30;
-        ctx.lineCap = ctx.lineJoin = "round";
-        ctx.strokeStyle = color || "black";
-        ctx.beginPath();
-        pts.forEach((pt) => ctx.lineTo(...pt));
-        ctx.stroke();
-      }
+      paintInk(pad.getContext("2d"), sheet.ink || []);
       const width = Math.min(620, (height - 6) * 2.5);
       g.drawImage(pad, 1100 - width / 2, cy - width / 5, width, width / 2.5);
     }
