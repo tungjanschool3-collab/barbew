@@ -307,9 +307,7 @@ body.compact-header .problem-panel {
   background: #ffffff;
   /* Block single/two-finger panning (so one-finger drawing never
      scrolls the page) but still let iPad/iOS handle its native
-     two-finger pinch-zoom of the whole screen. Vertical scrolling
-     through a tall multi-step drawing is done via the scroll
-     buttons or a mouse/trackpad wheel instead. */
+     two-finger pinch-zoom of the whole screen.  */
   touch-action: pinch-zoom;
   /* Stop iOS's long-press "Copy" callout/selection bubble from
      popping up over a press-and-hold drag (move/resize a shape). */
@@ -317,30 +315,6 @@ body.compact-header .problem-panel {
   -webkit-user-select: none;
   user-select: none;
 }
-
-.scroll-btns {
-  position: fixed;
-  right: 16px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  z-index: 8;
-}
-.scroll-btn {
-  width: 42px;
-  height: 42px;
-  border: none;
-  border-radius: 50%;
-  background: white;
-  color: var(--purple);
-  font-size: 18px;
-  font-weight: 800;
-  cursor: pointer;
-  box-shadow: 0 3px 8px rgba(0,0,0,0.18);
-}
-.scroll-btn:hover { transform: translateY(-1px); }
 
 .drawing-canvas {
   display: block;
@@ -714,7 +688,6 @@ body.compact-header .problem-panel {
   .problem-label,
   .problem-text,
   .toolbar,
-  .scroll-btns,
   .calculator,
   .scratchpad,
   .app-footer {
@@ -961,33 +934,26 @@ body.compact-header .problem-panel {
   .app-header {gap:8px;padding:8px 10px}
   .app-header .logo-wrap {width:46px;height:46px}
   .app-header .pill-btn,.app-header .reader-link {font-size:13px;padding:7px 10px}
-  .scroll-btns {right:3px;top:auto;bottom:8px;transform:none}
-  .scroll-btns .scroll-btn {width:36px;height:36px}
 }
 @media screen and (max-width:640px) {
   .app-header .title-block {flex-basis:65%}
   .app-header .reader-link {margin-left:0}
 }
-@media screen {
-  #toolbar .scroll-btns {position:static;transform:none;grid-column:1/-1;display:flex;flex-direction:row;justify-content:center;gap:6px;flex:none}
-  #toolbar .scroll-btn {width:52px;height:40px;border-radius:12px}
-}
 @media screen and (max-width:640px) {
   #toolbar #pencilSettings {order:1}
-  #toolbar .scroll-btns {order:0}
 }
 
 @media screen {
   #toolbar { -webkit-text-size-adjust:100%; text-size-adjust:100%; gap:6px }
-  #toolbar > .tool-btn {box-sizing:border-box; min-width:0; height:76px; min-height:76px; display:grid; grid-template-rows:24px 36px; align-content:center; justify-content:stretch; justify-items:center; line-height:24px; gap:2px; padding:3px 2px; white-space:nowrap; transform:none}
+  #toolbar > .tool-btn {box-sizing:border-box; min-width:0; height:64px; min-height:64px; display:grid; grid-template-rows:20px 36px; align-content:center; justify-content:stretch; justify-items:center; line-height:20px; gap:2px; padding:2px; white-space:nowrap; transform:none}
   #toolbar > .tool-btn span {font:600 12px/18px Tahoma,sans-serif; white-space:normal; overflow-wrap:anywhere; text-wrap:balance}
 }
 @media screen and (min-width:641px) {
-  #toolbar {width:clamp(184px,25vw,234px); grid-template-columns:repeat(2,minmax(0,1fr))}
+  #toolbar {width:clamp(172px,23vw,220px); grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media screen and (min-width:900px) {
   #toolbar {grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media screen and (max-width:640px) {
-  #toolbar > .tool-btn {flex:0 0 76px; width:76px}
+  #toolbar > .tool-btn {flex:0 0 68px; width:68px}
 }

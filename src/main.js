@@ -34,29 +34,6 @@ document.getElementById("btnRotateBrace").addEventListener("click", () => {
 document.getElementById("addTextBlock").addEventListener("click", editor.addText);
 document.getElementById("addDrawingBlock").addEventListener("click", editor.addDrawing);
 
-// Press-and-hold either scroll button to keep scrolling continuously,
-// not just one fixed jump per tap.
-function bindHoldToScroll(buttonId, dir) {
-  const btn = document.getElementById(buttonId);
-  let timer = null;
-  const start = (e) => {
-    e.preventDefault();
-    if (timer) return;
-    window.scrollBy({ top: dir * 12, behavior: "instant" });
-    timer = setInterval(() => window.scrollBy({ top: dir * 12, behavior: "instant" }), 16);
-  };
-  const stop = () => {
-    clearInterval(timer);
-    timer = null;
-  };
-  btn.addEventListener("pointerdown", start);
-  btn.addEventListener("pointerup", stop);
-  btn.addEventListener("pointerleave", stop);
-  btn.addEventListener("pointercancel", stop);
-}
-bindHoldToScroll("btnScrollUp", -1);
-bindHoldToScroll("btnScrollDown", 1);
-
 // Collapse the header + problem panel to free up room for drawing.
 document.getElementById("btnToggleHeader").addEventListener("click", (e) => {
   const collapsed = document.body.classList.toggle("compact-header");

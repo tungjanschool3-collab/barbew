@@ -1,17 +1,17 @@
 #quickTools {display:none}
 @media screen {
   .writingMode #quickTools {
-    position:fixed;z-index:1150;display:flex;align-items:center;gap:2px;
+    position:fixed;z-index:1150;display:flex;align-items:center;gap:1px;
     padding:2px;border:1px solid #c0d4e8;border-radius:13px;background:#fff;
     box-shadow:0 3px 15px #152e5533;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
   }
   #quickTools button {
     display:grid;place-items:center;margin:0;padding:0;box-sizing:border-box;
-    width:36px;height:36px;min-width:0;min-height:0;border:0;border-radius:10px;
+    width:28px;height:36px;min-width:0;min-height:0;border:0;border-radius:10px;
     background:#edf4fc;color:#173763;cursor:pointer;touch-action:manipulation;
     transform:none;box-shadow:none;font:600 20px/1 sans-serif;
   }
-  #quickTools .handle {touch-action:none;cursor:grab;width:28px;color:#59718c;background:transparent}
+  #quickTools .handle {touch-action:none;cursor:grab;width:24px;color:#59718c;background:transparent}
   #quickTools .handle:active {cursor:grabbing}
   #quickTools button[aria-pressed=true] {background:#076b63;color:white}
   #quickTools svg {width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
@@ -43,8 +43,8 @@
 }
 @media screen {
   #quickTools .pencilMode {
-    width:50px;grid-template-rows:14px 16px;align-content:center;
-    font:600 12px/14px Tahoma,sans-serif;gap:0;white-space:nowrap
+    width:39px;grid-template-rows:14px 16px;align-content:center;
+    font:600 11px/14px Tahoma,sans-serif;gap:0;white-space:nowrap
   }
   #quickTools .pencilMode span {font:700 12px/16px Tahoma,sans-serif;color:inherit}
   #quickTools .pencilMode[aria-pressed=true] {background:#244399;color:white}
