@@ -195,10 +195,8 @@ function setFolded(folded) {
 }
 function toggleBar() {
   closePanel();
-  const x = bar.offsetLeft, y = bar.offsetTop;
   setFolded(!bar.classList.contains("folded"));
-  place(x,y);
-  rememberPosition();
+  fit();
   saveLayout();
 }
 // Pointer taps are handled on release. Keyboard and assistive clicks have no pointer sequence.
@@ -215,23 +213,30 @@ grip.onpointermove = e => {
   if (!drag.moved && Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY) < 6) return;
   drag.moved = true;
   place(e.clientX-drag.x,e.clientY-drag.y);
-  rememberPosition();
 };
-function rememberPosition() {
+// Compare gaps in screen pixels, then keep the coordinate along the chosen edge proportional.
+function dockNearest() {
   const b = bounds();
   const ratio = (offset, range) => Math.max(0,Math.min(1,offset / Math.max(1,range)));
-  position = {x:ratio(bar.offsetLeft-6,b.right-6),y:ratio(bar.offsetTop-b.top,b.bottom-b.top)};
+  const left = bar.offsetLeft - 6, right = b.right - bar.offsetLeft;
+  const top = bar.offsetTop - b.top, bottom = b.bottom - bar.offsetTop;
+  position = {x:ratio(left,b.right-6), y:ratio(top,b.bottom-b.top)};
+  if (Math.min(left,right) <= Math.min(top,bottom)) position.x = left <= right ? 0 : 1;
+  else position.y = top <= bottom ? 0 : 1;
+  fit();
+  saveLayout();
 }
 grip.onpointerup = e => {
   if (drag?.id !== e.pointerId) return;
   const tapped = !drag.moved && Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY) < 6;
+  if (!tapped) place(e.clientX-drag.x,e.clientY-drag.y);
   drag = null;
   if (tapped) toggleBar();
-  else saveLayout();
+  else dockNearest();
 };
 grip.onlostpointercapture = grip.onpointercancel = e => {
   if (drag?.id !== e.pointerId) return;
-  if (drag.moved) saveLayout();
+  if (drag.moved) dockNearest();
   drag = null;
 };
 window.addEventListener("resize",fit);
@@ -241,6 +246,9 @@ window.addEventListener("writingmodechange",() => {
   restoreLayout();
   sync();
   fit();
+  // Snap older free-position preferences once, including the default top-right corner.
+  if (!position || (position.x > 0 && position.x < 1 && position.y > 0 && position.y < 1))
+    dockNearest();
 });
 const observer = new ResizeObserver(fit);
 observer.observe(bar);
