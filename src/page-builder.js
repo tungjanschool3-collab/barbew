@@ -130,7 +130,7 @@ export function createPageBuilder(root, onActivate) {
       syncText();
       block.input = input;
       addResizeHandle(block, input, syncText);
-      if (focus) input.focus();
+      if (focus) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
     } else {
       const wrap = document.createElement("div");
       wrap.className = "canvas-wrap";
@@ -166,6 +166,7 @@ export function createPageBuilder(root, onActivate) {
     },
     toggleTextBorder: () => active.editor.toggleSelectedTextBorder(),
     rotateBrace: () => active.editor.rotateSelectedBrace(),
+    addPrefix: label => add("text", label + " ", true),
     addText: () => add("text", "", true),
     addDrawing: () => add("drawing", [], true),
     snapshot: () => ({ blocks: blocks.map(({ type, input, editor, height, border }) => ({ type, height, border, value: input ? input.value : editor.getObjects() })) }),

@@ -953,3 +953,5 @@ body.compact-header .problem-panel {
 @media screen and (max-width:640px) {
   #toolbar > .tool-btn {flex:0 0 68px; width:68px}
 }
+
+@media screen {#toolbar > .tool-btn{height:50px;min-height:50px;grid-template-rows:18px 28px;font-size:16px;gap:0}#toolbar > .tool-btn span{font-size:11px;line-height:14px}#toolbar #colorPalette{order:-1}.add-blocks{flex-wrap:wrap}}

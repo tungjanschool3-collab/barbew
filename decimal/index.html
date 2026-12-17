@@ -201,8 +201,10 @@
         break-after: auto;
       }
     }
+    @media screen {#tools{gap:4px;padding:4px 8px}#tools button,#tools select{font-size:14px;padding:4px 7px;min-height:34px}#color{height:34px}}
   </style>
   <header>
+    <a href="/" style="background:#ffdb79;color:#162644;border-radius:9px;padding:6px 10px;text-decoration:none;font-weight:bold;white-space:nowrap">⌂ หน้าแรก</a>
     <strong><b>BarBew</b>　ทศนิยม ป.6</strong><span id="title"></span>
     <div>
       <button id="grid">ทุกหน้า</button> <button id="save">บันทึกภาพ</button>
@@ -210,12 +212,12 @@
     </div>
   </header>
   <div id="tools">
+    <input type="color" id="color" aria-label="เลือกสี" value="#1749b7" />
     <button data-mode="type">T พิมพ์ข้อความ</button
     ><button data-mode="move">✥ ย้าย</button
     ><button data-mode="ink">✎ ปากกา</button
     ><button data-mode="laser">● จุดชี้</button
     ><button data-mode="erase">ยางลบ</button>
-    <input type="color" id="color" aria-label="เลือกสี" value="#1749b7" />
     <select id="size" aria-label="ขนาดตัวอักษรและปากกา">
       <option value="36">เล็ก</option>
       <option value="48" selected>กลาง</option>

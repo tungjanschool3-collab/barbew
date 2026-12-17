@@ -31,6 +31,9 @@ document.getElementById("btnTextBorder").addEventListener("click", () => {
 document.getElementById("btnRotateBrace").addEventListener("click", () => {
   if (!editor.rotateBrace()) flashSaveStatus("เลือกปีกกาที่ต้องการหมุนก่อน");
 });
+document.querySelectorAll("[data-prefix]").forEach(button => {
+  button.addEventListener("click", () => editor.addPrefix(button.dataset.prefix));
+});
 document.getElementById("addTextBlock").addEventListener("click", editor.addText);
 document.getElementById("addDrawingBlock").addEventListener("click", editor.addDrawing);
 

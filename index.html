@@ -77,6 +77,7 @@
 
   <div class="workspace">
     <section class="toolbar" id="toolbar">
+      <div class="color-palette" id="colorPalette" title="เลือกสี"></div>
       <button class="tool-btn" data-tool="select" title="เลือก/ย้าย">🖐️<span>เลือก</span></button>
       <button class="tool-btn" data-tool="ink" title="วาดด้วย Apple Pencil นิ้ว หรือเมาส์">✍️<span>ปากกา</span></button>
       <button class="tool-btn" data-tool="rubber" title="ลบเฉพาะลายปากกา">🧽<span>ยางลบ</span></button>
@@ -105,7 +106,6 @@
       <button class="tool-btn" id="btnUndo" title="ย้อนกลับ">↩️<span>ย้อนกลับ</span></button>
       <button class="tool-btn" id="btnClear" title="ล้างทั้งหมด">🧹<span>ล้างทั้งหมด</span></button>
       <span class="tool-sep"></span>
-      <div class="color-palette" id="colorPalette" title="เลือกสี"></div>
       <button class="tool-btn calc-btn" id="btnCalc" title="เครื่องคิดเลข">🧮<span>คิดเลข</span></button>
       <button class="tool-btn scratch-btn" id="btnScratch" title="กระดาษทด">📝<span>กระดาษทด</span></button>
       <div class="zoom-group">
@@ -121,6 +121,9 @@
         <button type="button" id="addEquationBlock">+ ประโยคสัญลักษณ์</button>
         <button type="button" id="addTextBlock">+ ข้อความ</button>
         <button type="button" id="addDrawingBlock">+ วาดบาร์</button>
+        <button type="button" data-prefix="ขั้นที่">+ ขั้นที่</button>
+        <button type="button" data-prefix="ตอบ">+ ตอบ</button>
+        <button type="button" data-prefix="ชื่อ-นามสกุล">+ ชื่อ-นามสกุล</button>
       </div>
       <div id="pageBlocks"></div>
     </main>
