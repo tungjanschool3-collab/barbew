@@ -1,3 +1,4 @@
+import "./lesson-clock.js";
 import { createPageBuilder } from "./page-builder.js";
 import { ScratchPad } from "./scratchpad.js";
 import { PDFDocument } from "pdf-lib";

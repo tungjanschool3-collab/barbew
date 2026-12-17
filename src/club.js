@@ -1,3 +1,4 @@
+import { showSolutions } from "./wat-solutions.js";
 import { starCount, attemptStars, readingProgress } from "./island-report.js";
 import "./club.css";
 import bear from "./reader.svg";
@@ -311,7 +312,7 @@ function dashboard() {
         card(
           "ตรวจงานและคะแนน",
           "ดูสถานะตามห้อง คืนงานพร้อมคำแนะนำ",
-          btn("งานนักเรียน", library, "primary") + btn("รายงานรายห้อง", report) +
+          btn("ตรวจวิธีทำ WAT", () => library("wat"), "primary") + btn("งานนักเรียน", library) + btn("รายงานรายห้อง", report) +
           btn("เวลาเข้าเรียน ป.6", () => attendance()) +
           btn("รายงานรายเดือน", () => monthlyAttendance(), "primary"),
         )
@@ -685,13 +686,15 @@ async function audit() {
 }
 const kinds = {
   bar: "BarBew",
-  wat: "น้องนักอ่าน",
-  paper: "ใบงานคณิต",
+  wat: "WAT • งานที่บันทึกอัตโนมัติ",
+  paper: "WAT • ใบงานที่ส่ง",
   thai: "ยอดนักอ่าน",
   game: "เกมทั้งสองวิชา",
 };
 function state(d) {
-  return d.review
+  return d.kind === "wat" && d.review?.version != null && d.ver > d.review.version + 1
+    ? "แก้ไขหลังตรวจ"
+    : d.review
     ? d.review.revise
       ? "ส่งกลับให้แก้"
       : "ครูตรวจแล้ว"
@@ -715,7 +718,7 @@ const points = (d) =>
       : d.kind === "paper" && d.score != null
         ? d.score + "/6"
         : "";
-async function library() {
+async function library(filter) {
   const docs = await allBooks(admin);
   page();
   hub.innerHTML =
@@ -735,6 +738,7 @@ async function library() {
         "</div>",
     ) +
     '<p id="total"></p><div id="docs" class="grid"></div>';
+  if (filter === "wat") $("kind").value = "wat";
   const render = () => {
     const filtered = docs.filter(
       (d) =>
@@ -878,7 +882,7 @@ async function openDoc(d) {
     if (b.kind === "game") return play(b);
   }
   page();
-  let content = "";
+  let content = "", solutions;
   const copy = async () => {
     if (b.kind === "thai")
       return thai({
@@ -891,6 +895,7 @@ async function openDoc(d) {
   };
   if (b.kind === "wat" || b.kind === "paper") {
     const items = b.kind === "paper" ? [v.item] : v.items;
+    solutions = items;
     const profile = v.profile || d.profile;
     if (b.kind === "paper") d.score = v.score;
     content = items
@@ -904,6 +909,7 @@ async function openDoc(d) {
             E(bank.find((p) => p.id === x.id)?.q) +
             "</p>" +
             (x.done ? "ทำเสร็จแล้ว" : "ถึงขั้น " + (x.step + 1)) +
+            '<div class="watSolution" data-item="' + i + '"></div>' +
             (x.done ? row(btn("PDF ข้อนี้", () => itemPDF([x], profile))) : ""),
         ),
       )
@@ -965,7 +971,7 @@ async function openDoc(d) {
       );
   }
   hub.innerHTML =
-    row(btn("← คลังงาน", library)) +
+    row(btn("← คลังงาน", library) + (solutions && staff() ? btn("โหลดงานล่าสุด", () => openDoc(d)) : "")) +
     hero(b.title, d.profile.name + " • " + state(d) + " " + points(d)) +
     content +
     (d.review
@@ -985,9 +991,10 @@ async function openDoc(d) {
             "</p>",
         )
       : "") +
-    (staff() && b.sent && ["thai", "bar", "wat"].includes(b.kind)
+    (staff() && (b.kind === "wat" || (b.sent && ["thai", "bar", "paper"].includes(b.kind)))
       ? grading(b)
       : "");
+  if (solutions) showSolutions(hub, solutions);
 }
 function grading(b) {
   const isThai = b.kind === "thai",
@@ -1035,6 +1042,7 @@ function grading(b) {
                     ver: b.ver,
                     review: {
                       marks,
+                      version: b.ver,
                       labels,
                       max,
                       note: val("feedback"),

@@ -1,3 +1,4 @@
+import "./lesson-clock.js";
 import { settings, sweep, cut } from "./pencil.js";
 const $ = id => document.getElementById(id);
 const paper = $('paper');

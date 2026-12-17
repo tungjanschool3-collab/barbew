@@ -1,0 +1,5 @@
+.watSolution details {margin:12px 0;padding:12px;background:#f1f6fd;border-radius:14px}
+.watSolution summary {cursor:pointer;font-weight:700;color:#185790}
+.watSolution figure {margin:12px 0;background:white;padding:10px;border:1px solid #cad8ea;border-radius:10px;overflow:auto}
+.watSolution figcaption {font-size:16px;font-weight:bold;margin-bottom:8px}
+.watSolution :is(canvas,img) {display:block;width:100%;height:auto;background:repeating-linear-gradient(white 0 24px,#dae6fa 24px 25px)}

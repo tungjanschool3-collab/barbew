@@ -1,3 +1,4 @@
+import "./lesson-clock.js";
 import { settings, mountPencil } from "./pencil.js";
 import { paintInk } from "./wat-ink.js";
 import { api, member } from "./member.js";
@@ -963,6 +964,16 @@ function capture() {
     invalidate();
   }
 }
+function syncWork() {
+  if (!run || !cloud.connected()) return;
+  capture();
+  cloud.flush(run).catch(() => {
+    if ($("cloudStatus")) $("cloudStatus").textContent = "⚠ ยังไม่บันทึก · แตะเพื่อลองใหม่";
+  });
+}
+window.addEventListener("online", syncWork);
+document.addEventListener("visibilitychange", () => { if (document.hidden) syncWork(); });
+
 function padTool(erase) {
   for (const button of [$("padPen"), $("eraser")]) {
     const chosen = (button.id === "eraser") === erase;
@@ -983,8 +994,8 @@ function mount() {
   editor.setColor("#60b9ef");
   // The drawing editor commits the shape on window.pointerup, after bubbling
   // through root. A microtask here can still see the previous drawing.
-  root.onpointerup = () => window.addEventListener("pointerup", capture, { once: true });
-  root.onlostpointercapture = capture;
+  root.onpointerup = () => setTimeout(capture, 0);
+  root.onlostpointercapture = () => setTimeout(capture, 0);
   root.onkeyup = capture;
   root.onfocusout = () => queueMicrotask(capture);
   const pad = $("pad");

@@ -33,6 +33,7 @@ function persist() {
 }
 export function logout() {
   clearTimeout(timer);
+  timer = null;
   account = null;
   sessionStorage.removeItem("bb.active");
   sessionStorage.removeItem("bb.account");
@@ -52,8 +53,8 @@ export function queue(run) {
   account.generation = (account.generation || 0) + 1;
   account.dirty = true;
   persist();
-  clearTimeout(timer);
-  timer = setTimeout(
+  // Keep the first pending save so continuous handwriting also reaches the teacher.
+  if (!timer) timer = setTimeout(
     () =>
       flush(run).catch((e) => {
         if ($("cloudStatus")) $("cloudStatus").textContent = "⚠ ลองบันทึกอีกครั้ง";
@@ -64,6 +65,7 @@ export function queue(run) {
 }
 export function flush(run) {
   clearTimeout(timer);
+  timer = null;
   const a = account;
   const action = pending
     .catch(() => {})
@@ -91,6 +93,7 @@ export async function latest() {
   if (!confirm("เปิดงานล่าสุดจากคลาวด์แทนฉบับในแท็บนี้? งานที่ยังไม่ซิงก์จะหายไป"))
     return false;
   clearTimeout(timer);
+  timer = null;
   await pending.catch(() => {});
   const data = await post({ op: "load", token: a.token });
   if (a !== account) return false;
