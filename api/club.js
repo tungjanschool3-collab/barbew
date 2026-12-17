@@ -4,6 +4,13 @@ import { scryptSync, timingSafeEqual } from "node:crypto";
 import { requestCloud, teacherProof } from "../server/cloud.js";
 import { validate } from "../server/stages.js";
 const attempts = new Map();
+function validAdminPin(pin) {
+  return typeof pin === "string" && /^\d{9}$/.test(pin) && timingSafeEqual(
+    scryptSync(pin, "wat-class-2026", 32),
+    Buffer.from(process.env.WAT_PIN_HASH ||
+      "9271828dc0531d99d5e63fb67f0cc4a6c29ba4cba1072fd1d73b5ce135febd59", "hex"),
+  );
+}
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "private, no-store");
   if (
@@ -27,19 +34,7 @@ export default async function handler(req, res) {
       attempts.set(ip, a);
       if (++a.count > 12) return fail(429, "ลองใหม่อีก 1 นาที");
       if (pin !== undefined) {
-        if (
-          typeof pin !== "string" ||
-          !/^\d{9}$/.test(pin) ||
-          !timingSafeEqual(
-            scryptSync(pin, "wat-class-2026", 32),
-            Buffer.from(
-              process.env.WAT_PIN_HASH ||
-                "9271828dc0531d99d5e63fb67f0cc4a6c29ba4cba1072fd1d73b5ce135febd59",
-              "hex",
-            ),
-          )
-        )
-          return denied();
+        if (!validAdminPin(pin)) return denied();
         token = teacherProof(pin);
         attempts.delete(ip);
       } else {
@@ -64,7 +59,8 @@ export default async function handler(req, res) {
         const result = await call("me", {});
         if (!result || result.login !== login) return denied();
         attempts.delete(ip);
-        return res.json({ ...result, token });
+        const adminVerified = Boolean(result.staff && validAdminPin(password));
+        return res.json({ ...result, token, adminVerified });
       }
     } else if (typeof token !== "string" || !/^[a-f0-9]{32}$/.test(token))
       return denied();

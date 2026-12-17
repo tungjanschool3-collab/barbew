@@ -20,9 +20,9 @@ import { readingPDF } from "./reading-pdf.js";
 const $ = (id) => document.getElementById(id),
   hub = $("hub"),
   modal = $("modal"),
-  me = member(),
   time = (v) => new Date(v).toLocaleString("th-TH");
-let admin,
+let me = member(),
+  admin,
   timeout,
   lock,
   actions = [],
@@ -264,11 +264,19 @@ function auth(mode = "signin") {
       }
       if (activate && $("password").value !== $("again").value)
         throw Error("รหัสผ่านไม่ตรงกัน");
+      const password = $("password").value;
       await signIn({
         login: val("login").toLowerCase(),
-        password: $("password").value,
+        password,
         code: activate ? val("activation") : "",
       });
+      me = member();
+      if (me?.staff && me.adminVerified) {
+        admin = password;
+        history.replaceState(null, "", "/club/");
+        dashboard();
+        return;
+      }
       if (location.hash === "#wat") location.replace("/wat/");
       else if (location.hash === "#thai") location.reload();
       else location.replace("/club/");
