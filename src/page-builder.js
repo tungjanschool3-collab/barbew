@@ -180,7 +180,7 @@ export function createPageBuilder(root, onActivate) {
       if (!blocks.some((block) => block.editor)) add("drawing", Array.isArray(saved) ? saved : []);
       activate(blocks.find((block) => block.editor));
     },
-    get scale() { return active?.editor.scale ?? 1; },
+    get scale() { return (active?.editor.scale ?? 1) * (active?.editor.view?.scale ?? 1); },
     setTool(value) {
       tool = value;
       for (const block of blocks) block.editor?.setTool(value);

@@ -1,8 +1,9 @@
 import "./lesson-clock.js";
-import { settings, sweep, cut } from "./pencil.js";
+import { drawingView, settings, sweep, cut } from "./pencil.js";
 const $ = id => document.getElementById(id);
 const paper = $('paper');
 const ink = $('ink');
+drawingView(paper, paper.parentElement);
 const tools = {
   pen:'ปากกา', rubber:'ยางลบ', move:'ย้าย', erase:'ลบรูป', measure:'วัดระยะ',
   line:'เส้นตรง', segment:'ส่วนของเส้นตรง', parallel:'เส้นขนาน', ray:'รังสี',

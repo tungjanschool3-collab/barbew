@@ -64,7 +64,7 @@
         <label>1 ช่อง = <select id="scale"><option>1</option><option>5</option><option>10</option><option>100</option></select> ซม.</label>
         <span id="hint" role="status"></span>
       </div>
-      <svg id="paper" viewBox="0 0 1200 840" aria-label="พื้นที่วาดและวัดระยะ">
+      <div class="paperView"><svg id="paper" viewBox="0 0 1200 840" aria-label="พื้นที่วาดและวัดระยะ">
         <defs>
           <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
             <path d="M40 0H0V40" fill="none" stroke="#b0c7e4" stroke-width="1.5"/>
@@ -72,7 +72,7 @@
         </defs>
         <rect width="1200" height="840" id="surface" fill="white"/>
         <g id="ink"></g>
-      </svg>
+      </svg></div>
     </section>
   </main>
   <script type="module" src="/src/board.js"></script>

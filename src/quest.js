@@ -1,5 +1,5 @@
 import "./lesson-clock.js";
-import { settings, mountPencil } from "./pencil.js";
+import { drawingView, settings, mountPencil } from "./pencil.js";
 import { paintInk } from "./wat-ink.js";
 import { api, member } from "./member.js";
 let visitStatus = "";
@@ -926,10 +926,10 @@ function work() {
     btn(
       "ขยาย / ย่อ",
       () =>
-        ($("pad").style.width =
-          $("pad").style.width === "65%" ? "100%" : "65%"),
+        ($("padView").style.width =
+          $("padView").style.width === "65%" ? "100%" : "65%"),
     ) +
-    '</div><canvas id="pad" width="1200" height="480"></canvas><div class="row">ตอบ ' +
+    '</div><div id="padView"><canvas id="pad" width="1200" height="480"></canvas></div><div class="row">ตอบ ' +
     field("answer", a.values.answer, "จำนวน", 12) +
     field("unit", a.values.unit ?? w.units[i], "หน่วย", 18) +
     "</div>"
@@ -1007,6 +1007,7 @@ function mount() {
   root.onkeyup = capture;
   root.onfocusout = () => queueMicrotask(capture);
   const pad = $("pad");
+  const view = drawingView(pad, $("padView"));
   paint();
   let line, active;
   pad.onpointerdown = (e) => {
@@ -1022,8 +1023,8 @@ function mount() {
     if (!line || active !== e.pointerId) return;
     const rect = pad.getBoundingClientRect();
     for (const sample of [...(e.getCoalescedEvents?.() || []), e]) {
-      const x = Math.round((sample.clientX - rect.left - pad.clientLeft) * 1200 / pad.clientWidth);
-      const y = Math.round((sample.clientY - rect.top - pad.clientTop) * 480 / pad.clientHeight);
+      const x = Math.round(((sample.clientX - rect.left) / view.scale - pad.clientLeft) * 1200 / pad.clientWidth);
+      const y = Math.round(((sample.clientY - rect.top) / view.scale - pad.clientTop) * 480 / pad.clientHeight);
       if (line.length === 1) line.push([x, y, line[0] ? settings.pen : settings.rubber]);
       else if (line.at(-1)[0] !== x || line.at(-1)[1] !== y) line.push([x,y]);
     }

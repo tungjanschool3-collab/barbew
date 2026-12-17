@@ -1,4 +1,4 @@
-import { settings } from "./pencil.js";
+import { drawingView, settings } from "./pencil.js";
 // Freehand scratch-paper panel — draw with an iPad pen, finger, or mouse
 // inside a fixed area, with an eraser and clear button.
 
@@ -9,6 +9,7 @@ export class ScratchPad {
     this.panel = panel;
     this.canvas = panel.querySelector("canvas");
     this.ctx = this.canvas.getContext("2d");
+    this.view = drawingView(this.canvas, this.canvas.parentElement);
     this.mode = "pen"; // "pen" | "eraser"
     this.color = PEN_COLORS[0];
     this.penSize = 3;
@@ -117,7 +118,7 @@ export class ScratchPad {
   }
 
   _resize() {
-    const rect = this.canvas.getBoundingClientRect();
+    const rect = this.canvas.parentElement.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.canvas.width = Math.max(1, rect.width * dpr);
     this.canvas.height = Math.max(1, rect.height * dpr);
@@ -167,7 +168,7 @@ export class ScratchPad {
 
   _point(e) {
     const rect = this.canvas.getBoundingClientRect();
-    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    return { x: (e.clientX - rect.left) / this.view.scale, y: (e.clientY - rect.top) / this.view.scale };
   }
 
   _redraw() {

@@ -1,4 +1,4 @@
-import { settings, sweep, cut } from "./pencil.js";
+import { drawingView, settings, sweep, cut } from "./pencil.js";
 // BarModel canvas editor — bars, lines, brackets, braces, text, equal divisions, copy/paste, undo.
 
 const GRID_CM = 40;
@@ -13,6 +13,8 @@ const nextId = () => uid++;
 export class BarModelEditor {
   constructor(canvas, wrap, minimumHeight = window.innerHeight) {
     this.canvas = canvas;
+    if (canvas.classList.contains("drawing-canvas"))
+      this.view = drawingView(canvas, wrap, () => this.onZoomChange?.());
     this.wrap = wrap;
     this.minimumHeight = minimumHeight;
     this.listeners = new AbortController();
@@ -354,9 +356,10 @@ export class BarModelEditor {
 
   _toWorld(clientX, clientY) {
     const rect = this.canvas.getBoundingClientRect();
+    const factor = this.scale * (this.view?.scale || 1);
     return {
-      x: (clientX - rect.left) / this.scale,
-      y: (clientY - rect.top) / this.scale,
+      x: (clientX - rect.left) / factor,
+      y: (clientY - rect.top) / factor,
     };
   }
 
