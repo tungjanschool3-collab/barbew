@@ -5,7 +5,7 @@ clock.id = "lessonClock";
 clock.innerHTML = `
   <button class="toggleClock" aria-expanded="false" aria-controls="clockFace">⏱ แสดงเวลา</button>
   <section id="clockFace" hidden aria-label="นาฬิกาหน้ากระดาน">
-    <div class="clockRow"><b>เวลาหน้ากระดาน</b><button class="hideClock">ซ่อน</button></div>
+    <div class="clockRow clockHead"><button class="grip" title="ลากนาฬิกาเพื่อย้ายตำแหน่ง" aria-label="ลากนาฬิกา">⠿ ลากย้าย</button><button class="dockClock" hidden>คืนด้านบน</button><button class="hideClock">ซ่อน</button></div>
     <div class="clockRow"><button data-mode="down">นับถอยหลัง</button><button data-mode="up">จับเวลา</button></div>
     <div class="digits" role="timer"></div>
     <div class="duration">
@@ -15,13 +15,59 @@ clock.innerHTML = `
     <div class="clockRow"><button class="startClock">เริ่ม</button><button class="resetClock">เริ่มใหม่</button></div>
     <div class="clockMessage" role="status"></div>
   </section>`;
-document.body.append(clock);
+document.body.prepend(clock);
 const find = selector => clock.querySelector(selector);
 const toggle = find(".toggleClock"), face = find("#clockFace");
 const [minutes, seconds] = clock.querySelectorAll("input");
 let down = true, elapsed = 0, started = null, timer;
 const duration = () => (60 * Number(minutes.value) + Number(seconds.value)) * 1000;
+let drag = null;
+const grip = find(".grip"), dockButton = find(".dockClock");
+function dock() {
+  drag = null;
+  clock.classList.remove("floating");
+  dockButton.hidden = true;
+  clock.style.removeProperty("left");
+  clock.style.removeProperty("top");
+}
+function place(x,y) {
+  const v = window.visualViewport;
+  const left = v?.offsetLeft || 0, top = v?.offsetTop || 0;
+  const width = v?.width || document.documentElement.clientWidth;
+  const height = v?.height || window.innerHeight;
+  clock.style.left = Math.max(left,Math.min(x,left+width-clock.offsetWidth)) + "px";
+  clock.style.top = Math.max(top,Math.min(y,top+height-clock.offsetHeight)) + "px";
+}
+function fit() {
+  const rect = clock.getBoundingClientRect();
+  if (clock.classList.contains("floating")) place(rect.left,rect.top);
+  document.documentElement.style.setProperty("--clock-space", clock.classList.contains("floating") ? "0px" : clock.offsetHeight+"px");
+}
+new ResizeObserver(fit).observe(clock);
+window.addEventListener("resize",fit);
+window.visualViewport?.addEventListener("resize",fit);
+window.visualViewport?.addEventListener("scroll",fit);
+dockButton.onclick = dock;
+grip.ondragstart = () => false;
+grip.onpointerdown = e => {
+  if (drag || e.button !== 0) return;
+  e.preventDefault();
+  const rect = grip.getBoundingClientRect();
+  drag = { id:e.pointerId, x:e.clientX-rect.left, y:e.clientY-rect.top };
+  grip.setPointerCapture(e.pointerId);
+};
+grip.onpointermove = e => {
+  if (drag?.id !== e.pointerId) return;
+  clock.classList.add("floating");
+  dockButton.hidden = false;
+  const handle = grip.getBoundingClientRect(), box = clock.getBoundingClientRect();
+  place(e.clientX-drag.x-(handle.left-box.left),e.clientY-drag.y-(handle.top-box.top));
+};
+grip.onlostpointercapture = grip.onpointerup = grip.onpointercancel = e => {
+  if (drag?.id === e.pointerId) drag = null;
+};
 function show(visible) {
+  if (!visible) dock();
   face.hidden = !visible;
   toggle.hidden = visible;
   toggle.setAttribute("aria-expanded", String(visible));

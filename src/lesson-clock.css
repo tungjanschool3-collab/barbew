@@ -1,12 +1,30 @@
-#lessonClock {position:fixed;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:1200;font:16px/1.4 Tahoma,sans-serif;color:#f8fafc}
+#lessonClock {position:sticky;top:0;z-index:1200;flex:none;align-self:stretch;background:#12274b;color:white;font:600 15px/1.35 Tahoma,sans-serif;display:flex;justify-content:center;padding:4px 6px;box-sizing:border-box}
 #lessonClock [hidden] {display:none!important}
-#lessonClock #clockFace {background:#12274b;color:white;border:1px solid #536c91;border-radius:20px;box-shadow:0 8px 32px #11244044;padding:14px;width:min(310px,calc(100vw - 24px));max-height:85dvh;overflow:auto}
-#lessonClock .clockRow,#lessonClock .duration {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}
-#lessonClock button {font:600 15px Tahoma,sans-serif;min-height:40px;border-radius:12px;border:1px solid #547195;background:#203e68;color:white;box-shadow:none;padding:6px 12px;cursor:pointer}
-#lessonClock .clockRow button:not(.hideClock) {flex:1}
+#lessonClock #clockFace {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 12px;border:0;background:transparent;padding:0;max-height:46dvh;overflow:auto;color:white}
+#lessonClock .clockRow,#lessonClock .duration,#lessonClock label {display:flex;align-items:center;justify-content:center;gap:5px;margin:0;flex-wrap:nowrap;color:white}
+#lessonClock button {margin:0;font:600 14px Tahoma,sans-serif;min-height:36px;border-radius:10px;border:1px solid #547195;background:#203e68;color:white;box-shadow:none;padding:5px 10px;cursor:pointer;transform:none;white-space:nowrap}
+#lessonClock .toggleClock {border:0;background:transparent;min-height:32px;min-width:140px}
 #lessonClock button[aria-pressed=true],#lessonClock .startClock {color:#083548;background:#7de9d3}
-#lessonClock .digits {font:700 64px/1.25 monospace;text-align:center;color:#fff}
-#lessonClock input {width:62px;padding:5px;background:white;color:#172d51;font:18px Tahoma;border-radius:8px}
-#lessonClock label {display:flex;align-items:center;gap:4px;color:white}
-#lessonClock .clockMessage {text-align:center;color:#ffda77;font-weight:bold}
+#lessonClock .digits {font:700 36px/1.15 monospace;text-align:center;color:#fff;min-width:5ch}
+#lessonClock input {width:55px;min-width:0;height:36px;padding:4px;background:white;color:#172d51;font:17px Tahoma;border-radius:8px;border:0;box-sizing:border-box;margin:0}
+#lessonClock .clockMessage {text-align:center;color:#ffda77}
+#lessonClock .clockMessage:empty {display:none}
+#lessonClock .grip {cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#lessonClock .grip:active {cursor:grabbing}
+#lessonClock.floating {position:fixed;max-width:calc(100vw - 8px);width:304px;border-radius:16px;box-shadow:0 6px 24px #10234355;padding:9px}
+#lessonClock.floating #clockFace {max-height:80dvh}
+#lessonClock.floating .clockHead {width:100%;justify-content:space-between}
+#lessonClock.floating button {padding:4px 7px}
+#lessonClock.floating .digits {width:100%;font-size:50px}
+@media (max-width:600px) {
+  #lessonClock #clockFace {gap:4px 8px}
+  #lessonClock button {font-size:13px;padding:4px 7px}
+  #lessonClock .digits {font-size:30px}
+  #lessonClock input {width:44px}
+  #lessonClock label {font-size:13px}
+  #lessonClock:not(.floating) .digits {order:-2}
+  #lessonClock:not(.floating) .clockHead {order:-1}
+}
 @media print {#lessonClock {display:none!important}}
+#lessonClock button {transition:none;-webkit-user-drag:none}
+#lessonClock.floating .clockHead {position:sticky;top:0;z-index:1;background:#12274b}

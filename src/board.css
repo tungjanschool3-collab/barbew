@@ -57,3 +57,15 @@ output {overflow-wrap:anywhere;color:#076352}
   section {border:0}
   #paper {height:145mm;break-inside:avoid}
 }
+
+@media screen {
+  #tools {grid-auto-rows: minmax(48px,1fr);grid-template-columns:repeat(2,minmax(0,1fr))}
+  #tools button {width:100%;height:100%;line-height:1.25;overflow-wrap:anywhere}
+  #paper {touch-action:pinch-zoom}
+  aside {max-height:calc(100dvh - var(--clock-space,0px) - 195px)}
+}
+@media screen and (max-width:800px) {
+  aside {max-height:clamp(140px,32dvh,260px)}
+  #tools {grid-template-columns:repeat(auto-fit,minmax(86px,1fr))}
+  #tools button {font-size:13px}
+}

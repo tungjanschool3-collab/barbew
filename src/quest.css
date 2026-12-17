@@ -900,3 +900,17 @@ body.quest {
 .quest .reader-art {
   shape-rendering: crispEdges;
 }
+
+@media screen {
+  body.quest {display:flex;flex-direction:column}
+  .quest #app {flex:1;min-height:0;height:auto}
+  .quest .tools .tool:not(.mathStamp) {flex:0 0 78px;height:44px;padding:3px;font-size:14px}
+  .quest .tools .mathStamp {width:42px;height:42px;padding:0}
+  .quest .workZoom {display:flex;gap:5px;align-items:center;justify-content:center}
+  .quest .workZoom button {min-width:44px;min-height:42px;padding:4px;font-size:18px}
+  .quest .workZoom span {min-width:48px;text-align:center}
+  #pad {touch-action:pinch-zoom}
+  .quest .grid > * {min-width:0}
+}
+
+.pencil-only #pad {touch-action:none}

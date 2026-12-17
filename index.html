@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BarBew — วาด Bar Model สนุกๆ</title>
   <meta name="description" content="โปรแกรมวาด Bar Model สำหรับนักเรียนประถม โดยครูโสภิตรา จิตชู" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -78,8 +78,8 @@
       <button class="tool-btn" data-tool="select" title="เลือก/ย้าย">🖐️<span>เลือก</span></button>
       <button class="tool-btn" data-tool="ink" title="วาดด้วย Apple Pencil นิ้ว หรือเมาส์">✍️<span>ปากกา</span></button>
       <button class="tool-btn" data-tool="rubber" title="ลบเฉพาะลายปากกา">🧽<span>ยางลบ</span></button>
-      <div id="pencilSettings"></div>
       <button class="tool-btn" data-tool="bar" title="สร้างบาร์">🟩<span>สร้างบาร์</span></button>
+      <div id="pencilSettings"></div>
       <button class="tool-btn" data-tool="line" title="เส้นตรง">📏<span>เส้นตรง</span></button>
       <button class="tool-btn" data-tool="dashed" title="เส้นประ">➖<span>เส้นประ</span></button>
       <button class="tool-btn" data-tool="distance" title="ลากเพื่อวาดเส้นระยะ">
@@ -106,9 +106,9 @@
       <span class="tool-sep"></span>
       <div class="color-palette" id="colorPalette" title="เลือกสี"></div>
       <div class="zoom-group">
-        <button class="tool-btn" id="btnZoomOut" title="ย่อ">🔍−</button>
+        <button class="tool-btn" id="btnZoomOut" title="ย่อ" aria-label="ย่อบาร์">−</button>
         <span id="zoomLabel" class="zoom-label">100%</span>
-        <button class="tool-btn" id="btnZoomIn" title="ขยาย">🔍+</button>
+        <button class="tool-btn" id="btnZoomIn" title="ขยาย" aria-label="ขยายบาร์">+</button>
       </div>
       <button class="tool-btn calc-btn" id="btnCalc" title="เครื่องคิดเลข">🧮<span>คิดเลข</span></button>
       <button class="tool-btn scratch-btn" id="btnScratch" title="กระดาษทด">📝<span>กระดาษทด</span></button>

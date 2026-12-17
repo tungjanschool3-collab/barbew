@@ -898,7 +898,12 @@ function work() {
       editor.deleteSelected();
       capture();
     }) +
-    btn("ขยาย / ย่อ", () => {
+    '<div class="workZoom">' +
+    btn("−", () => editor.zoomBy(-0.1), "", 'aria-label="ย่อบาร์"') +
+    '<span id="workScale">100%</span>' +
+    btn("+", () => editor.zoomBy(0.1), "", 'aria-label="ขยายบาร์"') +
+    '</div>' +
+    btn("เต็มพื้นที่", () => {
       $("grid").classList.toggle("grid");
       $("coach").hidden = !$("coach").hidden;
     }) +
@@ -989,7 +994,9 @@ function mount() {
   mountPencil($("pencilSettings"));
   mountPencil($("padSettings"), "pad");
   $("draw").append(root);
-  editor ??= createPageBuilder(root, () => {});
+  editor ??= createPageBuilder(root, () => {
+    if ($("workScale") && editor) $("workScale").textContent = Math.round(editor.scale * 100) + "%";
+  });
   editor.restore(part().model);
   editor.setTool("bar");
   editor.setColor("#60b9ef");
@@ -1024,6 +1031,12 @@ function mount() {
   };
   pad.onpointerup = pad.onlostpointercapture = pad.onpointercancel = (e) => {
     if (active !== e.pointerId) return;
+    if (e.type === "pointercancel") {
+      part().ink.pop();
+      line = active = null;
+      paint();
+      return;
+    }
     if (e.type === "pointerup") pad.onpointermove(e);
     active = null;
     line = null;
