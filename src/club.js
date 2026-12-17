@@ -312,7 +312,7 @@ function dashboard() {
         card(
           "ตรวจงานและคะแนน",
           "ดูสถานะตามห้อง คืนงานพร้อมคำแนะนำ",
-          btn("ตรวจวิธีทำ WAT", () => library("wat"), "primary") + btn("งานนักเรียน", library) + btn("รายงานรายห้อง", report) +
+          btn("ตรวจวิธีทำ WAT", liveClass, "primary") + btn("งานนักเรียน", library) + btn("รายงานรายห้อง", report) +
           btn("เวลาเข้าเรียน ป.6", () => attendance()) +
           btn("รายงานรายเดือน", () => monthlyAttendance(), "primary"),
         )
@@ -718,6 +718,57 @@ const points = (d) =>
       : d.kind === "paper" && d.score != null
         ? d.score + "/6"
         : "";
+async function liveClass() {
+  const arg = { seen: {} };
+  const initial = await call("liveWat", arg);
+  page();
+  hub.innerHTML = hero("ตรวจวิธีทำ WAT · ป.6", "บาร์โมเดลและกระดาษทดจากการบันทึกล่าสุดของแต่ละคน") +
+    row(btn("คลังงาน WAT ทุกชุด", () => library("wat"))) +
+    '<small id="reportSync"></small><p id="liveCount"></p><div class="liveClass"></div>';
+  const list = hub.querySelector(".liveClass");
+  const cards = new Map();
+  function render(rows) {
+    for (const [login, card] of cards) {
+      if (!rows.some(s => s.login === login)) {
+        card.remove();
+        cards.delete(login);
+        delete arg.seen[login];
+      }
+    }
+    $("liveCount").textContent = "นักเรียน " + rows.length + " คน · มีงานบันทึกแล้ว " +
+      rows.filter(s => s.id).length + " คน";
+    for (const s of rows) {
+      let card = cards.get(s.login);
+      if (!card) {
+        card = document.createElement("article");
+        card.dataset.login = s.login;
+        card.innerHTML = '<h3></h3><small></small><div class="sheetPreview"></div>' +
+          btn("เปิดตรวจงาน", () => openDoc(card.work), "primary");
+        cards.set(s.login, card);
+        list.append(card);
+      }
+      card.querySelector("h3").textContent = s.login + " · " + s.name;
+      card.work = { ...s, profile: { name: s.name }, live: true };
+      const version = s.id + ":" + s.ver;
+      if (arg.seen[s.login] === version) continue;
+      card.dataset.ready = String(!!s.id);
+      card.querySelector("button").hidden = !s.id;
+      const preview = card.querySelector(".sheetPreview");
+      card.querySelector("small").textContent = s.id ? "บันทึก " + time(s.updated) +
+        (s.item ? " · ข้อ " + s.item.id : "") : "ยังไม่มีงาน";
+      preview.replaceChildren();
+      if (s.item) {
+        const part = s.item.parts?.[s.item.partIndex] || s.item;
+        preview.innerHTML = '<div class="watSolution" data-item="0"></div>';
+        showSolutions(preview, [{ ...part, parts: [] }]);
+      } else preview.textContent = s.id ? "ยังไม่ได้เขียนวิธีทำ" : "รอการบันทึกจากนักเรียน";
+      arg.seen[s.login] = version;
+    }
+  }
+  render(initial);
+  watchReport("liveWat", arg, initial, render, 1500);
+}
+
 async function library(filter) {
   const docs = await allBooks(admin);
   page();
@@ -882,6 +933,8 @@ async function openDoc(d) {
     if (b.kind === "game") return play(b);
   }
   page();
+  const live = staff() && b.kind === "wat";
+  if (live) Object.assign(d, { review:b.review, ver:b.ver, updated:b.updated });
   let content = "", solutions;
   const copy = async () => {
     if (b.kind === "thai")
@@ -908,9 +961,10 @@ async function openDoc(d) {
             "</h3><p>" +
             E(bank.find((p) => p.id === x.id)?.q) +
             "</p>" +
-            (x.done ? "ทำเสร็จแล้ว" : "ถึงขั้น " + (x.step + 1)) +
+            '<span class="watStage">' + (x.done ? "ทำเสร็จแล้ว" : "ถึงขั้น " + (x.step + 1)) + '</span>' +
             '<div class="watSolution" data-item="' + i + '"></div>' +
-            (x.done ? row(btn("PDF ข้อนี้", () => itemPDF([x], profile))) : ""),
+            (live || x.done ? '<div class="watPdf"' + (x.done ? "" : " hidden") + '>' +
+              row(btn("PDF ข้อนี้", () => itemPDF([x], profile))) + '</div>' : ""),
         ),
       )
       .join("");
@@ -971,7 +1025,8 @@ async function openDoc(d) {
       );
   }
   hub.innerHTML =
-    row(btn("← คลังงาน", library) + (solutions && staff() ? btn("โหลดงานล่าสุด", () => openDoc(d)) : "")) +
+    row(btn("← คลังงาน", library) + (live ? btn("ดูทั้งห้อง", liveClass) : "")) +
+    (live ? '<small id="reportSync"></small><p id="liveNotice" role="status"></p>' : "") +
     hero(b.title, d.profile.name + " • " + state(d) + " " + points(d)) +
     content +
     (d.review
@@ -995,6 +1050,47 @@ async function openDoc(d) {
       ? grading(b)
       : "");
   if (solutions) showSolutions(hub, solutions);
+  if (live) {
+    const arg = { id: b.id, since: b.ver };
+    const hosts = [...hub.querySelectorAll(".watSolution")];
+    function expand(i) {
+      const sections = hosts[i]?.querySelectorAll("details");
+      if (sections?.length) (sections[solutions[i].partIndex] || sections[0]).open = true;
+    }
+    expand(v.focusItem ?? 0);
+    watchReport("read", arg, { ver: b.ver }, next => {
+      if (next.ver === arg.since || !next.body) return;
+      if (JSON.stringify(next.review ?? null) !== JSON.stringify(b.review ?? null)) {
+        $("liveNotice").textContent = "มีผลตรวจใหม่จากอีกหน้าต่าง กรุณาเปิดงานอีกครั้งก่อนให้คะแนน";
+        return;
+      }
+      const changed = [];
+      next.body.items.forEach((item,i) => {
+        if (!hosts[i] || JSON.stringify(item) === JSON.stringify(solutions[i])) return;
+        const opened = [...hosts[i].querySelectorAll("details")].map(el => el.open);
+        for (const key of Object.keys(solutions[i])) delete solutions[i][key];
+        Object.assign(solutions[i],item);
+        const pdfButton = hosts[i].nextElementSibling;
+        if (pdfButton?.classList.contains("watPdf")) pdfButton.hidden = !item.done;
+        const holder = document.createElement("div");
+        holder.innerHTML = '<div class="watSolution" data-item="0"></div>';
+        showSolutions(holder, [item]);
+        const fresh = holder.firstElementChild;
+        fresh.querySelectorAll("details").forEach((el,j) => {
+          el.open = opened[j] ?? true;
+        });
+        hosts[i].replaceChildren(...fresh.childNodes);
+        hosts[i].previousElementSibling.textContent = item.done ? "ทำเสร็จแล้ว" : "ถึงขั้น " + (item.step + 1);
+        changed.push(i+1);
+      });
+      b.ver = arg.since = next.ver;
+      if (changed.length) {
+        expand(next.body.focusItem ?? 0);
+        $("liveNotice").textContent = "นักเรียนแก้ไขข้อ " + changed.join(", ") +
+          " · " + time(next.updated) + " · กรุณาตรวจส่วนที่เปลี่ยนก่อนบันทึกคะแนน";
+      }
+    }, 1500);
+  }
 }
 function grading(b) {
   const isThai = b.kind === "thai",
@@ -2476,7 +2572,7 @@ document.addEventListener(
   true,
 );
 let stopReport;
-function watchReport(op, arg, initial, update) {
+function watchReport(op, arg, initial, update, interval = 2000) {
   const status = $("reportSync");
   let previous = JSON.stringify(initial), timer, running = false, stopped = false;
   function synced() {
@@ -2487,7 +2583,7 @@ function watchReport(op, arg, initial, update) {
     if (stopped || running || document.hidden) return;
     clearTimeout(timer);
     running = true;
-    let delay = 2000;
+    let delay = interval;
     try {
       const next = await call(op, arg);
       if (stopped) return;
@@ -2504,7 +2600,7 @@ function watchReport(op, arg, initial, update) {
     }
   }
   synced();
-  timer = setTimeout(refresh, 2000);
+  timer = setTimeout(refresh, interval);
   document.addEventListener("visibilitychange", refresh);
   window.addEventListener("pageshow", refresh);
   stopReport = () => {

@@ -98,6 +98,7 @@ const key = () =>
   cloud.slot() || "wat.v3." + JSON.stringify([user.name, user.grade]);
 function save() {
   try {
+    if (w && run?.items?.[index] === w) run.focusItem = index;
     cloud.queue(run);
     cloud.store().setItem(key(), JSON.stringify(run));
   } catch {

@@ -3,3 +3,18 @@
 .watSolution figure {margin:12px 0;background:white;padding:10px;border:1px solid #cad8ea;border-radius:10px;overflow:auto}
 .watSolution figcaption {font-size:16px;font-weight:bold;margin-bottom:8px}
 .watSolution :is(canvas,img) {display:block;width:100%;height:auto;background:repeating-linear-gradient(white 0 24px,#dae6fa 24px 25px)}
+
+.liveClass {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px;margin:16px 0}
+.liveClass article {background:white;border:1px solid #c6d8ee;border-radius:18px;padding:14px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.liveClass h3 {font-size:18px;margin:0}
+.liveClass .sheetPreview {flex:1}
+.liveClass article[data-ready=false] .sheetPreview {display:grid;place-items:center;background:#f2f6fb;border-radius:10px;min-height:80px;color:#51677f}
+.liveClass details {padding:6px;margin:4px 0}
+.liveClass summary {font-size:14px}
+.liveClass figure {padding:5px;margin:6px 0}
+.liveClass canvas {max-height:190px;object-fit:contain}
+.liveClass article[data-ready=true] {border-top:4px solid #188170}
+#reportSync {display:block;font-size:15px;color:#255375;margin:8px 0}
+#liveNotice {color:#165c52;font-weight:bold}
+@media print {#reportSync,#liveNotice {display:none}}
+.liveClass button[hidden] {display:none!important}

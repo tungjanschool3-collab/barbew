@@ -66,6 +66,15 @@ export default async function handler(req, res) {
       }
     } else if (typeof token !== "string" || !/^[a-f0-9]{32}$/.test(token))
       return denied();
+    if (op === "liveWat") {
+      const seen = {};
+      for (const [login, version] of Object.entries(arg?.seen || {})) {
+        if (/^p060[1-9]$/.test(login) && typeof version === "string" && version.length < 64)
+          seen[login] = version;
+      }
+      const rows = await requestCloud(op, token, { seen }, "liveWat");
+      return rows ? res.json(rows) : denied();
+    }
     if (op === "monthly") {
       if (arg.month != null && !/^\d{4}-(0[1-9]|1[0-2])$/.test(arg.month))
         return fail(400, "กรุณาเลือกเดือน");
@@ -154,6 +163,8 @@ export default async function handler(req, res) {
           d.score = item ? score(item, d.profile) : null;
         }
       }
+    if (op === "read" && data.kind === "wat" && arg.since === data.ver)
+      return res.json({ ver: data.ver });
     if (op === "read" && data.kind === "paper") {
       const item = data.body.item;
       data.body.score = score(
