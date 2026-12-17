@@ -35,7 +35,7 @@ export function drawSlide(c,i,data,img) {
 export function cleanDrawing(saved){
     const parsed = new DOMParser().parseFromString(saved.drawing,'image/svg+xml');
     for(const el of parsed.querySelectorAll('*')){
-      if(!['g','rect','ellipse','path','text'].includes(el.tagName)||el.namespaceURI!==paper.namespaceURI) throw Error();
+      if(!['g','rect','ellipse','path','text'].includes(el.tagName)||el.namespaceURI!=='http://www.w3.org/2000/svg') throw Error();
       for(const attr of [...el.attributes]){
         if(!/^(xmlns|x|y|cx|cy|rx|ry|width|height|d|transform|fill|stroke|stroke-width|stroke-dasharray|stroke-linecap|stroke-linejoin|font-size|text-anchor|data-pen)$/.test(attr.name)||/url|\\/i.test(attr.value))el.removeAttribute(attr.name)
       }
