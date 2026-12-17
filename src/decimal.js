@@ -302,6 +302,7 @@ C.onpointerdown = (e) => {
   let [x, y] = pos(e),
     o = hit(x, y);
   if (mode === "type") {
+    e.preventDefault();
     draft = !prefix && o?.text ? o : { x, y };
     $("words").value = draft.text || prefix;
     choose("type");
@@ -311,7 +312,9 @@ C.onpointerdown = (e) => {
     }
     $("editor").returnValue = "";
     $("editor").showModal();
-    $("words").focus();
+    const field = $("words");
+    field.focus();
+    field.setSelectionRange(field.value.length,field.value.length);
     return;
   }
   if (mode === "erase") {

@@ -123,7 +123,7 @@ const colorSwatches = TOOLBAR_COLORS.map((c) => {
   sw.style.background = c;
   if (c === TOOLBAR_COLORS[0]) sw.classList.add("active");
   sw.addEventListener("click", () => {
-    editor.setColor(c);
+    editor.setColor(c,true);
     colorSwatches.forEach((s) => s.classList.remove("active"));
     sw.classList.add("active");
   });

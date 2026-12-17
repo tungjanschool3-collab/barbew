@@ -40,9 +40,11 @@ export function createPageBuilder(root, onActivate) {
   let clipboard = null;
   let tool = "select";
   let symbol = "+";
+  let textTarget, chosenTextColor;
   let color = "#ff6b9d";
 
   function activate(block) {
+    textTarget = null;
     if (active && active !== block) {
       active.editor.clearSelection();
       active.node.classList.remove("active-drawing");
@@ -52,7 +54,7 @@ export function createPageBuilder(root, onActivate) {
     onActivate();
   }
 
-  function add(type, value, focus = false, savedHeight, savedBorder = true) {
+  function add(type, value, focus = false, savedHeight, savedBorder = true, savedColor) {
     const node = document.createElement("section");
     node.className = "page-block";
     const controls = document.createElement("div");
@@ -116,11 +118,15 @@ export function createPageBuilder(root, onActivate) {
         input.placeholder = "เขียนประโยคสัญลักษณ์";
         input.setAttribute("aria-label", "ประโยคสัญลักษณ์");
       }
+      block.color = /^#[0-9a-f]{6}$/i.test(savedColor) ? savedColor : (focus && chosenTextColor) || "#23243c";
+      input.style.color = block.color;
+      input.onfocus = () => { textTarget = block; };
       input.value = value;
       input.rows = 1;
       const printText = document.createElement("div");
       printText.className = "block-print-text";
       const syncText = () => {
+        printText.style.color = block.color;
         printText.textContent = input.value;
         input.style.height = "auto";
         input.style.height = Math.max(block.height || 0, input.scrollHeight + 2) + "px";
@@ -169,14 +175,14 @@ export function createPageBuilder(root, onActivate) {
     addPrefix: label => add("text", label + " ", true),
     addText: () => add("text", "", true),
     addDrawing: () => add("drawing", [], true),
-    snapshot: () => ({ blocks: blocks.map(({ type, input, editor, height, border }) => ({ type, height, border, value: input ? input.value : editor.getObjects() })) }),
+    snapshot: () => ({ blocks: blocks.map(({ type, input, editor, height, border, color }) => ({ type, height, border, color, value: input ? input.value : editor.getObjects() })) }),
     restore(saved) {
       for (const block of blocks) block.editor?.destroy();
       blocks.length = 0;
       active = null;
       root.replaceChildren();
       if (Array.isArray(saved?.blocks)) {
-        for (const block of saved.blocks) add(block.type, block.value, false, block.height, block.border);
+        for (const block of saved.blocks) add(block.type, block.value, false, block.height, block.border, block.color);
       }
       if (!blocks.some((block) => block.editor)) add("drawing", Array.isArray(saved) ? saved : []);
       activate(blocks.find((block) => block.editor));
@@ -190,7 +196,16 @@ export function createPageBuilder(root, onActivate) {
       symbol = value;
       for (const block of blocks) block.editor?.setPendingSymbol(value);
     },
-    setColor(value) {
+    setColor(value, applyText = false) {
+      if (applyText) {
+        chosenTextColor = value;
+        if (textTarget?.node.isConnected) {
+          textTarget.color = value;
+          textTarget.input.style.color = value;
+          textTarget.input.dispatchEvent(new Event("input",{bubbles:true}));
+          return;
+        }
+      }
       color = value;
       for (const block of blocks) block.editor?.setColor(value);
     },
@@ -220,7 +235,7 @@ export function createPageBuilder(root, onActivate) {
       const ctx = output.getContext("2d");
       const parts = blocks.map((block) => block.editor
         ? { image: block.editor.createExportCanvas(worksheet) }
-        : { text: block.input.value, ruled: block.type === "equation", border: block.border });
+        : { text: block.input.value, color:block.color, ruled: block.type === "equation", border: block.border });
       const width = Math.max(320, ...parts.map((part) => part.image?.width || 0));
       const font = worksheet ? "28px Sarabun, Tahoma, sans-serif" : "28px Kanit, Tahoma, sans-serif";
       ctx.font = font;
@@ -266,6 +281,7 @@ export function createPageBuilder(root, onActivate) {
               ctx.fillRect(16, top + 36, width - 32, 1);
               ctx.fillStyle = "#23243c";
             }
+            ctx.fillStyle = part.color;
             ctx.fillText(line, 16, top + 32);
             top += 38;
           }

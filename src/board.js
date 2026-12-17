@@ -407,3 +407,85 @@ document.querySelectorAll('[data-label]').forEach(button => {
     input.setSelectionRange(input.value.length,input.value.length);
   };
 });
+
+const boardKey = 'barbew.board.latest';
+$('saveBoard').onclick = () => {
+  try {
+    if(localStorage.getItem(boardKey) && !confirm('แทนที่งานกระดานล่าสุดในเบราว์เซอร์นี้หรือไม่?')) return;
+    const copy = ink.cloneNode(true);
+    copy.querySelectorAll('[data-selected]').forEach(el=>el.removeAttribute('data-selected'));
+    localStorage.setItem(boardKey,JSON.stringify({problem:$('problem').value, drawing:new XMLSerializer().serializeToString(copy), color:$('color').value,scale:$('scale').value}));
+    message('บันทึกในเบราว์เซอร์นี้แล้ว • กดเปิดงานล่าสุดเพื่อเรียกคืน');
+  } catch { alert('บันทึกไม่ได้ กรุณาดาวน์โหลด PDF เพื่อเก็บงาน'); }
+};
+$('loadBoard').onclick = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(boardKey));
+    if(!saved) return alert('ยังไม่มีงานที่บันทึกในเบราว์เซอร์นี้');
+    if((ink.children.length || $('problem').value) && !confirm('เปิดงานที่บันทึกไว้แทนกระดานปัจจุบัน?')) return;
+    const parsed = new DOMParser().parseFromString(saved.drawing,'image/svg+xml');
+    for(const el of parsed.querySelectorAll('*')){
+      if(!['g','rect','ellipse','path','text'].includes(el.tagName)||el.namespaceURI!==paper.namespaceURI) throw Error();
+      for(const attr of [...el.attributes]){
+        if(!/^(xmlns|x|y|cx|cy|rx|ry|width|height|d|transform|fill|stroke|stroke-width|stroke-dasharray|stroke-linecap|stroke-linejoin|font-size|text-anchor|data-pen)$/.test(attr.name)||/url|\\/i.test(attr.value))el.removeAttribute(attr.name)
+      }
+    }
+    selectShape(null);
+    ink.replaceChildren(...parsed.documentElement.children);
+    $('problem').value=saved.problem;
+    $('color').value=saved.color;
+    $('scale').value=saved.scale;
+    undo.length=redo.length=0;
+    updateHistory();
+    message('เปิดงานแล้ว');
+  } catch {alert('ไม่สามารถเปิดไฟล์ที่บันทึกได้')}
+};
+$('color').addEventListener('change',()=>{
+  if(!selected?.isConnected || mode!=='move'||!selected.querySelector('text'))return;
+  const copy=selected.cloneNode(true), original=selected;
+  copy.setAttribute('stroke',$('color').value);
+  copy.querySelectorAll('text').forEach(el=>el.setAttribute('fill',$('color').value));
+  original.replaceWith(copy);
+  selectShape(copy);
+  change(original,copy);
+});
+$('boardPDF').onclick=async()=>{
+  const button=$('boardPDF');
+  button.disabled=true;
+  try {
+    const {PDFDocument}=await import('pdf-lib');
+    const svg=paper.cloneNode(true);
+    svg.removeAttribute('style');
+    svg.setAttribute('width',1200);
+    svg.setAttribute('height',840);
+    svg.style.fontFamily='Tahoma, sans-serif';
+    const image=new Image();
+    image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));
+    await image.decode();
+    const canvas=document.createElement('canvas');
+    canvas.width=2400;canvas.height=1697;
+    const ctx=canvas.getContext('2d');
+    ctx.scale(2,2);
+    ctx.fillStyle='white';ctx.fillRect(0,0,1200,850);
+    ctx.fillStyle='#192f58';ctx.font='bold 23px Tahoma,sans-serif';
+    let line='',lines=[];
+    for(const char of $('problem').value.trim()){
+      if(char==='\n'||ctx.measureText(line+char).width>1120){lines.push(line);line=''}
+      if(char!=='\n')line+=char;
+    }
+    if(line)lines.push(line);
+    const height=Math.min(270,lines.length*34);
+    if(lines.length){
+      ctx.save();ctx.scale(1,height/(lines.length*34));
+      lines.forEach((l,i)=>ctx.fillText(l,40,34+i*34));ctx.restore();
+    }
+    const h=812-height,w=h*1200/840;
+    ctx.drawImage(image,(1200-w)/2,height+18,w,h);
+    const pdf=await PDFDocument.create();
+    const png=await pdf.embedPng(canvas.toDataURL());
+    pdf.addPage([841.89,595.28]).drawImage(png,{width:841.89,height:595.28});
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(new Blob([await pdf.save()],{type:'application/pdf'}));
+    link.download='BarBew-board.pdf';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  } catch {alert('สร้าง PDF ไม่สำเร็จ กรุณาใช้ปุ่มพิมพ์')} finally {button.disabled=false}
+};
