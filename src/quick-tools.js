@@ -10,6 +10,7 @@ bar.innerHTML = `
   <button data-action="erase" aria-label="ยางลบ"><svg viewBox="0 0 24 24"><path d="m3 14 11-11 7 7-10 10H9z M8 9l7 7 M10 20h11"/></svg></button>
   <button class="colors" aria-label="เลือกสี" aria-expanded="false"><i></i></button>
   <button data-action="undo" aria-label="ย้อนกลับ"><svg viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M4 10h10q7 0 7 8"/></svg></button>
+  <button type="button" class="pencilMode" aria-label="เฉพาะ Apple Pencil" aria-pressed="false">Pencil<span>ปิด</span></button>
   <div class="swatches" hidden></div>`;
 document.body.append(bar);
 const find = s => bar.querySelector(s);
@@ -28,7 +29,39 @@ function controls() {
 }
 const active = el => el?.matches('.active,.on,[aria-pressed="true"]');
 const paint = el => el?.style.getPropertyValue("--paint") || el?.style.backgroundColor;
+const pencilMode = find(".pencilMode");
+function syncMode() {
+  const enabled = document.body.classList.contains("pencil-only");
+  pencilMode.setAttribute("aria-pressed", String(enabled));
+  pencilMode.querySelector("span").textContent = enabled ? "เปิด" : "ปิด";
+}
+pencilMode.onclick = () => {
+  closePanel();
+  // Use the main control so palm rejection, gestures and saved settings stay in sync.
+  document.querySelector('[data-pencil-setting="only"]')?.click();
+  syncMode();
+};
+// Handle a short finger tap even if the browser suppresses the synthetic click after drawing.
+let tap;
+pencilMode.addEventListener("touchstart", event => {
+  tap = event.touches.length === 1 ? event.touches[0] : null;
+}, {passive:true});
+pencilMode.addEventListener("touchcancel", () => { tap = null; });
+pencilMode.addEventListener("touchend", event => {
+  const start = tap;
+  tap = null;
+  if (!start || !event.cancelable) return;
+  event.preventDefault();
+  const end = event.changedTouches[0];
+  if (!event.touches.length && start.identifier === end.identifier &&
+      Math.hypot(end.clientX-start.clientX, end.clientY-start.clientY) < 10)
+    pencilMode.click();
+}, {passive:false});
+document.addEventListener("input", event => {
+  if (event.target.matches('[data-pencil-setting="only"]')) syncMode();
+});
 function sync() {
+  syncMode();
   const tools = controls();
   for (const action of ["pen","erase"])
     find("[data-action="+action+"]").setAttribute("aria-pressed",String(!!active(tools[action])));

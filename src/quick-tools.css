@@ -41,3 +41,11 @@
     border:3px solid transparent;border-right-color:currentColor;border-bottom-color:currentColor
   }
 }
+@media screen {
+  #quickTools .pencilMode {
+    width:50px;grid-template-rows:14px 16px;align-content:center;
+    font:600 12px/14px Tahoma,sans-serif;gap:0;white-space:nowrap
+  }
+  #quickTools .pencilMode span {font:700 12px/16px Tahoma,sans-serif;color:inherit}
+  #quickTools .pencilMode[aria-pressed=true] {background:#244399;color:white}
+}
