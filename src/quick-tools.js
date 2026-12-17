@@ -5,7 +5,7 @@ bar.id = "quickTools";
 bar.setAttribute("role", "group");
 bar.setAttribute("aria-label", "เครื่องมือเขียนแบบลอย");
 bar.innerHTML = `
-  <button class="handle" aria-label="ลากย้ายแถบเครื่องมือ" title="ลากย้าย">⠿</button>
+  <button class="handle" aria-label="ย่อแถบเครื่องมือ หรือลากเพื่อย้าย" aria-expanded="true">−</button>
   <button data-action="pen" aria-label="ปากกา"><svg viewBox="0 0 24 24"><path d="m4 16 12-12 4 4-12 12-5 1z M13 7l4 4"/></svg></button>
   <button data-action="erase" aria-label="ยางลบ"><svg viewBox="0 0 24 24"><path d="m3 14 11-11 7 7-10 10H9z M8 9l7 7 M10 20h11"/></svg></button>
   <button class="colors" aria-label="เลือกสี" aria-expanded="false"><i></i></button>
@@ -170,20 +170,44 @@ function fit() {
   place(position ? 6 + position.x*(b.right-6) : b.right,
         position ? b.top + position.y*(b.bottom-b.top) : b.top);
 }
+function toggleBar() {
+  closePanel();
+  const x = bar.offsetLeft, y = bar.offsetTop;
+  const folded = bar.classList.toggle("folded");
+  grip.textContent = folded ? "+" : "−";
+  grip.title = (folded ? "ขยาย" : "ย่อ") + "แถบเครื่องมือ หรือลากเพื่อย้าย";
+  grip.setAttribute("aria-label", grip.title);
+  grip.setAttribute("aria-expanded", String(!folded));
+  place(x,y);
+  rememberPosition();
+}
+// Pointer taps are handled on release. Keyboard and assistive clicks have no pointer sequence.
+grip.onclick = e => { if (e.detail === 0) toggleBar(); };
 grip.onpointerdown = e => {
   if (drag || e.button !== 0) return;
   e.preventDefault();
   closePanel();
-  drag = {id:e.pointerId,x:e.clientX-bar.offsetLeft,y:e.clientY-bar.offsetTop};
+  drag = {id:e.pointerId,startX:e.clientX,startY:e.clientY,moved:false,x:e.clientX-bar.offsetLeft,y:e.clientY-bar.offsetTop};
   grip.setPointerCapture(e.pointerId);
 };
 grip.onpointermove = e => {
   if (drag?.id !== e.pointerId) return;
+  if (!drag.moved && Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY) < 6) return;
+  drag.moved = true;
   place(e.clientX-drag.x,e.clientY-drag.y);
+  rememberPosition();
+};
+function rememberPosition() {
   const b = bounds();
   position = {x:(bar.offsetLeft-6)/Math.max(1,b.right-6),y:(bar.offsetTop-b.top)/Math.max(1,b.bottom-b.top)};
+}
+grip.onpointerup = e => {
+  if (drag?.id !== e.pointerId) return;
+  const tapped = !drag.moved && Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY) < 6;
+  drag = null;
+  if (tapped) toggleBar();
 };
-grip.onlostpointercapture = grip.onpointercancel = grip.onpointerup = e => {
+grip.onlostpointercapture = grip.onpointercancel = e => {
   if (drag?.id === e.pointerId) drag = null;
 };
 window.addEventListener("resize",fit);
