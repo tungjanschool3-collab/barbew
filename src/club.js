@@ -259,6 +259,27 @@ function auth(mode = "signin") {
         "<small>การทดลองไม่เก็บงานหลังปิดหน้า</small>",
     ) +
     "</div>";
+  if (!master && !activate) {
+    const field = $("password"), label = field.parentElement;
+    const wrap = document.createElement("div");
+    wrap.className = "passwordField";
+    label.htmlFor = field.id;
+    label.after(wrap);
+    const eye = document.createElement("button");
+    eye.type = "button";
+    eye.setAttribute("aria-controls", field.id);
+    eye.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg>';
+    wrap.append(field, eye);
+    const visibility = show => {
+      field.type = show ? "text" : "password";
+      eye.title = show ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน";
+      eye.setAttribute("aria-label", eye.title);
+      eye.classList.toggle("visible", show);
+    };
+    visibility(false);
+    eye.onclick = () => visibility(field.type === "password");
+    $("loginForm").addEventListener("submit", () => visibility(false));
+  }
   const joinArea=$("joinArea");
   if(joinArea) api("signupStatus").then(s=>{joinArea.hidden=!s.ready}).catch(()=>{});
   $("loginForm").onsubmit = async (e) => {

@@ -572,3 +572,11 @@ button.studentPrint {
 #joinStudent{background:#08785e;color:white}
 #joinArea[hidden]{display:none}
 .workPages{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}.workPages button{padding:6px;min-width:36px}.workPages button[aria-pressed=true]{background:#174a88;color:white}.workCanvas{overflow:auto}
+
+#loginForm label[for=password]{margin-bottom:0}
+.passwordField{position:relative;margin-bottom:10px}
+.passwordField input{width:100%;box-sizing:border-box;padding-right:52px;min-height:48px}
+.passwordField input::-ms-reveal{display:none}
+.passwordField button{position:absolute;right:3px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:42px;border:0;box-shadow:none;background:transparent;color:#225586;padding:0}
+.passwordField button:hover,.passwordField button.visible{background:#e8f4ff}
+.passwordField button:not(.visible) .slash{display:none}
