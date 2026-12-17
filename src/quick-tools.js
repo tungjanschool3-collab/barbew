@@ -151,7 +151,23 @@ document.addEventListener("keydown",e => {
   }
 });
 
+const layoutKey = "barbew.quickTools.layout.v1";
 let drag, position;
+function saveLayout() {
+  if (!position) return;
+  try {
+    localStorage.setItem(layoutKey, JSON.stringify({...position, folded:bar.classList.contains("folded")}));
+  } catch { /* Keep the current layout in memory if storage is unavailable. */ }
+}
+function restoreLayout() {
+  try {
+    const state = JSON.parse(localStorage.getItem(layoutKey));
+    if (!state || typeof state.folded !== "boolean" ||
+        ![state.x,state.y].every(n => Number.isFinite(n) && n >= 0 && n <= 1)) return;
+    position = {x:state.x, y:state.y};
+    setFolded(state.folded);
+  } catch { /* Ignore unreadable preferences. */ }
+}
 function bounds() {
   const top = document.getElementById("lessonClock").getBoundingClientRect().bottom + 6;
   const reserve = document.querySelector(".sheetPan") ? 32 : 0;
@@ -170,16 +186,20 @@ function fit() {
   place(position ? 6 + position.x*(b.right-6) : b.right,
         position ? b.top + position.y*(b.bottom-b.top) : b.top);
 }
-function toggleBar() {
-  closePanel();
-  const x = bar.offsetLeft, y = bar.offsetTop;
-  const folded = bar.classList.toggle("folded");
+function setFolded(folded) {
+  bar.classList.toggle("folded", folded);
   grip.textContent = folded ? "+" : "−";
   grip.title = (folded ? "ขยาย" : "ย่อ") + "แถบเครื่องมือ หรือลากเพื่อย้าย";
   grip.setAttribute("aria-label", grip.title);
   grip.setAttribute("aria-expanded", String(!folded));
+}
+function toggleBar() {
+  closePanel();
+  const x = bar.offsetLeft, y = bar.offsetTop;
+  setFolded(!bar.classList.contains("folded"));
   place(x,y);
   rememberPosition();
+  saveLayout();
 }
 // Pointer taps are handled on release. Keyboard and assistive clicks have no pointer sequence.
 grip.onclick = e => { if (e.detail === 0) toggleBar(); };
@@ -199,21 +219,26 @@ grip.onpointermove = e => {
 };
 function rememberPosition() {
   const b = bounds();
-  position = {x:(bar.offsetLeft-6)/Math.max(1,b.right-6),y:(bar.offsetTop-b.top)/Math.max(1,b.bottom-b.top)};
+  const ratio = (offset, range) => Math.max(0,Math.min(1,offset / Math.max(1,range)));
+  position = {x:ratio(bar.offsetLeft-6,b.right-6),y:ratio(bar.offsetTop-b.top,b.bottom-b.top)};
 }
 grip.onpointerup = e => {
   if (drag?.id !== e.pointerId) return;
   const tapped = !drag.moved && Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY) < 6;
   drag = null;
   if (tapped) toggleBar();
+  else saveLayout();
 };
 grip.onlostpointercapture = grip.onpointercancel = e => {
-  if (drag?.id === e.pointerId) drag = null;
+  if (drag?.id !== e.pointerId) return;
+  if (drag.moved) saveLayout();
+  drag = null;
 };
 window.addEventListener("resize",fit);
 window.addEventListener("writingmodechange",() => {
   closePanel();
   if (!document.body.classList.contains("writingMode")) return;
+  restoreLayout();
   sync();
   fit();
 });
