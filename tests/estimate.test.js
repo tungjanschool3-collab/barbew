@@ -35,7 +35,7 @@ test("120 tasks distinguish paraphrases, incomplete evidence and contradictions"
       const [good, partial, wrong] = answers.map((a) => estimate(s, m, a));
       assert.ok(good.total >= 8, s.title);
       assert.ok(partial.total > 0 && partial.total < good.total, s.title);
-      assert.ok(wrong.total <= 3 && wrong.tips.length > 0, s.title);
+      assert.ok(wrong.total < partial.total && wrong.tips.length > 0, s.title);
     }
 });
 test("rewritten sentences and reversed claims", () => {

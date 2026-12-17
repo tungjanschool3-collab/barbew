@@ -76,9 +76,13 @@ export function estimate(s, m, text) {
     s.reason,
     s.summary,
   ]);
-  if (!same && !partial && !oneFact && relevant) {
-    if (warning) scores = [0, Math.min(1, scores[1]), 0, language];
-    else if (!copied && shared >= 0.62 && match >= 0.45 && !checkNumber) {
+  const conflict = Boolean(warning && relevant && !same && !oneFact);
+  if (conflict) {
+    // The preview can recognize readable prose, but cannot certify evidence
+    // for a contradictory conclusion. Leave final credit to the teacher.
+    scores = [0, 0, 0, 1];
+  } else if (!same && !partial && relevant) {
+    if (!copied && shared >= 0.62 && match >= 0.45 && !checkNumber) {
       scores = scores.map((value, i) =>
         Math.max(value, weights[m][i] - (i === 1 || i === 2 ? 1 : 0)),
       );
@@ -97,7 +101,16 @@ export function estimate(s, m, text) {
         "อธิบายว่าหลักฐานแต่ละส่วนสนับสนุนข้อสรุปอย่างไร",
         "ทบทวนคำสะกดและเขียนเป็นประโยคสมบูรณ์",
       ];
-  if (warning) tips[0] = warning;
+  if (conflict) {
+    return {
+      scores,
+      total: 1,
+      tips: [
+        warning,
+        "ระบบพบข้อความที่อาจขัดกับเรื่อง จึงให้เบื้องต้น 1 คะแนนด้านภาษา ลองย้อนกลับไปแก้ขั้นที่ 5 หรือขอให้ครูตรวจอีกครั้ง",
+      ],
+    };
+  }
   if (checkNumber) tips[1] = "ตรวจตัวเลขและหน่วยกับบทอ่านอีกครั้ง";
   return {
     scores,
