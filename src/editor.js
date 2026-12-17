@@ -1054,8 +1054,10 @@ export class BarModelEditor {
     if (o.type === "ink") {
       ctx.translate(o.x, o.y);
       ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(0.01, 0);
+      // After erasing, each remaining fragment starts at its own first point.
+      const [startX, startY] = o.points[0];
+      ctx.moveTo(startX, startY);
+      ctx.lineTo(startX + 0.01, startY);
       for (const [x, y] of o.points) ctx.lineTo(x, y);
       ctx.lineJoin = ctx.lineCap = "round";
       if (selected) {

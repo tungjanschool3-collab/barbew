@@ -34,19 +34,59 @@ function sync() {
     find("[data-action="+action+"]").setAttribute("aria-pressed",String(!!active(tools[action])));
   colors.style.setProperty("--ink-color",tools.input?.value || paint([...tools.swatches].find(active)) || "#193460");
 }
-function closeColors() {
+function closePanel() {
   palette.hidden = true;
-  colors.setAttribute("aria-expanded","false");
+  palette.removeAttribute("data-size");
+  for (const trigger of bar.querySelectorAll("[aria-expanded]"))
+    trigger.setAttribute("aria-expanded","false");
+}
+function showPanel(trigger) {
+  palette.hidden = false;
+  trigger.setAttribute("aria-expanded","true");
+  palette.classList.toggle("above",bar.getBoundingClientRect().bottom + palette.offsetHeight + 12 > innerHeight);
+}
+function showSize(button) {
+  const key = button.dataset.action === "pen" ? "pen" : "rubber";
+  const source = document.querySelector('[data-pencil-setting="'+key+'"]');
+  if (!source) return;
+  palette.dataset.size = key;
+  const label = document.createElement("label");
+  label.htmlFor = "quickWidth";
+  label.textContent = "ขนาด" + button.getAttribute("aria-label");
+  const slider = document.createElement("input");
+  slider.type = "range";
+  slider.id = label.htmlFor;
+  slider.min = source.min;
+  slider.max = source.max;
+  slider.step = source.step || "1";
+  slider.value = source.value;
+  const value = document.createElement("output");
+  value.value = slider.value;
+  slider.oninput = () => {
+    value.value = source.value = slider.value;
+    source.dispatchEvent(new Event("input",{bubbles:true}));
+  };
+  palette.replaceChildren(label,value,slider);
+  showPanel(button);
 }
 for (const button of bar.querySelectorAll("[data-action]")) {
+  const adjustable = button.dataset.action !== "undo";
+  if (adjustable) {
+    button.setAttribute("aria-expanded","false");
+    button.title += " · ปรับขนาด";
+  }
   button.onclick = () => {
-    closeColors();
+    const wasOpen = button.getAttribute("aria-expanded") === "true";
+    closePanel();
+    if (wasOpen) return;
     controls()[button.dataset.action]?.click();
     sync();
+    if (adjustable) showSize(button);
   };
 }
 colors.onclick = () => {
-  if (!palette.hidden) return closeColors();
+  if (colors.getAttribute("aria-expanded") === "true") return closePanel();
+  closePanel();
   const tools = controls();
   palette.replaceChildren();
   const choices = tools.input ? ["#193460","#dc2626","#047857","#2563eb","#9333ea","#ea580c","#0e7490","#db2777","#000000","#ffffff"] : [...tools.swatches];
@@ -61,21 +101,19 @@ colors.onclick = () => {
         tools.input.value = color;
         tools.input.dispatchEvent(new Event("change",{bubbles:true}));
       } else choice.click();
-      closeColors();
+      closePanel();
       sync();
     };
     palette.append(button);
   });
-  palette.hidden = false;
-  colors.setAttribute("aria-expanded","true");
-  palette.classList.toggle("above",bar.getBoundingClientRect().bottom + palette.offsetHeight + 12 > innerHeight);
+  showPanel(colors);
 };
 document.addEventListener("pointerdown",e => {
-  if (!palette.hidden && !bar.contains(e.target)) closeColors();
+  if (!palette.hidden && !bar.contains(e.target)) closePanel();
 },true);
 document.addEventListener("keydown",e => {
   if (e.key === "Escape" && !palette.hidden) {
-    closeColors();
+    closePanel();
     e.stopImmediatePropagation();
   }
 });
@@ -94,7 +132,7 @@ function place(x,y) {
 }
 function fit() {
   if (!bar.offsetWidth) return;
-  closeColors();
+  closePanel();
   const b = bounds();
   place(position ? 6 + position.x*(b.right-6) : b.right,
         position ? b.top + position.y*(b.bottom-b.top) : b.top);
@@ -102,7 +140,7 @@ function fit() {
 grip.onpointerdown = e => {
   if (drag || e.button !== 0) return;
   e.preventDefault();
-  closeColors();
+  closePanel();
   drag = {id:e.pointerId,x:e.clientX-bar.offsetLeft,y:e.clientY-bar.offsetTop};
   grip.setPointerCapture(e.pointerId);
 };
@@ -117,7 +155,7 @@ grip.onlostpointercapture = grip.onpointercancel = grip.onpointerup = e => {
 };
 window.addEventListener("resize",fit);
 window.addEventListener("writingmodechange",() => {
-  closeColors();
+  closePanel();
   if (!document.body.classList.contains("writingMode")) return;
   sync();
   fit();
