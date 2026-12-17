@@ -25,7 +25,7 @@ export function clearSession() {
     if (key.startsWith("bb.")) sessionStorage.removeItem(key);
 }
 export async function signIn(arg) {
-  const a = await api(arg.code ? "activate" : "signin", arg);
+  const a = await api(arg.signup ? "signup" : arg.code ? "activate" : "signin", arg);
   const r = await fetch("/api/wat-cloud", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

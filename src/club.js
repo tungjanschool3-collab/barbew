@@ -185,7 +185,8 @@ function page() {
 }
 function auth(mode = "signin") {
   page();
-  const activate = mode === "activate",
+  const signup = mode === "signup",
+    activate = mode === "activate",
     master = mode === "admin",
     reading = location.hash === "#thai" && mode === "signin";
   hub.innerHTML =
@@ -200,7 +201,7 @@ function auth(mode = "signin") {
     '<div class="pair">' +
     wrap(
       "<h2>" +
-        (master ? "ยืนยันรหัสผู้ดูแล" : activate ? "เปิดใช้บัตรจากครู" : "เข้าสู่ระบบ") +
+        (signup ? "สมัครสมาชิกนักเรียน" : master ? "ยืนยันรหัสผู้ดูแล" : activate ? "เปิดใช้บัตรจากครู" : "เข้าสู่ระบบ") +
         '</h2><form id="loginForm">' +
         (master
           ? input(
@@ -210,13 +211,19 @@ function auth(mode = "signin") {
               "password",
               'inputmode="numeric" required maxlength="9"',
             )
-          : input(
+          : (signup ?
+              input("studentName","ชื่อ–นามสกุล","","text",'required maxlength="50" autocomplete="name"') +
+              '<div class="student-fields">' +
+              input("studentRoom","ชั้น / ห้อง","","text",'required maxlength="15" placeholder="เช่น ป.6/1"') +
+              input("studentSeat","เลขที่","","text",'required inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3"') + '</div>' : "") +
+            input(
               "login",
-              "รหัสสมาชิก",
+              signup ? "รหัสนักเรียน" : "รหัสนักเรียน / รหัสสมาชิก",
               "",
               "text",
-              'required autocomplete="username"',
+              signup ? 'required autocomplete="username" minlength="3" maxlength="32" placeholder="ใช้เข้าสู่ระบบครั้งถัดไป"' : 'required autocomplete="username"',
             ) +
+            (signup ? input("studentSchool","โรงเรียน","","text",'required maxlength="100" autocomplete="organization"') : "") +
             (activate
               ? input(
                   "activation",
@@ -228,31 +235,32 @@ function auth(mode = "signin") {
               : "") +
             input(
               "password",
-              activate ? "ตั้งรหัสผ่านอย่างน้อย 8 ตัว" : "รหัสผ่าน",
+              activate || signup ? "ตั้งรหัสผ่านอย่างน้อย 8 ตัว" : "รหัสผ่าน",
               "",
               "password",
-              'required minlength="8" maxlength="120"',
+              'required minlength="8" maxlength="120" autocomplete="' + (signup || activate ? "new-password" : "current-password") + '"',
             ) +
             (activate
               ? input("again", "ยืนยันรหัสผ่าน", "", "password", "required")
               : "")) +
         '<p id="loginError" role="alert"></p><button class="primary" id="go">' +
-        (activate ? "เปิดใช้และเข้าสู่ระบบ" : "เข้าสู่ระบบ") +
+        (signup ? "สมัครและเข้าสู่ระบบ" : activate ? "เปิดใช้และเข้าสู่ระบบ" : "เข้าสู่ระบบ") +
         "</button></form>" +
-        row(
-          btn(
-            activate || master ? "กลับไปเข้าสู่ระบบ" : "ครั้งแรก / ได้รหัสใหม่จากครู",
-            () => auth(activate || master ? "signin" : "activate"),
-          ),
-        ),
+        (activate || master || signup ? row(btn("กลับไปเข้าสู่ระบบ", () => auth())) :
+          '<div id="joinArea" hidden>' + row(btn("สมัครสมาชิกนักเรียน", () => auth("signup"),"primary",'id="joinStudent"')) + '</div>'),
     ) +
     wrap(
-      "<h2>บัญชีของโรงเรียน</h2><p>รับบัตรจากครูแล้วตั้งรหัสผ่านส่วนตัว หากลืมรหัสให้แจ้งชื่อ ชั้น และเลขที่กับครู งานที่บันทึกไว้ยังอยู่ในบัญชีเดิม</p><p>เมื่อใช้เครื่องร่วมกัน ให้ออกจากระบบก่อนส่งต่อเครื่อง</p>" +
+      '<span class="fram-emblem fram-greeting"><img src="/fram-teacher.jpeg" alt="ครูบิว FramMATH"></span>' +
+        (signup ? "<h2>เริ่มเรียนได้ทันที</h2><p>ใช้รหัสนักเรียนและรหัสผ่านที่ตั้งเองเพื่อกลับมาดูงานของคุณ ไม่ต้องใช้อีเมลหรือรหัสเปิดใช้</p>" :
+        "<h2>บัญชีของโรงเรียน</h2><p>ใช้บัญชีเดิมเพื่อดูงานที่บันทึกไว้ หากลืมรหัสผ่านให้ติดต่อครู เมื่อใช้เครื่องร่วมกันอย่าลืมออกจากระบบ</p>" +
+        '<details><summary>ช่วยเหลือบัญชีเดิม</summary>' + row(btn("ใช้บัตรเปิดบัญชีหรือกู้บัญชีเดิม", () => auth("activate"))) + '</details>') +
         row(btn("Admin • จัดการระบบ", () => auth("admin"))) +
         row(link("ทดลองวาดบาร์", "/")) +
         "<small>การทดลองไม่เก็บงานหลังปิดหน้า</small>",
     ) +
     "</div>";
+  const joinArea=$("joinArea");
+  if(joinArea) api("signupStatus").then(s=>{joinArea.hidden=!s.ready}).catch(()=>{});
   $("loginForm").onsubmit = async (e) => {
     e.preventDefault();
     $("go").disabled = true;
@@ -272,6 +280,7 @@ function auth(mode = "signin") {
         login: val("login").toLowerCase(),
         password,
         code: activate ? val("activation") : "",
+        ...(signup ? {signup:true,name:val("studentName"),room:val("studentRoom"),seat:val("studentSeat"),school:val("studentSchool")} : {}),
       });
       me = member();
       if (me?.staff && me.adminVerified) {
@@ -378,7 +387,7 @@ function tickets(cards) {
               E(c.login) +
               "<br>รหัสเปิดใช้ <code>" +
               E(c.code.match(/.{4}/g).join("-")) +
-              "</code><br><small>เลือก ครั้งแรก / ได้รหัสใหม่จากครู แล้วตั้งรหัสผ่าน</small>",
+              "</code><br><small>เลือก ช่วยเหลือบัญชีเดิม → ใช้บัตรเปิดบัญชีหรือกู้บัญชีเดิม แล้วตั้งรหัสผ่าน</small>",
             "panel ticket",
           ),
         )

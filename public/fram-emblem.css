@@ -1,0 +1,14 @@
+/* Keep the supplied artwork intact. Light catches on the gold star. */
+.fram-emblem{display:inline-grid;position:relative;isolation:isolate;place-items:center;vertical-align:middle;overflow:hidden;background:#fff;border-radius:50%;width:58px;height:58px;box-shadow:0 2px 7px #8a542029}
+.fram-emblem img{display:block;width:100%;height:100%;object-fit:contain}
+.fram-emblem::after,#logo3d::after{position:absolute;content:"";pointer-events:none;top:36%;left:25%;width:12%;height:12%;background:#fff9bf;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 38%);opacity:0}
+#logo3d{position:relative;overflow:hidden;background:#fff}
+#logo3d:has(img:not([src="/fram-teacher.jpeg"]))::after{display:none}
+.fram-greeting{display:block;margin:0 auto 8px;width:min(170px,42vw);height:auto;aspect-ratio:1;border-radius:22%;box-shadow:none}
+@media (prefers-reduced-motion:no-preference){
+.fram-emblem img,#logo3d img[src="/fram-teacher.jpeg"]{transform-origin:50% 78%;animation:framNod 5.6s ease-in-out infinite}
+.fram-emblem::after,#logo3d::after{animation:framTwinkle 5.6s ease-in-out infinite}
+@keyframes framNod{0%,100%{transform:scale(1.07)}35%{transform:translateY(-2%) rotate(-2deg) scale(1.09)}53%{transform:rotate(1deg) scale(1.07)}68%{transform:translateY(-1%) rotate(-.6deg) scale(1.08)}}
+@keyframes framTwinkle{0%,24%,55%,100%{opacity:0;transform:scale(.2)}37%{opacity:1;transform:scale(1.25) rotate(16deg)}}
+}
+@media print{.fram-emblem img,#logo3d img{animation:none!important}}

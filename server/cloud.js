@@ -2,7 +2,7 @@ import { scryptSync } from "node:crypto";
 export async function requestCloud(op, token, arg = {}, club = false) {
   const response = await fetch(
     "https://ynllscjnxjnizdakjyee.supabase.co/rest/v1/rpc/" +
-      (club === "liveWat" ? "barb_live_wat" : club === "monthly" ? "barb_monthly_time" : club === "attendance" ? "barb_member_time" : club === "reading"
+      (club === "studentJoin" ? "barb_student_join" : club === "liveWat" ? "barb_live_wat" : club === "monthly" ? "barb_monthly_time" : club === "attendance" ? "barb_member_time" : club === "reading"
         ? "barb_reading"
         : club
           ? "barbew_club"

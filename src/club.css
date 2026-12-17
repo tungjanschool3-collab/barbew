@@ -567,3 +567,7 @@ button.studentPrint {
 @media(max-width: 600px) {
   [data-print] { flex: 1 1 125px; }
 }
+.student-fields{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}
+.student-fields label{min-width:0}
+#joinStudent{background:#08785e;color:white}
+#joinArea[hidden]{display:none}

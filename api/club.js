@@ -24,7 +24,12 @@ export default async function handler(req, res) {
   const call = (op, arg) =>
     requestCloud(op, token, arg, op.startsWith("reading") ? "reading" : true);
   try {
-    if (pin !== undefined || ["signin", "activate"].includes(op)) {
+    if (op === "signupStatus") {
+      const status = await requestCloud("status", "", {}, "studentJoin").catch(() => null);
+      return res.json({ready:status?.ready === true});
+    }
+    if (op === "signup" && pin !== undefined) return denied();
+    if (pin !== undefined || ["signin", "activate", "signup"].includes(op)) {
       const ip = req.headers["x-real-ip"] || req.socket.remoteAddress;
       const a = attempts.get(ip) || { until: Date.now() + 60000, count: 0 };
       if (a.until < Date.now()) {
@@ -49,6 +54,17 @@ export default async function handler(req, res) {
         )
           return fail(400, "รหัสสมาชิก 3–32 ตัว และรหัสผ่าน 8–120 ตัว");
         const next = scryptSync(password, "bb2:" + login, 16).toString("hex");
+        if (op === "signup") {
+          const field = key => typeof arg[key] === "string" ? arg[key].trim() : "";
+          const name=field("name"),room=field("room"),school=field("school"),seat=field("seat").replace(/^0+/, "");
+          if(typeof login !== "string" || ["admin","administrator"].includes(login) ||
+            !name || name.length>50 || !room || room.length>15 || !school || school.length>100 ||
+            !/^[1-9]\d{0,2}$/.test(seat) || password.trim().length<8)
+            return fail(400,"ตรวจชื่อ ชั้น เลขที่ โรงเรียน และรหัสผ่านอย่างน้อย 8 ตัว");
+          const joined = await requestCloud("signup",next,{name,room,school,seat,login},"studentJoin");
+          if(joined?.duplicate) return fail(409,"รหัสนักเรียนหรือเลขที่ในห้องนี้มีบัญชีแล้ว ลองเข้าสู่ระบบหรือติดต่อครู");
+          if(!joined?.ok) return fail(400,"ตรวจข้อมูลการสมัครอีกครั้ง");
+        }
         if (op === "activate") {
           token = String(code).toLowerCase().replace(/[\s-]/g, "");
           if (
