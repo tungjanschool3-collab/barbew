@@ -571,3 +571,4 @@ button.studentPrint {
 .student-fields label{min-width:0}
 #joinStudent{background:#08785e;color:white}
 #joinArea[hidden]{display:none}
+.workPages{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}.workPages button{padding:6px;min-width:36px}.workPages button[aria-pressed=true]{background:#174a88;color:white}.workCanvas{overflow:auto}

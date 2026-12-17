@@ -13,7 +13,7 @@ export function cloudWork(tool, snapshot, restore) {
   }
   const label=tool==='board'?'กระดาน':'สไลด์ทศนิยม 16 หน้า'
   const existing=new URLSearchParams(location.search).get('book')
-  mount.innerHTML='<input maxlength="86" aria-label="ชื่อผลงาน" placeholder="ตั้งชื่อผลงาน"><button id="saveCloud">บันทึกเข้าคลัง</button><span role="status"></span><button id="copyCloud" hidden>บันทึกเป็นสำเนา</button><a href="/club/#books">คลังงาน</a><a href="./">งานใหม่</a>'
+  mount.innerHTML='<input maxlength="86" aria-label="ชื่อผลงาน" placeholder="ตั้งชื่อผลงาน"><button id="saveCloud">บันทึกเข้าคลัง</button><span role="status"></span><button id="copyCloud" hidden>บันทึกเป็นสำเนา</button><a href="/club/#books">คลังงาน</a><a href="./">งานใหม่</a><button id="sendCloud">ส่งครู</button>'
   const [title,save,status,copy]=mount.children
   let id=existing||crypto.randomUUID(),ver=0,timer,dirty=false,busy=false,ready=!existing,blocked=false
   const key=label+' • '
@@ -53,6 +53,25 @@ export function cloudWork(tool, snapshot, restore) {
       status.textContent=e.message
       copy.hidden=false
     }finally{busy=false;save.disabled=blocked}
+  }
+  const send=mount.querySelector('#sendCloud')
+  send.onclick=async()=>{
+    if(!ready||blocked||send.disabled)return
+    if(!confirm('ส่งสำเนา'+label+'ให้ครูตรวจ? ต้นฉบับยังเปิดแก้ไขได้'))return
+    send.disabled=true
+    document.body.inert=true
+    try{
+      if(busy)await pending
+      if(blocked)return
+      if(dirty||!ver)await write()
+      if(dirty||blocked||!ver)return
+      const work=snapshot()
+      status.textContent='กำลังส่งครู…'
+      await api('write',{id:crypto.randomUUID(),ver:0,kind:'bar',parent:id,
+        title:key+(title.value.trim()||'ไม่มีชื่อ'),body:{tool,work,finished:true},send:true})
+      location.href='/club/#books'
+    }catch(e){status.textContent='ส่งไม่สำเร็จ • '+e.message}
+    finally{document.body.inert=false;send.disabled=false}
   }
   save.onclick=write
   copy.onclick=()=>{

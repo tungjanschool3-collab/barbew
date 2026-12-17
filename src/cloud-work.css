@@ -5,3 +5,4 @@
 .cloudWork button:disabled{opacity:.6}
 @media print{.cloudWork{display:none}}
 .writingMode .cloudWork{display:none}
+#sendCloud{background:#ffd556;color:#172b49;font-weight:bold}

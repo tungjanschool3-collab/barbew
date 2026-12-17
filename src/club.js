@@ -937,8 +937,9 @@ const itemPDF = async (items, profile) =>
 async function openDoc(d) {
   const b = await call("read", { id: d.id }),
     v = b.body;
-  if (b.kind==="bar" && ["board","decimal"].includes(v.tool)) {
-    if (admin) return notify("งานร่างส่วนตัวของสมาชิก")
+  const visual=b.kind==="bar" && ["board","decimal"].includes(v.tool);
+  if (visual && !b.sent) {
+    if (admin || (staff() && d.login!==me.login)) return notify("งานร่างส่วนตัวของสมาชิก")
     location.href="/"+v.tool+"/?book="+encodeURIComponent(b.id)
     return
   }
@@ -960,7 +961,9 @@ async function openDoc(d) {
       });
     if (b.kind === "bar") location.href = "/?copy=" + b.id;
   };
-  if (b.kind === "wat" || b.kind === "paper") {
+  if (visual) {
+    content=wrap('<div id="workPreview"></div>')
+  } else if (b.kind === "wat" || b.kind === "paper") {
     const items = b.kind === "paper" ? [v.item] : v.items;
     solutions = items;
     const profile = v.profile || d.profile;
@@ -1063,6 +1066,11 @@ async function openDoc(d) {
     (staff() && (b.kind === "wat" || (b.sent && ["thai", "bar", "paper"].includes(b.kind)))
       ? grading(b)
       : "");
+  if (visual) {
+    const {previewWork}=await import('./work-preview.js')
+    const host=$('workPreview')
+    if(host)await previewWork(host,v)
+  }
   if (solutions) showSolutions(hub, solutions);
   if (live) {
     const arg = { id: b.id, since: b.ver };

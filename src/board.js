@@ -1,3 +1,4 @@
+import {cleanDrawing, renderBoard} from './work-render.js'
 import {cloudWork} from './cloud-work.js'
 import "./lesson-clock.js";
 import { drawingView, settings, sweep, cut } from "./pencil.js";
@@ -440,33 +441,7 @@ $('boardPDF').onclick=async()=>{
   button.disabled=true;
   try {
     const {PDFDocument}=await import('pdf-lib');
-    const svg=paper.cloneNode(true);
-    svg.removeAttribute('style');
-    svg.setAttribute('width',1200);
-    svg.setAttribute('height',840);
-    svg.style.fontFamily='Tahoma, sans-serif';
-    const image=new Image();
-    image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));
-    await image.decode();
-    const canvas=document.createElement('canvas');
-    canvas.width=2400;canvas.height=1697;
-    const ctx=canvas.getContext('2d');
-    ctx.scale(2,2);
-    ctx.fillStyle='white';ctx.fillRect(0,0,1200,850);
-    ctx.fillStyle='#192f58';ctx.font='bold 23px Tahoma,sans-serif';
-    let line='',lines=[];
-    for(const char of $('problem').value.trim()){
-      if(char==='\n'||ctx.measureText(line+char).width>1120){lines.push(line);line=''}
-      if(char!=='\n')line+=char;
-    }
-    if(line)lines.push(line);
-    const height=Math.min(270,lines.length*34);
-    if(lines.length){
-      ctx.save();ctx.scale(1,height/(lines.length*34));
-      lines.forEach((l,i)=>ctx.fillText(l,40,34+i*34));ctx.restore();
-    }
-    const h=812-height,w=h*1200/840;
-    ctx.drawImage(image,(1200-w)/2,height+18,w,h);
+    const canvas=await renderBoard(paper,$('problem').value);
     const pdf=await PDFDocument.create();
     const png=await pdf.embedPng(canvas.toDataURL());
     pdf.addPage([841.89,595.28]).drawImage(png,{width:841.89,height:595.28});
@@ -482,15 +457,9 @@ function boardSnapshot(){
   return {problem:$('problem').value, drawing:new XMLSerializer().serializeToString(copy), color:$('color').value,scale:$('scale').value,expression:$('expression').value,snap:$('snap').checked,weight:$('weight').value}
 }
 function restoreBoard(saved){
-    const parsed = new DOMParser().parseFromString(saved.drawing,'image/svg+xml');
-    for(const el of parsed.querySelectorAll('*')){
-      if(!['g','rect','ellipse','path','text'].includes(el.tagName)||el.namespaceURI!==paper.namespaceURI) throw Error();
-      for(const attr of [...el.attributes]){
-        if(!/^(xmlns|x|y|cx|cy|rx|ry|width|height|d|transform|fill|stroke|stroke-width|stroke-dasharray|stroke-linecap|stroke-linejoin|font-size|text-anchor|data-pen)$/.test(attr.name)||/url|\\/i.test(attr.value))el.removeAttribute(attr.name)
-      }
-    }
+    const drawing=cleanDrawing(saved);
     selectShape(null);
-    ink.replaceChildren(...parsed.documentElement.children);
+    ink.replaceChildren(...drawing.children);
     $('problem').value=saved.problem;
     $('color').value=saved.color;
     $('scale').value=saved.scale;

@@ -1,3 +1,4 @@
+import {drawSlide} from './work-render.js'
 import {cloudWork} from './cloud-work.js'
 import {member} from './member.js'
 let notifyCloud
@@ -61,40 +62,7 @@ function fit() {
   C.style.height = (w * 9) / 16 + "px";
 }
 new ResizeObserver(fit).observe(C.parentElement);
-function draw(c, i) {
-  c.fillStyle = "white";
-  c.fillRect(0, 0, 1920, 1080);
-  if (!imgs[i].naturalWidth) return;
-  c.drawImage(imgs[i], 0, 0, 1920, 1080);
-  if (i === 2) {
-    c.fillStyle = "#fff";
-    c.fillRect(1101, 640, 46, 55);
-    c.fillRect(1170, 640, 48, 55);
-    c.fillStyle = "#155bb8";
-    c.font = "36px Arial";
-    c.fillText("9", 1115, 678);
-    c.fillText("6", 1185, 678);
-  }
-  for (const o of data.pages[i]) {
-    c.fillStyle = c.strokeStyle = o.color;
-    if (o.text) {
-      c.font = "bold " + o.size + "px Tahoma, sans-serif";
-      c.textBaseline = "alphabetic";
-      o.text
-        .split("\n")
-        .forEach((line, j) =>
-          c.fillText(line, o.x, o.y + j * o.size * 1.38, 1920 - o.x),
-        );
-    } else {
-      c.lineWidth = o.size / 7;
-      c.lineCap = c.lineJoin = "round";
-      c.beginPath();
-      c.moveTo(...o.pts[0]);
-      for (let pt of o.pts) c.lineTo(...pt);
-      c.stroke();
-    }
-  }
-}
+function draw(c,i){drawSlide(c,i,data,imgs[i])}
 function redraw() {
   draw(ctx, p);
   $("undo").disabled = !historyBack.length;
