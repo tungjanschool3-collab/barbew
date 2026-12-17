@@ -33,6 +33,11 @@ output {overflow-wrap:anywhere;color:#076352}
 .controls {padding:10px 14px;gap:14px;border-bottom:1px solid #dae3ef;font-size:14px}
 #hint {color:#176755}
 #paper {display:block;width:100%;touch-action:none;cursor:crosshair;user-select:none}
+#ink > g {cursor:grab}
+#ink > g:active {cursor:grabbing}
+#ink :is(rect,ellipse,polygon) {pointer-events:all}
+#ink [data-selected] {outline:2px dashed #168379;outline-offset:5px}
+#paper:focus {outline:none}
 #printed {display:none}
 @media(max-width:800px) {
   main {grid-template-columns:1fr;padding:8px;gap:8px}
@@ -43,6 +48,7 @@ output {overflow-wrap:anywhere;color:#076352}
   textarea {font-size:18px}
 }
 @media print {
+  #ink [data-selected] {outline:none}
   @page {size:landscape;margin:10mm}
   header,aside,.controls,textarea {display:none}
   main,#printed {display:block;padding:0}

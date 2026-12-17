@@ -9,6 +9,39 @@ const tools = {
   cone:'กรวย', sphere:'ทรงกลม',
 };
 let mode, drag, pending, field = $('problem');
+let selected, clipboard;
+function selectShape(group) {
+  selected?.removeAttribute('data-selected');
+  selected = group;
+  selected?.setAttribute('data-selected', 'true');
+}
+paper.setAttribute('tabindex','0');
+document.addEventListener('keydown', event => {
+  if (drag || !(event.ctrlKey || event.metaKey) || event.altKey ||
+      event.target.closest('input,textarea,select,[contenteditable]')) return;
+  const key = event.key.toLowerCase();
+  if (key === 'c' && selected?.parentNode === ink) {
+    event.preventDefault();
+    clipboard = selected.cloneNode(true);
+    message('คัดลอกแล้ว · กด Ctrl+V เพื่อวาง');
+  }
+  if (key === 'v' && clipboard) {
+    event.preventDefault();
+    const copy = clipboard.cloneNode(true);
+    ink.append(copy);
+    const box = copy.getBoundingClientRect();
+    const bounds = paper.getBoundingClientRect();
+    const step = $('snap').checked ? 40 : 24;
+    const offset = step * bounds.width / 1200;
+    const dx = box.right + offset <= bounds.right ? step : -step;
+    const dy = box.bottom + offset <= bounds.bottom ? step : -step;
+    copy.setAttribute('transform','translate('+dx+' '+dy+') '+(copy.getAttribute('transform') || ''));
+    selectShape(copy);
+    clipboard = copy.cloneNode(true);
+    change(null,copy);
+    message('วางแล้ว · กดค้างแล้วลากเพื่อย้าย');
+  }
+});
 const undo = [], redo = [];
 const message = text => { $('hint').textContent = text; };
 function choose(key) {
@@ -42,6 +75,7 @@ function change(before, after) {
 function travel(source, destination, side) {
   if (drag || !source.length) return;
   const action = source.pop();
+  selectShape(null);
   destination.push(action);
   if (action.cleared) {
     ink.replaceChildren(...(side === 'before' ? action.cleared : []));
@@ -53,12 +87,14 @@ function travel(source, destination, side) {
   if (current && previous) current.replaceWith(previous);
   else if (current) current.remove();
   else ink.insertBefore(previous, action.next?.parentNode === ink ? action.next : null);
+  selectShape(previous);
   updateHistory();
 }
 $('undo').onclick = () => travel(undo, redo, 'before');
 $('redo').onclick = () => travel(redo, undo, 'after');
 $('clear').onclick = () => {
   if (!drag && ink.childElementCount && confirm('ล้างภาพวาดทั้งหมดบนกระดาน?')) {
+    selectShape(null);
     undo.push({cleared:[...ink.children]});
     ink.replaceChildren();
     redo.length = 0;
@@ -238,10 +274,12 @@ function paint(group, start, end) {
 
 paper.addEventListener('pointerdown', event => {
   if (drag || event.button !== 0) return;
+  paper.focus({preventScroll:true});
   const start = point(event);
   let group = event.target;
   while (group && group.parentNode !== ink) group = group.parentNode;
-  if (mode === 'erase' || mode === 'move') {
+  selectShape(null);
+  if (mode === 'erase' || mode === 'move' || (group && mode !== 'stamp' && !event.shiftKey)) {
     if (!group) return;
     if (mode === 'erase') {
       change(group,null);
@@ -251,12 +289,14 @@ paper.addEventListener('pointerdown', event => {
     }
     const copy = group.cloneNode(true);
     group.replaceWith(copy);
+    selectShape(copy);
     drag = {start, group:copy, before:group, transform:group.getAttribute('transform') || ''};
   } else {
     group = node('g',{stroke:$('color').value,'stroke-width':$('weight').value,
       fill:'none','stroke-linecap':'round','stroke-linejoin':'round'},ink);
     if (mode === 'stamp') {
       paint(group,start,start);
+      selectShape(group);
       change(null,group);
       choose('move');
       return;
@@ -286,12 +326,19 @@ paper.addEventListener('pointerup',event => {
   draw(event);
   const {group,before} = drag;
   if (!group.childElementCount) group.remove();
-  else change(before,group);
+  else if (before && point(event).every((value,i) => value === drag.start[i])) {
+    group.replaceWith(before);
+    selectShape(before);
+  } else {
+    selectShape(group);
+    change(before,group);
+  }
   drag = null;
 });
 paper.addEventListener('lostpointercapture', event => {
   if (drag?.id !== event.pointerId) return;
   if (drag.before) drag.group.replaceWith(drag.before);
   else drag.group.remove();
+  selectShape(drag.before);
   drag = null;
 });
