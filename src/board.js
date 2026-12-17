@@ -1,8 +1,9 @@
+import { settings, sweep, cut } from "./pencil.js";
 const $ = id => document.getElementById(id);
 const paper = $('paper');
 const ink = $('ink');
 const tools = {
-  pen:'ปากกา', move:'ย้าย', erase:'ลบรูป', measure:'วัดระยะ',
+  pen:'ปากกา', rubber:'ยางลบ', move:'ย้าย', erase:'ลบรูป', measure:'วัดระยะ',
   line:'เส้นตรง', segment:'ส่วนของเส้นตรง', parallel:'เส้นขนาน', ray:'รังสี',
   rect:'สี่เหลี่ยมผืนผ้า', square:'จัตุรัส', triangle:'สามเหลี่ยม', circle:'วงกลม',
   oval:'วงรี', trapezoid:'สี่เหลี่ยมคางหมู', cube:'ลูกบาศก์', cylinder:'ทรงกระบอก',
@@ -49,6 +50,7 @@ function choose(key) {
   for (const button of $('tools').children)
     button.setAttribute('aria-pressed', String(button.value === key));
   message(key === 'stamp' ? 'แตะตำแหน่งที่ต้องการวาง' :
+    key === 'rubber' ? 'ลากเพื่อลบเฉพาะลายปากกา' :
     key === 'erase' ? 'แตะรูปหรือเส้นเพื่อลบ' :
     key === 'move' ? 'ลากสิ่งที่ต้องการย้าย' : tools[key] + ' · ลากบนกระดาน');
 }
@@ -77,6 +79,11 @@ function travel(source, destination, side) {
   const action = source.pop();
   selectShape(null);
   destination.push(action);
+  if (action.strokes) {
+    ink.replaceChildren(...action[side]);
+    updateHistory();
+    return;
+  }
   if (action.cleared) {
     ink.replaceChildren(...(side === 'before' ? action.cleared : []));
     updateHistory();
@@ -191,7 +198,7 @@ function label(group, text, x, y, size = 32) {
 }
 function point(event) {
   const p = new DOMPoint(event.clientX,event.clientY).matrixTransform(paper.getScreenCTM().inverse());
-  const step = $('snap').checked && mode !== 'pen' ? 40 : 1;
+  const step = $('snap').checked && mode !== 'pen' && mode !== 'rubber' ? 40 : 1;
   return [Math.round(p.x/step)*step,Math.round(p.y/step)*step];
 }
 function paint(group, start, end) {
@@ -272,6 +279,27 @@ function paint(group, start, end) {
   }
 }
 
+function eraseAt(end) {
+  const radius = settings.rubber / 2;
+  const active = drag.strokes;
+  sweep(drag.last, end, radius, (x,y) => {
+    for (const stroke of [...active]) {
+      const { group, dx, dy } = stroke;
+      const parts = cut(stroke.points, x-dx, y-dy, radius);
+      if (!parts) continue;
+      drag.changed = true;
+      active.delete(stroke);
+      for (const points of parts) {
+        const copy = group.cloneNode(true);
+        copy.querySelector('path').setAttribute('d','M'+points.map(p=>p.join(' ')).join('L'));
+        group.before(copy);
+        active.add({group:copy, points, dx, dy});
+      }
+      group.remove();
+    }
+  });
+  drag.last = end;
+}
 paper.addEventListener('pointerdown', event => {
   if (drag || event.button !== 0) return;
   paper.focus({preventScroll:true});
@@ -279,6 +307,20 @@ paper.addEventListener('pointerdown', event => {
   let group = event.target;
   while (group && group.parentNode !== ink) group = group.parentNode;
   selectShape(null);
+  if (mode === 'rubber') {
+    const strokes = new Set();
+    for (const group of ink.querySelectorAll('g[data-pen]')) {
+      const transform = paper.getScreenCTM().inverse().multiply(group.getScreenCTM());
+      const path = group.querySelector('path').getAttribute('d').replace('l0.1 0','');
+      const points = path.slice(1).split('L').map(p=>p.split(' ').map(Number))
+        .filter((p,i,a)=>!i || p[0]!==a[i-1][0] || p[1]!==a[i-1][1]);
+      strokes.add({ group, points, dx:transform.e, dy:transform.f });
+    }
+    drag = { id:event.pointerId, last:start, strokes, original:[...ink.children] };
+    paper.setPointerCapture(event.pointerId);
+    eraseAt(start);
+    return;
+  }
   if (mode === 'erase' || mode === 'move' || (group && mode !== 'pen' && mode !== 'stamp' && !event.shiftKey)) {
     if (!group) return;
     if (mode === 'erase') {
@@ -303,6 +345,8 @@ paper.addEventListener('pointerdown', event => {
     }
     drag = {start,group};
     if (mode === 'pen') {
+      group.setAttribute('data-pen','');
+      group.setAttribute('stroke-width',settings.pen);
       drag.path = node('path',{d:'M'+start.join(' ')+'l0.1 0'},group);
     }
   }
@@ -312,6 +356,7 @@ paper.addEventListener('pointerdown', event => {
 function draw(event) {
   if (drag?.id !== event.pointerId) return;
   const end = point(event);
+  if (drag.strokes) return eraseAt(end);
   const {group,start,path,before} = drag;
   if (before) {
     const dx = end[0]-start[0], dy = end[1]-start[1];
@@ -324,6 +369,14 @@ paper.addEventListener('pointermove',draw);
 paper.addEventListener('pointerup',event => {
   if (drag?.id !== event.pointerId) return;
   draw(event);
+  if (drag.strokes) {
+    if (drag.changed) {
+      change(drag.original, [...ink.children]);
+      undo.at(-1).strokes = true;
+    }
+    drag = null;
+    return;
+  }
   const {group,before} = drag;
   if (!group.childElementCount) group.remove();
   else if (before && point(event).every((value,i) => value === drag.start[i])) {
@@ -337,6 +390,7 @@ paper.addEventListener('pointerup',event => {
 });
 paper.addEventListener('lostpointercapture', event => {
   if (drag?.id !== event.pointerId) return;
+  if (drag.strokes) { ink.replaceChildren(...drag.original); drag = null; return; }
   if (drag.before) drag.group.replaceWith(drag.before);
   else drag.group.remove();
   selectShape(drag.before);

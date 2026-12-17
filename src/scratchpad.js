@@ -1,3 +1,4 @@
+import { settings } from "./pencil.js";
 // Freehand scratch-paper panel — draw with an iPad pen, finger, or mouse
 // inside a fixed area, with an eraser and clear button.
 
@@ -140,8 +141,8 @@ export class ScratchPad {
         color: this.color,
         size:
           this.mode === "eraser"
-            ? this.eraserSize
-            : this.penSize * (e.pointerType === "pen" && e.pressure ? 0.6 + e.pressure : 1),
+            ? settings.rubber
+            : settings.pen * (e.pointerType === "pen" && e.pressure ? 0.6 + e.pressure : 1),
         points: [p],
       };
       this.strokes.push(this.currentStroke);

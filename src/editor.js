@@ -1,3 +1,4 @@
+import { settings, sweep, cut } from "./pencil.js";
 // BarModel canvas editor — bars, lines, brackets, braces, text, equal divisions, copy/paste, undo.
 
 const GRID_CM = 40;
@@ -409,6 +410,7 @@ export class BarModelEditor {
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (this.pointers.size === 2) {
+      if (this.drag?.mode === "rubber") this.objects = this.drag.original;
       const pts = [...this.pointers.values()];
       this.pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       this.pinchStartScale = this.scale;
@@ -420,10 +422,16 @@ export class BarModelEditor {
 
     const { x, y } = this._toWorld(e.clientX, e.clientY);
 
+    if (this.tool === "rubber") {
+      this.selectedId = null;
+      this.drag = { mode: "rubber", last: [x,y], original: this.objects };
+      this._eraseInk(e);
+      return;
+    }
     if (this.tool === "ink") {
       this.selectedId = null;
       this.drag = { mode: "ink", preview: { type: "ink", x, y, h: 0,
-        color: this.color, points: [[0, 0]] } };
+        width: settings.pen, color: this.color, points: [[0, 0]] } };
       return;
     }
     if (this.tool === "select") {
@@ -549,6 +557,26 @@ export class BarModelEditor {
     this._scheduleDraw();
   }
 
+  _eraseInk(e) {
+    const { x, y } = this._toWorld(e.clientX, e.clientY);
+    const radius = settings.rubber / 2;
+    sweep(this.drag.last, [x,y], radius, (cx,cy) => {
+      const next = [];
+      let changed = false;
+      for (const o of this.objects) {
+        const parts = o.type === "ink" && cut(o.points, cx-o.x, cy-o.y, radius);
+        if (!parts) { next.push(o); continue; }
+        changed = true;
+        for (const points of parts) {
+          const h = points.reduce((max,p) => Math.max(max,p[1]), 0);
+          next.push({ ...o, id: nextId(), points, h });
+        }
+      }
+      if (changed) this.objects = next;
+    });
+    this.drag.last = [x,y];
+  }
+
   _inkPoints(e) {
     const line = this.drag.preview;
     const samples = e.getCoalescedEvents?.() || [];
@@ -565,6 +593,7 @@ export class BarModelEditor {
 
   _onMove(e) {
     if (!this.pointers.has(e.pointerId)) return;
+    if (this.drag?.mode === "rubber") return this._eraseInk(e);
     if (this.drag?.mode === "ink") return this._inkPoints(e);
     if (this.pointers.has(e.pointerId)) {
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -708,6 +737,17 @@ export class BarModelEditor {
   _onUp(e) {
     if (e.pointerId === this.penId) this.penId = null;
     if (!this.pointers.delete(e.pointerId)) return;
+    if (this.drag?.mode === "rubber") {
+      if (e.type === "pointerup") this._eraseInk(e);
+      const next = this.objects;
+      this.objects = this.drag.original;
+      if (next !== this.objects && e.type === "pointerup") {
+        this._pushHistory();
+        this.objects = next;
+      }
+      this.drag = null;
+      return;
+    }
     if (this.drag?.mode === "ink") {
       if (e.type === "pointerup") {
         this._inkPoints(e);
@@ -1009,11 +1049,11 @@ export class BarModelEditor {
       for (const [x, y] of o.points) ctx.lineTo(x, y);
       ctx.lineJoin = ctx.lineCap = "round";
       if (selected) {
-        ctx.lineWidth = 8;
+        ctx.lineWidth = (o.width || 3) + 5;
         ctx.strokeStyle = "rgba(14,165,233,.35)";
         ctx.stroke();
       }
-      ctx.lineWidth = 3;
+      ctx.lineWidth = o.width || 3;
       ctx.strokeStyle = o.color;
       ctx.stroke();
       ctx.restore();
