@@ -976,3 +976,18 @@ body.compact-header .problem-panel {
   #toolbar #pencilSettings {order:1}
   #toolbar .scroll-btns {order:0}
 }
+
+@media screen {
+  #toolbar { -webkit-text-size-adjust:100%; text-size-adjust:100%; gap:6px }
+  #toolbar > .tool-btn {box-sizing:border-box; min-width:0; height:76px; min-height:76px; display:grid; grid-template-rows:24px 36px; align-content:center; justify-content:stretch; justify-items:center; line-height:24px; gap:2px; padding:3px 2px; white-space:nowrap; transform:none}
+  #toolbar > .tool-btn span {font:600 12px/18px Tahoma,sans-serif; white-space:normal; overflow-wrap:anywhere; text-wrap:balance}
+}
+@media screen and (min-width:641px) {
+  #toolbar {width:clamp(184px,25vw,234px); grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media screen and (min-width:900px) {
+  #toolbar {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media screen and (max-width:640px) {
+  #toolbar > .tool-btn {flex:0 0 76px; width:76px}
+}

@@ -5,7 +5,7 @@ clock.id = "lessonClock";
 clock.innerHTML = `
   <button class="toggleClock" aria-expanded="false" aria-controls="clockFace">⏱ แสดงเวลา</button>
   <section id="clockFace" hidden aria-label="นาฬิกาหน้ากระดาน">
-    <div class="clockRow clockHead"><button class="grip" title="ลากนาฬิกาเพื่อย้ายตำแหน่ง" aria-label="ลากนาฬิกา">⠿ ลากย้าย</button><button class="dockClock" hidden>คืนด้านบน</button><button class="hideClock">ซ่อน</button></div>
+    <div class="clockRow clockHead"><button class="grip" title="ลากซ้ายขวาบนแถบด้านบน" aria-label="ลากนาฬิกา">⠿ ลากย้าย</button><button class="dockClock" hidden>ตั้งค่า</button><button class="hideClock">ซ่อน</button></div>
     <div class="clockRow"><button data-mode="down">นับถอยหลัง</button><button data-mode="up">จับเวลา</button></div>
     <div class="digits" role="timer"></div>
     <div class="duration">
@@ -23,27 +23,24 @@ let down = true, elapsed = 0, started = null, timer;
 const duration = () => (60 * Number(minutes.value) + Number(seconds.value)) * 1000;
 let drag = null;
 const grip = find(".grip"), dockButton = find(".dockClock");
+let position = 0.5;
+function compact(enabled) {
+  clock.classList.toggle("compact", enabled);
+  dockButton.hidden = !enabled;
+  fit();
+}
 function dock() {
   drag = null;
-  clock.classList.remove("floating");
-  dockButton.hidden = true;
-  clock.style.removeProperty("left");
-  clock.style.removeProperty("top");
-}
-function place(x,y) {
-  const v = window.visualViewport;
-  const left = v?.offsetLeft || 0, top = v?.offsetTop || 0;
-  const width = v?.width || document.documentElement.clientWidth;
-  const height = v?.height || window.innerHeight;
-  clock.style.left = Math.max(left,Math.min(x,left+width-clock.offsetWidth)) + "px";
-  clock.style.top = Math.max(top,Math.min(y,top+height-clock.offsetHeight)) + "px";
+  compact(false);
 }
 function fit() {
-  const rect = clock.getBoundingClientRect();
-  if (clock.classList.contains("floating")) place(rect.left,rect.top);
-  document.documentElement.style.setProperty("--clock-space", clock.classList.contains("floating") ? "0px" : clock.offsetHeight+"px");
+  const space = Math.max(0, clock.clientWidth - face.offsetWidth - 12);
+  clock.style.setProperty("--shift", (position - .5) * space + "px");
+  document.documentElement.style.setProperty("--clock-space", clock.offsetHeight+"px");
 }
-new ResizeObserver(fit).observe(clock);
+const observer = new ResizeObserver(fit);
+observer.observe(clock);
+observer.observe(face);
 window.addEventListener("resize",fit);
 window.visualViewport?.addEventListener("resize",fit);
 window.visualViewport?.addEventListener("scroll",fit);
@@ -52,16 +49,17 @@ grip.ondragstart = () => false;
 grip.onpointerdown = e => {
   if (drag || e.button !== 0) return;
   e.preventDefault();
-  const rect = grip.getBoundingClientRect();
-  drag = { id:e.pointerId, x:e.clientX-rect.left, y:e.clientY-rect.top };
+  drag = {id:e.pointerId, x:e.clientX, moved:false};
   grip.setPointerCapture(e.pointerId);
 };
 grip.onpointermove = e => {
   if (drag?.id !== e.pointerId) return;
-  clock.classList.add("floating");
-  dockButton.hidden = false;
-  const handle = grip.getBoundingClientRect(), box = clock.getBoundingClientRect();
-  place(e.clientX-drag.x-(handle.left-box.left),e.clientY-drag.y-(handle.top-box.top));
+  if (!drag.moved && Math.abs(e.clientX - drag.x) < 4) return;
+  if (!drag.moved) compact(true);
+  drag.moved = true;
+  const room = Math.max(1, clock.clientWidth - face.offsetWidth - 12);
+  position = Math.max(0, Math.min(1, (e.clientX - clock.getBoundingClientRect().left - 6 - grip.offsetWidth / 2) / room));
+  fit();
 };
 grip.onlostpointercapture = grip.onpointerup = grip.onpointercancel = e => {
   if (drag?.id === e.pointerId) drag = null;
@@ -85,6 +83,7 @@ function render() {
   if (down && !value && (started !== null || elapsed)) {
     stop();
     elapsed = 0;
+    dock();
     show(true);
     find(".clockMessage").textContent = "หมดเวลาแล้ว";
   }
@@ -123,6 +122,7 @@ find(".startClock").onclick = () => {
       return;
     }
     find(".clockMessage").textContent = "";
+    compact(true);
     started = Date.now();
     timer = setInterval(render, 150);
   }

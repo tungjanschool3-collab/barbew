@@ -11,20 +11,25 @@
 #lessonClock .clockMessage:empty {display:none}
 #lessonClock .grip {cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #lessonClock .grip:active {cursor:grabbing}
-#lessonClock.floating {position:fixed;max-width:calc(100vw - 8px);width:304px;border-radius:16px;box-shadow:0 6px 24px #10234355;padding:9px}
-#lessonClock.floating #clockFace {max-height:80dvh}
-#lessonClock.floating .clockHead {width:100%;justify-content:space-between}
-#lessonClock.floating button {padding:4px 7px}
-#lessonClock.floating .digits {width:100%;font-size:50px}
 @media (max-width:600px) {
   #lessonClock #clockFace {gap:4px 8px}
   #lessonClock button {font-size:13px;padding:4px 7px}
   #lessonClock .digits {font-size:30px}
   #lessonClock input {width:44px}
   #lessonClock label {font-size:13px}
-  #lessonClock:not(.floating) .digits {order:-2}
-  #lessonClock:not(.floating) .clockHead {order:-1}
+  #lessonClock:not(.compact) .digits {order:-2}
+  #lessonClock:not(.compact) .clockHead {order:-1}
 }
 @media print {#lessonClock {display:none!important}}
 #lessonClock button {transition:none;-webkit-user-drag:none}
-#lessonClock.floating .clockHead {position:sticky;top:0;z-index:1;background:#12274b}
+
+#lessonClock {overflow:clip; -webkit-text-size-adjust:100%; width:100%}
+#lessonClock.compact #clockFace {display:flex;flex-wrap:nowrap;gap:5px;position:relative;left:var(--shift,0px);overflow:visible;max-height:none}
+#lessonClock.compact .clockRow {display:contents}
+#lessonClock.compact :is(.duration,.resetClock,[data-mode]) {display:none}
+#lessonClock.compact .grip {order:-2;font-size:0;min-width:36px}
+#lessonClock.compact .grip::before {content:"⠿";font-size:21px}
+#lessonClock.compact .digits {order:-1;font-size:24px}
+#lessonClock.compact .dockClock {order:2}
+#lessonClock.compact .hideClock {order:3}
+#lessonClock.compact button {padding:3px 7px;min-width:40px;height:38px}

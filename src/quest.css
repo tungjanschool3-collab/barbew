@@ -914,3 +914,12 @@ body.quest {
 }
 
 .pencil-only #pad {touch-action:none}
+
+@media screen {
+  .quest .tools {flex-wrap:wrap; gap:8px; -webkit-text-size-adjust:100%}
+  .quest :is(#pencilSettings,#padSettings) + .tools > button:not(.barColor) {
+    flex:0 0 84px; width:84px; min-width:0; height:52px; padding:2px 3px;
+    box-sizing:border-box; white-space:normal; overflow-wrap:anywhere; font:600 14px/21px Tahoma,sans-serif;
+  }
+  .quest #pencilSettings + .tools > button.mathStamp {font-size:21px}
+}
