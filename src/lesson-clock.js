@@ -1,4 +1,5 @@
 import "./quick-tools.js";
+import "./fram-badge.css";
 import "./lesson-clock.css";
 
 const clock = document.createElement("div");

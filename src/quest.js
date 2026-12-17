@@ -188,7 +188,7 @@ function top() {
   note("");
   if (preview) URL.revokeObjectURL(preview);
   return (
-    '<header><a class="brand" href="/" title="ไปหน้าวาดบาร์โมเดล">↗ BarBew</a><span class="grow">' +
+    '<header><a class="brand fram-brand" href="/" title="ไปหน้าวาดบาร์โมเดล"><span class="fram-badge"><img src="/frammath.jpeg" alt="ครูบิว FramMATH"></span>BarBew</a><span class="grow">' +
     esc(user.name) +
     " " +
     esc(user.grade) +

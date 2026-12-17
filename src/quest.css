@@ -916,9 +916,11 @@ body.quest {
 .pencil-only #pad {touch-action:none}
 
 @media screen {
-  .quest .tools {flex-wrap:wrap; gap:8px; -webkit-text-size-adjust:100%}
+  .quest .tools {flex-wrap:wrap; gap:5px; -webkit-text-size-adjust:100%}
+  .quest .tools .barColor,.quest .tools #pen {order:-2}
+  .quest #pencilSettings + .tools::before {content:"";flex-basis:100%;order:-1}
   .quest :is(#pencilSettings,#padSettings) + .tools > button:not(.barColor) {
-    flex:0 0 84px; width:84px; min-width:0; height:52px; padding:2px 3px;
+    flex:0 0 76px; width:76px; min-width:0; height:46px; padding:0 2px;
     box-sizing:border-box; white-space:normal; overflow-wrap:anywhere; font:600 14px/21px Tahoma,sans-serif;
   }
   .quest #pencilSettings + .tools > button.mathStamp {font-size:21px}

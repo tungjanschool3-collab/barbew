@@ -8,7 +8,7 @@
 </head>
 <body>
   <header>
-    <strong>BarBew</strong><h1>กระดานคณิตศาสตร์</h1>
+    <strong class="fram-brand"><span class="fram-badge"><img src="/frammath.jpeg" alt="ครูบิว FramMATH"></span>BarBew</strong><h1>กระดานคณิตศาสตร์</h1>
     <div class="row">
       <button id="undo">ย้อนกลับ</button><button id="redo">ทำซ้ำ</button>
       <button id="clear">ล้างภาพ</button><button id="print">พิมพ์</button>
@@ -22,12 +22,12 @@
     </section>
     <aside>
       <h2>เครื่องมือวาด</h2>
-      <div id="tools"></div>
-      <div id="pencilSettings"></div>
       <div class="row">
         <label>สี <input id="color" type="color" value="#234b9b"></label>
         <label>เส้นรูปทรง <select id="weight"><option>2</option><option selected>4</option><option>7</option><option>12</option></select></label>
       </div>
+      <div id="tools"></div>
+      <div id="pencilSettings"></div>
       <details open><summary>สัญลักษณ์และสูตร</summary>
         <div id="symbols"></div>
         <select id="formulas" aria-label="เลือกสูตรคณิตศาสตร์">
