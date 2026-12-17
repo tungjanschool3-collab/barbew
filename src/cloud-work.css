@@ -1,0 +1,7 @@
+.cloudWork{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 10px;background:#e9f4ff;color:#123765;padding:4px;font:14px/1.45 Tahoma,sans-serif}
+.cloudWork input,.cloudWork button,.cloudWork a{font:inherit;padding:4px 9px;border-radius:8px;color:#133460;background:white;border:1px solid #adcae3;max-width:100%}
+.cloudWork #saveCloud{background:#096456;color:white}
+.cloudWork #copyCloud{background:#ffe59d}
+.cloudWork button:disabled{opacity:.6}
+@media print{.cloudWork{display:none}}
+.writingMode .cloudWork{display:none}

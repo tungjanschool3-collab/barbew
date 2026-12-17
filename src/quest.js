@@ -192,7 +192,7 @@ function top() {
     esc(user.name) +
     " " +
     esc(user.grade) +
-    '</span><a href="/board/" target="_blank" rel="noopener">กระดานคณิตศาสตร์</a>' +
+    '</span><a href="/board/">กระดานคณิตศาสตร์</a>' +
     ' <a href="/club/">สมาชิก</a> ' +
     (visitStatus ? '<strong id="visitStatus" role="status" style="background:#dcfce7;color:#14532d;padding:6px 10px;border-radius:12px">' + esc(visitStatus) + '</strong>' : '') +
     cloud.status() +

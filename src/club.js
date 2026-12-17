@@ -350,7 +350,7 @@ function dashboard() {
       ? card(
           "BarBew",
           "วาดบาร์โมเดล เขียนทด และบันทึกเป็นเล่ม",
-          link("เปิดสมุดวาด", "/", "primary"),
+          link("เปิดสมุดวาด", "/", "primary") + link("กระดานคณิตศาสตร์","/board/") + link("สไลด์ทศนิยม","/decimal/"),
         ) +
         card(
           "น้องนักอ่าน",
@@ -937,6 +937,11 @@ const itemPDF = async (items, profile) =>
 async function openDoc(d) {
   const b = await call("read", { id: d.id }),
     v = b.body;
+  if (b.kind==="bar" && ["board","decimal"].includes(v.tool)) {
+    if (admin) return notify("งานร่างส่วนตัวของสมาชิก")
+    location.href="/"+v.tool+"/?book="+encodeURIComponent(b.id)
+    return
+  }
   if (!staff() && !b.sent) {
     if (b.kind === "thai") return thai(b);
     if (b.kind === "game") return play(b);

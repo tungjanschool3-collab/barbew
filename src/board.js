@@ -1,3 +1,4 @@
+import {cloudWork} from './cloud-work.js'
 import "./lesson-clock.js";
 import { drawingView, settings, sweep, cut } from "./pencil.js";
 const $ = id => document.getElementById(id);
@@ -412,9 +413,7 @@ const boardKey = 'barbew.board.latest';
 $('saveBoard').onclick = () => {
   try {
     if(localStorage.getItem(boardKey) && !confirm('แทนที่งานกระดานล่าสุดในเบราว์เซอร์นี้หรือไม่?')) return;
-    const copy = ink.cloneNode(true);
-    copy.querySelectorAll('[data-selected]').forEach(el=>el.removeAttribute('data-selected'));
-    localStorage.setItem(boardKey,JSON.stringify({problem:$('problem').value, drawing:new XMLSerializer().serializeToString(copy), color:$('color').value,scale:$('scale').value}));
+    localStorage.setItem(boardKey,JSON.stringify(boardSnapshot()));
     message('บันทึกในเบราว์เซอร์นี้แล้ว • กดเปิดงานล่าสุดเพื่อเรียกคืน');
   } catch { alert('บันทึกไม่ได้ กรุณาดาวน์โหลด PDF เพื่อเก็บงาน'); }
 };
@@ -423,20 +422,7 @@ $('loadBoard').onclick = () => {
     const saved = JSON.parse(localStorage.getItem(boardKey));
     if(!saved) return alert('ยังไม่มีงานที่บันทึกในเบราว์เซอร์นี้');
     if((ink.children.length || $('problem').value) && !confirm('เปิดงานที่บันทึกไว้แทนกระดานปัจจุบัน?')) return;
-    const parsed = new DOMParser().parseFromString(saved.drawing,'image/svg+xml');
-    for(const el of parsed.querySelectorAll('*')){
-      if(!['g','rect','ellipse','path','text'].includes(el.tagName)||el.namespaceURI!==paper.namespaceURI) throw Error();
-      for(const attr of [...el.attributes]){
-        if(!/^(xmlns|x|y|cx|cy|rx|ry|width|height|d|transform|fill|stroke|stroke-width|stroke-dasharray|stroke-linecap|stroke-linejoin|font-size|text-anchor|data-pen)$/.test(attr.name)||/url|\\/i.test(attr.value))el.removeAttribute(attr.name)
-      }
-    }
-    selectShape(null);
-    ink.replaceChildren(...parsed.documentElement.children);
-    $('problem').value=saved.problem;
-    $('color').value=saved.color;
-    $('scale').value=saved.scale;
-    undo.length=redo.length=0;
-    updateHistory();
+    restoreBoard(saved);
     message('เปิดงานแล้ว');
   } catch {alert('ไม่สามารถเปิดไฟล์ที่บันทึกได้')}
 };
@@ -489,3 +475,35 @@ $('boardPDF').onclick=async()=>{
     link.download='BarBew-board.pdf';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
   } catch {alert('สร้าง PDF ไม่สำเร็จ กรุณาใช้ปุ่มพิมพ์')} finally {button.disabled=false}
 };
+
+function boardSnapshot(){
+  const copy=ink.cloneNode(true)
+  copy.querySelectorAll('[data-selected]').forEach(el=>el.removeAttribute('data-selected'))
+  return {problem:$('problem').value, drawing:new XMLSerializer().serializeToString(copy), color:$('color').value,scale:$('scale').value,expression:$('expression').value,snap:$('snap').checked,weight:$('weight').value}
+}
+function restoreBoard(saved){
+    const parsed = new DOMParser().parseFromString(saved.drawing,'image/svg+xml');
+    for(const el of parsed.querySelectorAll('*')){
+      if(!['g','rect','ellipse','path','text'].includes(el.tagName)||el.namespaceURI!==paper.namespaceURI) throw Error();
+      for(const attr of [...el.attributes]){
+        if(!/^(xmlns|x|y|cx|cy|rx|ry|width|height|d|transform|fill|stroke|stroke-width|stroke-dasharray|stroke-linecap|stroke-linejoin|font-size|text-anchor|data-pen)$/.test(attr.name)||/url|\\/i.test(attr.value))el.removeAttribute(attr.name)
+      }
+    }
+    selectShape(null);
+    ink.replaceChildren(...parsed.documentElement.children);
+    $('problem').value=saved.problem;
+    $('color').value=saved.color;
+    $('scale').value=saved.scale;
+    undo.length=redo.length=0;
+    updateHistory();
+
+  $('expression').value=saved.expression||''
+  $('snap').checked=!!saved.snap
+  $('weight').value=saved.weight||'4'
+}
+const syncBoard=cloudWork('board',boardSnapshot,restoreBoard)
+for(const id of ['problem','expression','snap','scale','weight','color']) $(id).addEventListener('input',syncBoard)
+new MutationObserver(changes=>{
+  if(!drag && changes.some(c=>c.attributeName!=='data-selected'))syncBoard()
+}).observe(ink,{attributes:true,childList:true,subtree:true})
+paper.addEventListener('pointerup',syncBoard)

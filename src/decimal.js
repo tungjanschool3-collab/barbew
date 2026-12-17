@@ -1,3 +1,6 @@
+import {cloudWork} from './cloud-work.js'
+import {member} from './member.js'
+let notifyCloud
 const $ = (id) => document.getElementById(id),
   C = $("screen"),
   ctx = C.getContext("2d");
@@ -32,7 +35,7 @@ const key = "barbew.decimal.v1";
 let data = { pages: source.map(() => []), weights: ["", ""], page: 0 };
 try {
   let old = JSON.parse(localStorage.getItem(key));
-  if (old?.pages?.length === 16) data = old;
+  if (!member() && old?.pages?.length === 16) data = old;
 } catch {}
 let p = data.page,
   mode = "type",
@@ -43,6 +46,7 @@ let p = data.page,
   revealed = 0,
   token = 0;
 function persist() {
+  if(member()){notifyCloud?.(); return}
   try {
     localStorage.setItem(key, JSON.stringify(data));
     $("status").textContent = "บันทึกในเครื่องแล้ว";
@@ -233,7 +237,7 @@ async function go(i) {
   $("next").disabled = i === 15;
   $("weight").value = data.weights[p < 6 ? 0 : 1];
   help();
-  persist();
+  if(!member()) persist();
   redraw();
   await imgs[i].decode();
   if (id !== token) return;
@@ -499,7 +503,12 @@ window.onbeforeprint = () => {
 window.onafterprint = () => $("paper").replaceChildren();
 fit();
 choose("type");
-go(p);
+if (!member() || !new URLSearchParams(location.search).has("book")) go(p);
+notifyCloud=cloudWork('decimal',()=>data,async saved=>{
+  if(saved?.pages?.length!==16 || !Number.isInteger(saved.page) || saved.page<0 || saved.page>15)throw Error('ข้อมูลสไลด์ไม่ครบ')
+  data=saved
+  await go(data.page)
+});
 
 async function downloadPDF(indices) {
   const buttons = $("printing").querySelectorAll("button");

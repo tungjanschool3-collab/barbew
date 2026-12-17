@@ -716,7 +716,7 @@ if(who){
  if(id){
  document.body.inert=true
  const b=await api('read',{id})
- if(b.kind!=='bar')throw Error('ชุดงานไม่ถูกต้อง')
+ if(b.kind!=='bar'||b.body.tool)throw Error('ชุดงานไม่ถูกต้อง')
  if(params.has('book')&&!b.sent){bookID=id;version=b.ver}else parentID=id
  titleBox.value=b.title
  ;({problems,drawings,currentIndex}=b.body)
@@ -741,6 +741,7 @@ if(who){
  }
  openBook().catch(e=>{alert(e.message);location.href='/club/'})
 }else{
+ for(const a of document.querySelectorAll('a[href="/decimal/"],a[href="/board/"]')) {a.target='_blank';a.rel='noopener'}
  saveBtn.textContent='ทดลอง • ไม่เก็บงาน'
  titleBox.hidden=sendBtn.hidden=true
 }
