@@ -1,19 +1,31 @@
 import { api, member } from "./member.js";
 let visitStatus = "";
-async function recordVisit() {
-  if (!member()?.login || member().staff) return;
+async function enterLesson() {
+  const account = member();
+  if (!account?.login || !account.token) return location.replace("/club/#wat");
+  app.innerHTML = '<main style="text-align:center;padding:3rem" role="status">กำลังตรวจสอบสมาชิกและเวลาเข้าเรียน…</main>';
   try {
-    const { arrived } = await api("visit");
-    visitStatus = "เข้าเรียนแล้ว " + new Date(arrived).toLocaleTimeString("th-TH", {
-      timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit",
-    }) + " น.";
+    const current = await api("me");
+    if (current.login !== account.login || !!current.staff !== !!account.staff)
+      throw Error("สมาชิกไม่ตรงกัน");
+    if (!current.staff) {
+      const { arrived } = await api("visit");
+      if (!arrived || !Number.isFinite(Date.parse(arrived))) throw Error("ไม่มีเวลาเข้าเรียน");
+      visitStatus = "✓ เช็กเวลาสำเร็จ " + new Date(arrived).toLocaleTimeString("th-TH", {
+        timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit",
+      }) + " น.";
+    }
   } catch {
-    visitStatus = "เช็กเวลาไม่ได้ กดเพื่อลองใหม่";
+    app.innerHTML = '<main style="text-align:center;padding:3rem"><p role="alert">ยังยืนยันสมาชิกหรือเวลาเข้าเรียนไม่ได้</p><button id="retryVisit">ลองอีกครั้ง</button> <button id="loginAgain">เข้าสู่ระบบใหม่</button></main>';
+    $("retryVisit").onclick = enterLesson;
+    $("loginAgain").onclick = () => { cloud.logout(); location.replace("/club/#wat"); };
+    return;
   }
-  const label = document.getElementById("visitStatus");
-  if (label) label.textContent = visitStatus;
+  home();
 }
-window.addEventListener("pageshow", recordVisit);
+window.addEventListener("pageshow", event => {
+  if (event.persisted) location.reload();
+});
 import * as cloud from "./classroom.js";
 import { mascot, react, motionLabel, toggleMotion } from "./reader.js";
 import { teacherPage, teacherPDF } from "./quest-key.js";
@@ -177,11 +189,8 @@ function top() {
     " " +
     esc(user.grade) +
     '</span><a href="/board/" target="_blank" rel="noopener">กระดานคณิตศาสตร์</a>' +
-    (member()?.login
-      ? ' <a href="/club/">สมาชิก</a> ' + (member().staff ? "" :
-        btn(visitStatus || "กำลังเช็กเวลา…", recordVisit, "", 'id="visitStatus" aria-live="polite"'))
-      : ' <a href="/club/#wat">เข้าสู่ระบบเพื่อเช็กเวลา</a> ' +
-        btn("สมาชิกอีเมล", () => $("emailLogin").showModal())) +
+    ' <a href="/club/">สมาชิก</a> ' +
+    (visitStatus ? '<strong id="visitStatus" role="status" style="background:#dcfce7;color:#14532d;padding:6px 10px;border-radius:12px">' + esc(visitStatus) + '</strong>' : '') +
     cloud.status() +
     btn(
       sound ? "🔊" : "🔇",
@@ -221,8 +230,7 @@ async function leave() {
   cloud.logout();
   user = {};
   run = null;
-
-  home();
+  location.replace("/club/#wat");
 }
 function sendButton(items) {
   const ready = items.filter((a) => a.done && !a.sent);
@@ -1475,7 +1483,7 @@ function answers(credential) {
   };
   $("query").oninput();
 }
-home();
+enterLesson();
 
 document.addEventListener("click", async (e) => {
   const a = e.target.closest('a[href^="/"]');
