@@ -38,7 +38,9 @@ export default async function handler(req, res) {
         token = teacherProof(pin);
         attempts.delete(ip);
       } else {
-        const { login, password, code } = arg;
+        const { login: entered, password, code } = arg;
+        const teacherAlias = op === "signin" && entered === "admin" && validAdminPin(password);
+        const login = teacherAlias ? password : entered;
         if (
           !/^[a-z0-9._-]{3,32}$/.test(login) ||
           typeof password !== "string" ||
@@ -57,7 +59,7 @@ export default async function handler(req, res) {
         }
         token = next;
         const result = await call("me", {});
-        if (!result || result.login !== login) return denied();
+        if (!result || result.login !== login || (teacherAlias && !result.staff)) return denied();
         attempts.delete(ip);
         const adminVerified = Boolean(result.staff && validAdminPin(password));
         return res.json({ ...result, token, adminVerified });
