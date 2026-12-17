@@ -255,6 +255,7 @@ imgs.forEach((im, i) => {
 });
 $("grid").onclick = () => $("menu").showModal();
 function choose(m) {
+  prefix = "";
   mode = m;
   redraw();
   document
@@ -271,6 +272,14 @@ function choose(m) {
 document
   .querySelectorAll("[data-mode]")
   .forEach((b) => (b.onclick = () => choose(b.dataset.mode)));
+let prefix = "";
+document.querySelectorAll("[data-label]").forEach(button => {
+  button.onclick = () => {
+    choose("type");
+    prefix = button.dataset.label + " ";
+    $("hint").textContent = "แตะตำแหน่งบนสไลด์เพื่อเพิ่ม " + prefix;
+  };
+});
 function pos(e) {
   const r = C.getBoundingClientRect();
   return [
@@ -293,8 +302,9 @@ C.onpointerdown = (e) => {
   let [x, y] = pos(e),
     o = hit(x, y);
   if (mode === "type") {
-    draft = o?.text ? o : { x, y };
-    $("words").value = draft.text || "";
+    draft = !prefix && o?.text ? o : { x, y };
+    $("words").value = draft.text || prefix;
+    choose("type");
     if (draft.text) {
       $("color").value = o.color;
       $("size").value = o.size;

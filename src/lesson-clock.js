@@ -37,7 +37,7 @@ function dock() {
 function fit() {
   const space = Math.max(0, clock.clientWidth - face.offsetWidth - 12);
   clock.style.setProperty("--shift", (position - .5) * space + "px");
-  document.documentElement.style.setProperty("--clock-space", clock.offsetHeight+"px");
+  document.documentElement.style.setProperty("--clock-space", clock.parentElement === document.body ? clock.offsetHeight+"px" : "0px");
 }
 const observer = new ResizeObserver(fit);
 observer.observe(clock);
@@ -140,6 +140,24 @@ swap.type = "button";
 clock.prepend(toolsButton, swap);
 
 const body = document.body;
+const nextProblem = document.querySelector("#btnNextProblem");
+const slides = document.querySelector('header a[href="/decimal/"]');
+const actions = document.createElement("div");
+if (slides) {
+  actions.className = "slideActions";
+  slides.before(actions);
+  actions.append(slides);
+}
+function alignControls(writing) {
+  if (!slides) return;
+  if (writing) {
+    body.prepend(clock);
+    clock.prepend(toolsButton);
+  } else {
+    actions.append(toolsButton);
+    if (nextProblem) nextProblem.after(clock);
+  }
+}
 // Pan the fixed-aspect sheet on its longer axis without stretching the drawing.
 let currentView;
 const pan = document.createElement("input");
@@ -173,6 +191,7 @@ function setSheet(view) {
   panSheet();
 }
 function writingMode(enabled, pad = false) {
+  alignControls(enabled);
   body.classList.toggle("writingMode", enabled);
   body.classList.toggle("writingPad", enabled && pad);
   toolsButton.textContent = enabled ? "แสดงเครื่องมือ" : "ซ่อนเครื่องมือ";

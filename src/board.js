@@ -398,3 +398,12 @@ paper.addEventListener('lostpointercapture', event => {
   selectShape(drag.before);
   drag = null;
 });
+
+document.querySelectorAll('[data-label]').forEach(button => {
+  button.onclick = () => {
+    const input = $('expression');
+    input.value = button.dataset.label + ' ';
+    input.focus();
+    input.setSelectionRange(input.value.length,input.value.length);
+  };
+});
