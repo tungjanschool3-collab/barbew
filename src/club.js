@@ -169,6 +169,8 @@ const logout = () => {
   location.replace("/club/");
 };
 function page() {
+  stopReport?.();
+  stopReport = null;
   actions = [];
   renew();
   leaving = null;
@@ -2465,24 +2467,70 @@ document.addEventListener(
   },
   true,
 );
+let stopReport;
+function watchReport(op, arg, initial, update) {
+  const status = $("reportSync");
+  let previous = JSON.stringify(initial), timer, running = false, stopped = false;
+  function synced() {
+    status.textContent = "อัปเดตอัตโนมัติ · ตรวจล่าสุด " +
+      new Date().toLocaleTimeString("th-TH", { timeZone: "Asia/Bangkok" }) + " น.";
+  }
+  async function refresh() {
+    if (stopped || running || document.hidden) return;
+    clearTimeout(timer);
+    running = true;
+    let delay = 2000;
+    try {
+      const next = await call(op, arg);
+      if (stopped) return;
+      const snapshot = JSON.stringify(next);
+      if (snapshot !== previous) update(next);
+      previous = snapshot;
+      synced();
+    } catch {
+      status.textContent = "ข้อมูลอาจไม่ล่าสุด · กำลังลองเชื่อมต่อใหม่";
+      delay = 6000;
+    } finally {
+      running = false;
+      if (!stopped && !document.hidden) timer = setTimeout(refresh, delay);
+    }
+  }
+  synced();
+  timer = setTimeout(refresh, 2000);
+  document.addEventListener("visibilitychange", refresh);
+  window.addEventListener("pageshow", refresh);
+  stopReport = () => {
+    stopped = true;
+    clearTimeout(timer);
+    document.removeEventListener("visibilitychange", refresh);
+    window.removeEventListener("pageshow", refresh);
+  };
+}
 async function attendance(day) {
   const data = await call("attendance", { day });
-  const count = data.students.filter(student => student.arrived).length;
   page();
   hub.innerHTML = '<h1>เวลาเข้าเรียน ป.6 ปีการศึกษา 2569</h1>' +
     btn("รายงานรายเดือน", () => monthlyAttendance(data.day.slice(0, 7)), "primary") +
     '<label>วันที่ <input id="schoolDay" type="date" value="' + E(data.day) + '"></label>' +
-    '<p>เข้าเรียนแล้ว ' + count + ' จาก ' + data.students.length + ' คน</p>' +
-    '<table><thead><tr><th>เลขที่</th><th>รหัส</th><th>ชื่อ</th><th>เข้าเรียนครั้งแรก (ไทย)</th></tr></thead><tbody>' +
-    data.students.map(s => '<tr><td>' + E(s.seat) + '</td><td>' + E(s.login) +
+    '<p id="reportSync"></p><p role="status" id="dayCount"></p>' +
+    '<table><thead><tr><th>เลขที่</th><th>รหัส</th><th>ชื่อ</th><th>เข้าเรียนครั้งแรก (ไทย)</th></tr></thead><tbody id="dayRows"></tbody></table>';
+  function renderDay(next) {
+    $("schoolDay").value = next.day;
+    data.day = next.day;
+    const count = next.students.filter(student => student.arrived).length;
+    $("dayCount").textContent = "เข้าเรียนแล้ว " + count + " จาก " + next.students.length + " คน";
+    $("dayRows").innerHTML = next.students.map(s => '<tr><td>' + E(s.seat) + '</td><td>' + E(s.login) +
       '</td><td>' + E(s.name) + '</td><td>' + (s.arrived ? new Date(s.arrived).toLocaleTimeString("th-TH", {timeZone:"Asia/Bangkok"}) : "ยังไม่เข้าเรียน") +
-      '</td></tr>').join("") + '</tbody></table>' + btn("อัปเดตรายงาน", () => attendance(data.day));
+      '</td></tr>').join("");
+  }
+  renderDay(data);
+  watchReport("attendance", { day }, data, renderDay);
   $("schoolDay").onchange = event => {
     if (event.target.value) attendance(event.target.value).catch(fail);
   };
 }
 async function monthlyAttendance(month) {
-  const data = await call("monthly", { month });
+  let data = await call("monthly", { month });
   const [year, number] = data.month.split("-").map(Number);
   const monthName = new Date(year, number - 1, 1).toLocaleDateString("th-TH", {
     month: "long", year: "numeric",
@@ -2494,7 +2542,7 @@ async function monthlyAttendance(month) {
   page();
   hub.innerHTML = `<section id="monthly">
     <div class="monthControls">
-      <label>เลือกเดือน <input type="month" id="monthPicker" value="${E(data.month)}" max="${E(today)}"></label>
+      <small id="reportSync"></small><label>เลือกเดือน <input type="month" id="monthPicker" value="${E(data.month)}" max="${E(today)}"></label>
       ${btn("แสดงรายงาน", () => {
         const picker = $("monthPicker");
         if (picker.value && picker.reportValidity()) return monthlyAttendance(picker.value);
@@ -2540,8 +2588,24 @@ async function monthlyAttendance(month) {
       <th>มา (วัน)</th><th>ขาด (วัน)</th><th>วันที่ขาด</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>
       <p>นับมาเรียนเมื่อมีการเข้าใช้งาน WAT อย่างน้อยหนึ่งครั้งในวันที่เลือก ตามเวลาไทย</p>`;
   }
-  calendar.onchange = summarizeMonth;
+  const manual = new Set();
+  calendar.onchange = event => {
+    manual.add(Number(event.target.value));
+    summarizeMonth();
+  };
   summarizeMonth();
+  watchReport("monthly", { month: data.month }, data, next => {
+    data = next;
+    const now = next.day.slice(0, 7);
+    $("monthPicker").max = now;
+    const visited = new Set(Object.values(next.visits).flat());
+    for (const input of calendar.querySelectorAll("input")) {
+      const n = Number(input.value);
+      input.disabled = next.month === now && n > Number(next.day.slice(-2));
+      if (!manual.has(n)) input.checked = visited.has(n) && !input.disabled;
+    }
+    summarizeMonth();
+  });
 }
 async function init() {
   if (location.hash === "#admin") return auth("admin");
