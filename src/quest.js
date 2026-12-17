@@ -968,6 +968,7 @@ function paint() {
     ctx.lineCap = ctx.lineJoin = "round";
     ctx.beginPath();
     pts.forEach(([x, y]) => ctx.lineTo(x, y));
+    if (pts.length === 1) ctx.lineTo(pts[0][0] + 0.1, pts[0][1]);
     ctx.stroke();
   }
 }
@@ -985,22 +986,26 @@ function mount() {
   root.onfocusout = () => queueMicrotask(capture);
   const pad = $("pad");
   paint();
-  let line;
+  let line, active;
   pad.onpointerdown = (e) => {
+    if (line && e.pointerType !== "pen") return;
+    active = e.pointerId;
+    e.preventDefault();
     pad.setPointerCapture(e.pointerId);
     line = [$("eraser").classList.contains("on") ? null : $("pen").value];
     part().ink.push(line);
     pad.onpointermove(e);
   };
   pad.onpointermove = (e) => {
-    if (!line) return;
+    if (!line || active !== e.pointerId) return;
     line.push([
       Math.round((e.offsetX * 1200) / pad.clientWidth),
       Math.round((e.offsetY * 480) / pad.clientHeight),
     ]);
     paint();
   };
-  pad.onlostpointercapture = () => {
+  pad.onlostpointercapture = (e) => {
+    if (active !== e.pointerId) return;
     line = null;
     invalidate();
   };

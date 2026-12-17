@@ -279,7 +279,7 @@ paper.addEventListener('pointerdown', event => {
   let group = event.target;
   while (group && group.parentNode !== ink) group = group.parentNode;
   selectShape(null);
-  if (mode === 'erase' || mode === 'move' || (group && mode !== 'stamp' && !event.shiftKey)) {
+  if (mode === 'erase' || mode === 'move' || (group && mode !== 'pen' && mode !== 'stamp' && !event.shiftKey)) {
     if (!group) return;
     if (mode === 'erase') {
       change(group,null);
@@ -317,7 +317,7 @@ function draw(event) {
     const dx = end[0]-start[0], dy = end[1]-start[1];
     group.setAttribute('transform','translate('+dx+' '+dy+') '+drag.transform);
   } else if (path) {
-    path.setAttribute('d',path.getAttribute('d')+'L'+end.join(' '));
+    path.setAttribute('d',path.getAttribute('d') + [...(event.getCoalescedEvents?.() || []), event].map(e => 'L' + point(e).join(' ')).join(''));
   } else paint(group,start,end);
 }
 paper.addEventListener('pointermove',draw);

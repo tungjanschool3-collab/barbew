@@ -127,10 +127,12 @@ export class ScratchPad {
   _bindDrawing() {
     const c = this.canvas;
     // Block panning so one-finger drawing never scrolls the page, but
-    // still let iPad/iOS handle native two-finger pinch-zoom.
-    c.style.touchAction = "pinch-zoom";
+    c.style.touchAction = "none";
+    let active;
     c.addEventListener("pointerdown", (e) => {
       e.preventDefault();
+      if (active != null && e.pointerType !== "pen") return;
+      active = e.pointerId;
       c.setPointerCapture(e.pointerId);
       const p = this._point(e);
       this.currentStroke = {
@@ -146,15 +148,18 @@ export class ScratchPad {
       this._redraw();
     });
     c.addEventListener("pointermove", (e) => {
-      if (!this.currentStroke) return;
+      if (!this.currentStroke || active !== e.pointerId) return;
       e.preventDefault();
-      this.currentStroke.points.push(this._point(e));
+      for (const sample of [...(e.getCoalescedEvents?.() || []), e])
+        this.currentStroke.points.push(this._point(sample));
       this._redraw();
     });
     const end = (e) => {
-      if (!this.currentStroke) return;
+      if (!this.currentStroke || active !== e.pointerId) return;
+      active = null;
       this.currentStroke = null;
     };
+    c.addEventListener("lostpointercapture", end);
     c.addEventListener("pointerup", end);
     c.addEventListener("pointercancel", end);
   }

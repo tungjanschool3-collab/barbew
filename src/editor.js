@@ -95,6 +95,7 @@ export class BarModelEditor {
 
   setTool(tool) {
     this.tool = tool;
+    if (tool === "ink") this.selectedId = null;
     this.selectedId = tool === "select" ? this.selectedId : this.selectedId;
   }
 
@@ -250,6 +251,7 @@ export class BarModelEditor {
 
   // Bottom edge (world/unscaled coordinates) of one object.
   _objectBottom(o) {
+    if (o.type === "ink") return o.y + o.h + 4;
     if (o.type === "line") return Math.max(o.y1, o.y2) + (o.distance ? DISTANCE_TICK : 0);
     if (o.type === "bracket" || o.type === "brace") {
       if (o.type === "brace" && o.rotation % 2) {
@@ -370,6 +372,9 @@ export class BarModelEditor {
         this._scheduleDraw();
       }
     }, { signal: this.listeners.signal });
+    c.addEventListener("lostpointercapture", (e) => {
+      if (this.pointers.has(e.pointerId)) { this._onUp(e); this._scheduleDraw(); }
+    });
     c.addEventListener("pointercancel", (e) => { this._onUp(e); this._scheduleDraw(); });
     c.addEventListener("contextmenu", (event) => {
       const { x, y } = this._toWorld(event.clientX, event.clientY);
@@ -392,6 +397,13 @@ export class BarModelEditor {
     // Prevent the browser's default mousedown focus-shifting behavior so a
     // freshly created inline text editor doesn't lose focus right away.
     e.preventDefault();
+    if (this.penId != null) return;
+    if (e.pointerType === "pen" && e.button === 0) {
+      clearTimeout(this._pendingGesture?.timer);
+      this._pendingGesture = this.drag = null;
+      this.pointers.clear();
+      this.penId = e.pointerId;
+    }
     if (e.button !== 0 || this.pointers.size >= 2) return;
     this.canvas.setPointerCapture(e.pointerId);
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -408,6 +420,12 @@ export class BarModelEditor {
 
     const { x, y } = this._toWorld(e.clientX, e.clientY);
 
+    if (this.tool === "ink") {
+      this.selectedId = null;
+      this.drag = { mode: "ink", preview: { type: "ink", x, y, h: 0,
+        color: this.color, points: [[0, 0]] } };
+      return;
+    }
     if (this.tool === "select") {
       const hit = this._hitTest(x, y);
       if (hit && hit.handle) {
@@ -531,8 +549,23 @@ export class BarModelEditor {
     this._scheduleDraw();
   }
 
+  _inkPoints(e) {
+    const line = this.drag.preview;
+    const samples = e.getCoalescedEvents?.() || [];
+    for (const sample of [...samples, e]) {
+      const pos = this._toWorld(sample.clientX, sample.clientY);
+      const dx = Math.round((pos.x - line.x) * 10) / 10;
+      const dy = Math.round((pos.y - line.y) * 10) / 10;
+      const last = line.points.at(-1);
+      if (Math.hypot(dx - last[0], dy - last[1]) < 0.5) continue;
+      line.points.push([dx, dy]);
+      line.h = Math.max(line.h, dy);
+    }
+  }
+
   _onMove(e) {
     if (!this.pointers.has(e.pointerId)) return;
+    if (this.drag?.mode === "ink") return this._inkPoints(e);
     if (this.pointers.has(e.pointerId)) {
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     }
@@ -673,7 +706,17 @@ export class BarModelEditor {
   }
 
   _onUp(e) {
+    if (e.pointerId === this.penId) this.penId = null;
     if (!this.pointers.delete(e.pointerId)) return;
+    if (this.drag?.mode === "ink") {
+      if (e.type === "pointerup") {
+        this._inkPoints(e);
+        this._pushHistory();
+        this.objects.push({ ...this.drag.preview, id: nextId() });
+      }
+      this.drag = null;
+      return;
+    }
     if (this.pointers.size < 2) this.pinchStartDist = null;
 
     if (this._pendingGesture && this._pendingGesture.pointerId === e.pointerId) {
@@ -738,6 +781,13 @@ export class BarModelEditor {
     for (let i = this.objects.length - 1; i >= 0; i--) {
       const o = this.objects[i];
       if (type && o.type !== type) continue;
+      if (o.type === "ink") {
+        for (let j = 0; j < o.points.length; j++) {
+          const a = o.points[Math.max(0, j - 1)], b = o.points[j];
+          if (this._distToSeg(px - o.x, py - o.y, ...a, ...b) < tol) return { obj: o };
+        }
+        continue;
+      }
       if (o.type === "bar") {
         // Only the bottom-right corner is a resize handle (matches the one
         // handle drawn when selected); the rest of the body just moves it.
@@ -951,6 +1001,24 @@ export class BarModelEditor {
     const ctx = this.ctx;
     ctx.save();
     if (ghost) ctx.globalAlpha = 0.6;
+    if (o.type === "ink") {
+      ctx.translate(o.x, o.y);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0.01, 0);
+      for (const [x, y] of o.points) ctx.lineTo(x, y);
+      ctx.lineJoin = ctx.lineCap = "round";
+      if (selected) {
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = "rgba(14,165,233,.35)";
+        ctx.stroke();
+      }
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = o.color;
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
 
     if (o.type === "bar") {
       if (!ghost) {
