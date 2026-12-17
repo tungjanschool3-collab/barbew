@@ -64,6 +64,12 @@ export default async function handler(req, res) {
       }
     } else if (typeof token !== "string" || !/^[a-f0-9]{32}$/.test(token))
       return denied();
+    if (op === "monthly") {
+      if (arg.month != null && !/^\d{4}-(0[1-9]|1[0-2])$/.test(arg.month))
+        return fail(400, "กรุณาเลือกเดือน");
+      const report = await requestCloud(op, token, { month: arg.month }, "monthly");
+      return report ? res.json(report) : denied();
+    }
     if (op === "visit" || op === "attendance") {
       const result = await requestCloud(op, token, { day: arg.day }, "attendance");
       return result ? res.json(result) : denied();

@@ -310,7 +310,8 @@ function dashboard() {
           "ตรวจงานและคะแนน",
           "ดูสถานะตามห้อง คืนงานพร้อมคำแนะนำ",
           btn("งานนักเรียน", library, "primary") + btn("รายงานรายห้อง", report) +
-          btn("เวลาเข้าเรียน ป.6", () => attendance()),
+          btn("เวลาเข้าเรียน ป.6", () => attendance()) +
+          btn("รายงานรายเดือน", () => monthlyAttendance(), "primary"),
         )
       : card(
           "คลังงานของฉัน",
@@ -2469,6 +2470,7 @@ async function attendance(day) {
   const count = data.students.filter(student => student.arrived).length;
   page();
   hub.innerHTML = '<h1>เวลาเข้าเรียน ป.6 ปีการศึกษา 2569</h1>' +
+    btn("รายงานรายเดือน", () => monthlyAttendance(data.day.slice(0, 7)), "primary") +
     '<label>วันที่ <input id="schoolDay" type="date" value="' + E(data.day) + '"></label>' +
     '<p>เข้าเรียนแล้ว ' + count + ' จาก ' + data.students.length + ' คน</p>' +
     '<table><thead><tr><th>เลขที่</th><th>รหัส</th><th>ชื่อ</th><th>เข้าเรียนครั้งแรก (ไทย)</th></tr></thead><tbody>' +
@@ -2478,6 +2480,68 @@ async function attendance(day) {
   $("schoolDay").onchange = event => {
     if (event.target.value) attendance(event.target.value).catch(fail);
   };
+}
+async function monthlyAttendance(month) {
+  const data = await call("monthly", { month });
+  const [year, number] = data.month.split("-").map(Number);
+  const monthName = new Date(year, number - 1, 1).toLocaleDateString("th-TH", {
+    month: "long", year: "numeric",
+  });
+  const days = new Date(year, number, 0).getDate();
+  const today = data.day.slice(0, 7);
+  const last = data.month === today ? Number(data.day.slice(-2)) : data.month < today ? days : 0;
+  const recorded = new Set(Object.values(data.visits).flat());
+  page();
+  hub.innerHTML = `<section id="monthly">
+    <div class="monthControls">
+      <label>เลือกเดือน <input type="month" id="monthPicker" value="${E(data.month)}" max="${E(today)}"></label>
+      ${btn("แสดงรายงาน", () => {
+        const picker = $("monthPicker");
+        if (picker.value && picker.reportValidity()) return monthlyAttendance(picker.value);
+      })}
+      ${btn("พิมพ์ / บันทึก PDF", () => window.print(), "primary")}
+      ${btn("รายวัน", () => attendance())}
+    </div>
+    <h1>รายงานเวลาเข้าเรียน ป.6 · ${E(monthName)}</h1>
+    <p>โรงเรียนวัดทุ่งจาน · ปีการศึกษา 2569 · ครูโสภิตรา จิตชู</p>
+    <div class="monthControls">
+      <p>เลือกวันเรียนก่อนพิมพ์ ระบบเลือกวันที่มีผู้เช็กเวลาไว้ให้ หากทั้งห้องขาด ให้เลือกวันนั้นเพิ่ม</p>
+      <div id="schoolDates"></div>
+    </div>
+    <div id="monthSummary" aria-live="polite"></div>
+  </section>`;
+  const calendar = $("schoolDates");
+  for (let day = 1; day <= days; day++) {
+    const weekday = new Date(year, number - 1, day).toLocaleDateString("th-TH", { weekday: "short" });
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.value = day;
+    input.disabled = day > last;
+    input.checked = recorded.has(day) && day <= last;
+    label.append(input, weekday + " " + day);
+    calendar.append(label);
+  }
+  function summarizeMonth() {
+    const dates = [...calendar.querySelectorAll("input:checked")].map(input => Number(input.value));
+    let total = 0;
+    const rows = data.students.map(student => {
+      const visits = new Set(data.visits[student.login] || []);
+      const absent = dates.filter(day => !visits.has(day));
+      const present = dates.length - absent.length;
+      total += present;
+      return `<tr><td>${E(student.seat)}</td><td>${E(student.login)}</td><td>${E(student.name)}</td>
+        <td>${present}</td><td>${absent.length}</td><td>${absent.join(", ") || "—"}</td></tr>`;
+    });
+    const missing = dates.length * rows.length - total;
+    $("monthSummary").innerHTML = `<p>วันเรียน ${dates.length} วัน · นักเรียน ${rows.length} คน · มาเรียนรวม ${total} คน-วัน · ขาดเรียนรวม ${missing} คน-วัน</p>
+      <p>วันที่นับเป็นวันเรียนในเดือนนี้ — ${dates.join(", ") || "ยังไม่ได้เลือกวันเรียน"}</p>
+      <div class="monthTable"><table><thead><tr><th>เลขที่</th><th>รหัส</th><th>ชื่อ–สกุล</th>
+      <th>มา (วัน)</th><th>ขาด (วัน)</th><th>วันที่ขาด</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>
+      <p>นับมาเรียนเมื่อมีการเข้าใช้งาน WAT อย่างน้อยหนึ่งครั้งในวันที่เลือก ตามเวลาไทย</p>`;
+  }
+  calendar.onchange = summarizeMonth;
+  summarizeMonth();
 }
 async function init() {
   if (location.hash === "#admin") return auth("admin");

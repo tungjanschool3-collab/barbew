@@ -445,7 +445,31 @@ pre {
     gap: 7px;
   }
 }
+#monthly { background:white; padding:clamp(12px,3vw,32px);border-radius:18px }
+#monthly h1 {font-size:clamp(22px,3vw,32px)}
+.monthControls {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#schoolDates {display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));width:100%;gap:6px}
+#schoolDates label {display:flex;align-items:center;gap:6px;padding:8px;border:1px solid #ccd7e5;border-radius:9px;margin:0;cursor:pointer}
+#schoolDates input {width:18px;height:18px;margin:0;accent-color:#106557}
+#schoolDates label:has(:checked) {background:#dcf6ee;color:#105746}
+#schoolDates label:has(:disabled) {opacity:.45;cursor:default}
+.monthTable {overflow-x:auto}
+.monthTable table {width:100%;border-collapse:collapse;min-width:660px}
+.monthTable :is(td,th) {text-align:center;border:1px solid #b4c2d4;padding:8px}
+.monthTable :is(td,th):is(:nth-child(3),:last-child) {text-align:left;width:30%}
+#monthSummary>p:first-child {font-weight:bold;color:#124c74}
+@page monthlyReport {size:A4 landscape;margin:12mm}
 @media print {
+  body:has(#monthly) {page:monthlyReport;margin:0}
+  main#hub:has(#monthly) {display:block!important;margin:0;padding:0;max-width:none;width:100%}
+  #monthly {padding:0;font:11pt/1.35 Tahoma,sans-serif;color:black}
+  #monthly h1 {font-size:17pt;margin:0}
+  #monthly p {margin:6pt 0}
+  #monthly .monthControls {display:none}
+  #monthly .monthTable {overflow:visible}
+  #monthly table {min-width:0;table-layout:fixed;font:inherit}
+  #monthly tr {break-inside:avoid}
+  #monthly :is(th,td) {background:white;color:black;padding:4pt;border:1px solid #718196;white-space:normal}
   body {
     background: white;
   }
