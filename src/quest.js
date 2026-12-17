@@ -176,7 +176,7 @@ function top() {
     esc(user.name) +
     " " +
     esc(user.grade) +
-    "</span>" +
+    '</span><a href="/board/" target="_blank" rel="noopener">กระดานคณิตศาสตร์</a>' +
     (member()?.login
       ? ' <a href="/club/">สมาชิก</a> ' + (member().staff ? "" :
         btn(visitStatus || "กำลังเช็กเวลา…", recordVisit, "", 'id="visitStatus" aria-live="polite"'))

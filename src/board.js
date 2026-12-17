@@ -1,0 +1,297 @@
+const $ = id => document.getElementById(id);
+const paper = $('paper');
+const ink = $('ink');
+const tools = {
+  pen:'ปากกา', move:'ย้าย', erase:'ลบรูป', measure:'วัดระยะ',
+  line:'เส้นตรง', segment:'ส่วนของเส้นตรง', parallel:'เส้นขนาน', ray:'รังสี',
+  rect:'สี่เหลี่ยมผืนผ้า', square:'จัตุรัส', triangle:'สามเหลี่ยม', circle:'วงกลม',
+  oval:'วงรี', trapezoid:'สี่เหลี่ยมคางหมู', cube:'ลูกบาศก์', cylinder:'ทรงกระบอก',
+  cone:'กรวย', sphere:'ทรงกลม',
+};
+let mode, drag, pending, field = $('problem');
+const undo = [], redo = [];
+const message = text => { $('hint').textContent = text; };
+function choose(key) {
+  mode = key;
+  for (const button of $('tools').children)
+    button.setAttribute('aria-pressed', String(button.value === key));
+  message(key === 'stamp' ? 'แตะตำแหน่งที่ต้องการวาง' :
+    key === 'erase' ? 'แตะรูปหรือเส้นเพื่อลบ' :
+    key === 'move' ? 'ลากสิ่งที่ต้องการย้าย' : tools[key] + ' · ลากบนกระดาน');
+}
+for (const [key, label] of Object.entries(tools)) {
+  const button = document.createElement('button');
+  button.textContent = label;
+  button.value = key;
+  button.onclick = () => choose(key);
+  $('tools').append(button);
+}
+choose('pen');
+
+function updateHistory() {
+  $('undo').disabled = !undo.length;
+  $('redo').disabled = !redo.length;
+}
+function change(before, after) {
+  if (before === after) return;
+  undo.push({before, after});
+  if (undo.length > 100) undo.shift();
+  redo.length = 0;
+  updateHistory();
+}
+function travel(source, destination, side) {
+  if (drag || !source.length) return;
+  const action = source.pop();
+  destination.push(action);
+  if (action.cleared) {
+    ink.replaceChildren(...(side === 'before' ? action.cleared : []));
+    updateHistory();
+    return;
+  }
+  const previous = action[side];
+  const current = side === 'before' ? action.after : action.before;
+  if (current && previous) current.replaceWith(previous);
+  else if (current) current.remove();
+  else ink.insertBefore(previous, action.next?.parentNode === ink ? action.next : null);
+  updateHistory();
+}
+$('undo').onclick = () => travel(undo, redo, 'before');
+$('redo').onclick = () => travel(redo, undo, 'after');
+$('clear').onclick = () => {
+  if (!drag && ink.childElementCount && confirm('ล้างภาพวาดทั้งหมดบนกระดาน?')) {
+    undo.push({cleared:[...ink.children]});
+    ink.replaceChildren();
+    redo.length = 0;
+    updateHistory();
+  }
+};
+updateHistory();
+$('background').onchange = () => {
+  const grid = $('background').value === 'grid';
+  $('surface').setAttribute('fill', grid ? 'url(#grid)' : 'white');
+  $('snap').checked = grid;
+};
+$('snap').onchange = () => {
+  if ($('snap').checked) {
+    $('background').value = 'grid';
+    $('background').onchange();
+  }
+};
+$('print').onclick = () => window.print();
+window.onbeforeprint = () => { $('printed').textContent = $('problem').value; };
+
+for (const input of [$('problem'), $('expression')]) input.onfocus = () => { field = input; };
+function insert(target, value) {
+  target.setRangeText(value, target.selectionStart, target.selectionEnd, 'end');
+  target.focus();
+}
+for (const symbol of '＋−×÷=≠≈<>≤≥±√π%²³°∠∥⊥△□○∞') {
+  const button = document.createElement('button');
+  button.textContent = symbol;
+  button.onclick = () => insert(field, symbol);
+  $('symbols').append(button);
+}
+$('formulas').onchange = event => {
+  if (event.target.value) insert(field, event.target.value);
+  event.target.selectedIndex = 0;
+};
+function stamp(value) {
+  if (!value) return message('กรอกข้อความก่อนวาง');
+  pending = value;
+  choose('stamp');
+}
+$('place').onclick = () => stamp($('expression').value.trim());
+function fraction(asText) {
+  const [whole, num, den] = ['whole','num','den'].map(id => $(id).value.trim());
+  if ((whole && !/^-?\d+$/.test(whole)) || !/^\d+$/.test(num) || !/^\d+$/.test(den) || Number(den) === 0)
+    return message('กรอกจำนวนเต็ม ตัวเศษ และตัวส่วนให้ถูกต้อง ตัวส่วนต้องมากกว่า 0');
+  if (asText) insert($('problem'), (whole ? whole + ' ' : '') + num + '/' + den);
+  else stamp({whole, num, den});
+}
+$('toProblem').onclick = () => fraction(true);
+$('toBoard').onclick = () => fraction(false);
+
+const units = {
+  ความยาว:{'มม.':1,'ซม.':10,'ม.':1000,'กม.':1000000},
+  มวล:{'มก.':1,'กรัม':1000,'กก.':1000000,'ตัน':1000000000},
+  ปริมาตร:{'มล.':1,'ลิตร':1000,'ซม.³':1,'ม.³':1000000},
+  พื้นที่:{'ซม.²':1,'ม.²':10000,'ไร่':16000000,'กม.²':10000000000},
+  เวลา:{วินาที:1,นาที:60,ชั่วโมง:3600,วัน:86400},
+};
+const format = value => value.toLocaleString('th-TH',{maximumSignificantDigits:12});
+function convert() {
+  const factors = units[$('category').value];
+  const from = $('from').value, to = $('to').value;
+  const amount = $('amount').valueAsNumber;
+  const result = amount * factors[from] / factors[to];
+  $('showResult').disabled = !Number.isFinite(result);
+  $('result').value = Number.isFinite(result)
+    ? format(amount) + ' ' + from + ' = ' + format(result) + ' ' + to : 'กรุณาระบุตัวเลข';
+}
+for (const key of Object.keys(units)) $('category').add(new Option(key,key));
+$('category').onchange = () => {
+  for (const select of [$('from'),$('to')]) {
+    select.replaceChildren();
+    for (const key of Object.keys(units[$('category').value])) select.add(new Option(key,key));
+  }
+  $('to').selectedIndex = 1;
+  convert();
+};
+$('category').onchange();
+for (const id of ['amount','from','to']) $(id).oninput = convert;
+$('showResult').onclick = () => stamp($('result').value);
+
+function node(tag, attrs, parent) {
+  const element = document.createElementNS(paper.namespaceURI,tag);
+  for (const [name,value] of Object.entries(attrs)) element.setAttribute(name,value);
+  parent.append(element);
+  return element;
+}
+function label(group, text, x, y, size = 32) {
+  const item = node('text',{x,y,stroke:'none',fill:group.getAttribute('stroke'),
+    'font-size':size,'text-anchor':'middle'},group);
+  item.textContent = text;
+  return item;
+}
+function point(event) {
+  const p = new DOMPoint(event.clientX,event.clientY).matrixTransform(paper.getScreenCTM().inverse());
+  const step = $('snap').checked && mode !== 'pen' ? 40 : 1;
+  return [Math.round(p.x/step)*step,Math.round(p.y/step)*step];
+}
+function paint(group, start, end) {
+  group.replaceChildren();
+  const [x,y] = start, [u,v] = end;
+  const dx = u-x, dy = v-y, length = Math.hypot(dx,dy);
+  const left = Math.min(x,u), top = Math.min(y,v);
+  const w = Math.abs(dx), h = Math.abs(dy), cx = (x+u)/2, cy = (y+v)/2;
+  const path = d => node('path',{d},group);
+  const ellipse = (a,b,rx,ry) => node('ellipse',{cx:a,cy:b,rx,ry},group);
+  const dot = (a,b) => node('circle',{cx:a,cy:b,r:5,fill:group.getAttribute('stroke')},group);
+  const edge = Math.min(w,h);
+  if (mode === 'stamp') {
+    if (typeof pending === 'string') label(group,pending,x,y);
+    else {
+      const {whole,num,den} = pending;
+      const radius = 10*Math.max(num.length,den.length)+5;
+      label(group,num,x,y-7);
+      label(group,den,x,y+32);
+      path('M'+(x-radius)+' '+y+'h'+radius*2);
+      if (whole) label(group,whole,x-radius-12*whole.length-6,y+12,38);
+    }
+    const box = group.getBBox();
+    const scale = Math.min(1,1170/box.width);
+    const tx = Math.max(10-box.x*scale,Math.min(x*(1-scale),1190-(box.x+box.width)*scale));
+    const ty = Math.max(10-box.y*scale,Math.min(y*(1-scale),830-(box.y+box.height)*scale));
+    group.setAttribute('transform','translate('+tx+' '+ty+') scale('+scale+')');
+    return;
+  }
+  if (!length) return;
+  if (['line','ray','parallel','segment','measure'].includes(mode)) {
+    const angle = Math.atan2(dy,dx)*180/Math.PI;
+    const axis = node('g',{transform:'translate('+x+' '+y+') rotate('+angle+')'},group);
+    const arrow = (a,sign) => node('path',{d:'M'+(a-sign*16)+' -9L'+a+' 0l'+(-sign*16)+' 9'},axis);
+    const infinite = mode === 'line' || mode === 'parallel';
+    node('path',{d:'M0 0H'+length},axis);
+    if (infinite) arrow(0,-1); else dot(x,y);
+    if (infinite || mode === 'ray') arrow(length,1); else dot(u,v);
+    if (mode === 'parallel') {
+      const second = axis.cloneNode(true);
+      second.setAttribute('transform',axis.getAttribute('transform')+' translate(0 '+(cy>420?-80:80)+')');
+      group.append(second);
+    }
+    if (mode === 'measure') {
+      const distance = format(length/40*Number($('scale').value))+' ซม.';
+      label(group,distance,Math.max(85,Math.min(1115,cx)),cy<45?cy+35:cy-12,26);
+      message(distance);
+    }
+    return;
+  }
+  const depth = edge/4;
+  switch(mode) {
+    case 'rect': node('rect',{x:left,y:top,width:w,height:h},group); break;
+    case 'square': node('rect',{x:dx<0?x-edge:x,y:dy<0?y-edge:y,width:edge,height:edge},group); break;
+    case 'triangle': path('M'+cx+' '+top+'L'+left+' '+(top+h)+'h'+w+'Z'); break;
+    case 'trapezoid': path('M'+(left+w/4)+' '+top+'h'+w/2+'l'+w/4+' '+h+'h'+(-w)+'Z'); break;
+    case 'oval': ellipse(cx,cy,w/2,h/2); break;
+    case 'circle': case 'sphere':
+      ellipse(cx,cy,edge/2,edge/2);
+      if (mode==='sphere') ellipse(cx,cy,edge/2,edge/7).setAttribute('stroke-dasharray','9 6');
+      break;
+    case 'cube': {
+      const s = edge-depth;
+      node('rect',{x:left,y:top+depth,width:s,height:s},group);
+      path('M'+left+' '+(top+depth)+'l'+depth+' '+(-depth)+'h'+s+'v'+s+'l'+(-depth)+' '+depth+'M'+(left+s)+' '+(top+depth)+'l'+depth+' '+(-depth));
+      break;
+    }
+    case 'cone': case 'cylinder': {
+      const r = depth/2;
+      ellipse(cx,top+h-r,w/2,r);
+      if (mode==='cone') path('M'+left+' '+(top+h-r)+'L'+cx+' '+top+'L'+(left+w)+' '+(top+h-r));
+      else {
+        ellipse(cx,top+r,w/2,r);
+        path('M'+left+' '+(top+r)+'v'+(h-2*r)+'M'+(left+w)+' '+(top+r)+'v'+(h-2*r));
+      }
+      break;
+    }
+  }
+}
+
+paper.addEventListener('pointerdown', event => {
+  if (drag || event.button !== 0) return;
+  const start = point(event);
+  let group = event.target;
+  while (group && group.parentNode !== ink) group = group.parentNode;
+  if (mode === 'erase' || mode === 'move') {
+    if (!group) return;
+    if (mode === 'erase') {
+      change(group,null);
+      undo.at(-1).next = group.nextSibling;
+      group.remove();
+      return;
+    }
+    const copy = group.cloneNode(true);
+    group.replaceWith(copy);
+    drag = {start, group:copy, before:group, transform:group.getAttribute('transform') || ''};
+  } else {
+    group = node('g',{stroke:$('color').value,'stroke-width':$('weight').value,
+      fill:'none','stroke-linecap':'round','stroke-linejoin':'round'},ink);
+    if (mode === 'stamp') {
+      paint(group,start,start);
+      change(null,group);
+      choose('move');
+      return;
+    }
+    drag = {start,group};
+    if (mode === 'pen') {
+      drag.path = node('path',{d:'M'+start.join(' ')+'l0.1 0'},group);
+    }
+  }
+  drag.id = event.pointerId;
+  paper.setPointerCapture(event.pointerId);
+});
+function draw(event) {
+  if (drag?.id !== event.pointerId) return;
+  const end = point(event);
+  const {group,start,path,before} = drag;
+  if (before) {
+    const dx = end[0]-start[0], dy = end[1]-start[1];
+    group.setAttribute('transform','translate('+dx+' '+dy+') '+drag.transform);
+  } else if (path) {
+    path.setAttribute('d',path.getAttribute('d')+'L'+end.join(' '));
+  } else paint(group,start,end);
+}
+paper.addEventListener('pointermove',draw);
+paper.addEventListener('pointerup',event => {
+  if (drag?.id !== event.pointerId) return;
+  draw(event);
+  const {group,before} = drag;
+  if (!group.childElementCount) group.remove();
+  else change(before,group);
+  drag = null;
+});
+paper.addEventListener('lostpointercapture', event => {
+  if (drag?.id !== event.pointerId) return;
+  if (drag.before) drag.group.replaceWith(drag.before);
+  else drag.group.remove();
+  drag = null;
+});
