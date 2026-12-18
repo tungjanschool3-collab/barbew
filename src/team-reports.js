@@ -8,7 +8,7 @@ function sheet(h){
   const c=canvas.getContext('2d');
   function box(y,height,color){c.fillStyle=color;c.fillRect(0,y,W,height)}
   function text(t,y,size=31,color=navy,x=64,width=W-x-50){
-    c.fillStyle=color;c.font='bold '+size+'px sans-serif';c.fillText(t,x,y,width);
+    c.fillStyle=color;c.font='bold '+size+'px Sarabun, sans-serif';c.fillText(t,x,y,width);
   }
   box(0,h,'white');box(0,144,navy);
   return {canvas,c,box,text};
@@ -73,7 +73,7 @@ async function report(data){
       y=211;
     }
     function lines(str){
-      c.font='bold 31px sans-serif';
+      c.font='bold 31px Sarabun, sans-serif';
       const parts=segmenter?Array.from(segmenter.segment(str),x=>x.segment):Array.from(str);
       const out=[];let line='';
       for(const part of parts){
@@ -102,6 +102,9 @@ async function report(data){
 }
 document.addEventListener('export-results',async({detail:{data,format,done}})=>{
   try{
+    // Measure and paint with the same local fonts, even on the first export.
+    const faces=await document.fonts.load('700 31px Sarabun','กข ABC 123');
+    if(!faces.length)throw Error('Sarabun unavailable');
     await document.fonts.ready;
     const blob=format==='png'?await new Promise(resolve=>summary(data).toBlob(resolve)):await report(data);
     if(!blob)throw Error('empty export');

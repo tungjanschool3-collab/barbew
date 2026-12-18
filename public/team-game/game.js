@@ -632,7 +632,7 @@ for(const format of ['pdf','png']){
       if(!ok)alert('ไม่สามารถสร้างไฟล์ได้ กรุณาลองอีกครั้ง');
     };
     try{
-      await import('./reports.js?v=rooms13');
+      await import('./reports.js?v=sarabun1');
       document.dispatchEvent(new CustomEvent('export-results',{detail:{data,format,done}}));
     }catch{done(false)}
   };
