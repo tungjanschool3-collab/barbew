@@ -7,11 +7,13 @@
   }
   #quickTools button {
     display:grid;place-items:center;margin:0;padding:0;box-sizing:border-box;
-    width:28px;height:36px;min-width:0;min-height:0;border:0;border-radius:10px;
+    width:26px;height:32px;min-width:0;min-height:0;border:0;border-radius:9px;
     background:#edf4fc;color:#173763;cursor:pointer;touch-action:manipulation;
     transform:none;box-shadow:none;font:600 20px/1 sans-serif;
   }
   #quickTools .handle {touch-action:none;cursor:grab;width:24px;color:#59718c;background:transparent}
+  #quickTools .handle {order:-2}
+  #quickTools .colors {order:-1}
   #quickTools .handle:active {cursor:grabbing}
   #quickTools button[aria-pressed=true] {background:#076b63;color:white}
   #quickTools svg {width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
@@ -53,5 +55,5 @@
   #quickTools .handle {background:#e0f4ef;color:#075b54;font:700 22px/1 sans-serif}
   .writingMode #quickTools.folded {border-radius:50%}
   #quickTools.folded > :not(.handle) {display:none}
-  #quickTools.folded .handle {width:36px;border-radius:50%;background:#076b63;color:white;font-size:26px}
+  #quickTools.folded .handle {width:36px;height:36px;border-radius:50%;background:#076b63;color:white;font-size:26px}
 }

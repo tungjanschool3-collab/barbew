@@ -143,6 +143,10 @@ colors.onclick = () => {
 };
 document.addEventListener("pointerdown",e => {
   if (!palette.hidden && !bar.contains(e.target)) closePanel();
+  // Leave the original pointer event and capture to the drawing surface.
+  if (e.pointerType !== "pen" || e.button !== 0 || drag ||
+      !document.body.classList.contains("writingMode") || bar.classList.contains("folded")) return;
+  if (e.target.closest(".drawing-canvas, #pad, #paper, .scratch-canvas")) toggleBar();
 },true);
 document.addEventListener("keydown",e => {
   if (e.key === "Escape" && !palette.hidden) {
