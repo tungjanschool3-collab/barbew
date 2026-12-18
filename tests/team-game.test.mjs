@@ -116,3 +116,20 @@ test('balanced random groups keep all names including duplicates',async()=>{
    }
  }
 });
+
+test('classroom bank uses distinct facts, exact groups and contextual goals',async()=>{
+ const {upgradeBank}=await import('../public/team-game/model.mjs');
+ assert.equal(new Set(bank.map(q=>q.problem)).size,160);
+ for(const q of bank){
+   assert.notEqual(q.a,q.b);
+   assert.ok(!q.problem.includes('ตัวแทนคนที่'));
+   if(['div','mul'].includes(q.op)){
+     const groups=q.op==='div'?calculate(q.op,q.a,q.b):q.b;
+     assert.ok(Number.isInteger(groups)&&groups>=3&&groups<=8);
+     assert.ok(Math.abs((q.op==='div'?q.b:q.a)*groups-(q.op==='div'?q.a:calculate(q.op,q.a,q.b)))<1e-7);
+   }
+   for(const o of optionsFor(q,1))assert.ok(!o.text.includes('ค่าที่กำหนดไว้'),q.id);
+ }
+ const edited={...bank[40],problem:'โจทย์ของครู'};
+ assert.deepEqual(upgradeBank([edited]),[edited]);
+});

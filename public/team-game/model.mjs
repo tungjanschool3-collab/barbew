@@ -3,7 +3,7 @@ export const LABELS = { add: 'บวก', sub: 'ลบ', mul: 'คูณ', div: 
 export const fmt = n => new Intl.NumberFormat('th-TH', { maximumFractionDigits: 2 }).format(n);
 const round = n => Math.round(n * 100) / 100;
 export const calculate = (op, a, b) => round(op === 'add' ? a + b : op === 'sub' ? a - b : op === 'mul' ? a * b : a / b);
-export function makeBank() {
+function originalBank() {
   const bank = [], names = ['ปอนด์', 'ต้นกล้า', 'นัท', 'มะลิ', 'ใบบัว'];
   for (const mode of ['integer', 'decimal']) for (const op of Object.keys(OPS)) for (let i = 0; i < 20; i++) {
     const name = names[i % 5], other = i === 0 ? 'ก้อน' : names[(i + 2) % 5], decimal = mode === 'decimal';
@@ -38,6 +38,32 @@ export function makeBank() {
   }
   return bank;
 }
+
+function revised(q,i) {
+  const decimal=q.mode==='decimal';
+  if(q.op==='mul'||q.op==='div'){
+    const item=['น้ำตาล','ข้าวสาร','ส้ม','ปุ๋ย','แป้งสาลี'][i%5];
+    const groups=3+Math.floor(i/5)+((i%5)%3);
+    const weight=decimal?[1.5,2.5,0.5,3.5,1.2][i%5]:9+i%3;
+    const perBag=item+'แต่ละถุงหนัก '+fmt(weight)+' กิโลกรัม';
+    if(q.op==='mul'){
+      const bags='มี'+item+' '+groups+' ถุง';
+      return {...q,a:weight,b:groups,problem:bags+' '+perBag+' '+item+'ทั้งหมดหนักกี่กิโลกรัม',givens:[bags,perBag],ask:'น้ำหนัก'+item+'ทั้งหมด'};
+    }
+    const a=round(weight*groups),total='มี'+item+' '+fmt(a)+' กิโลกรัม';
+    return {...q,a,b:weight,problem:total+' แบ่งใส่ถุงให้หมด ถุงละ '+fmt(weight)+' กิโลกรัม จะแบ่งได้กี่ถุง',givens:[total,perBag],ask:'จำนวนถุง'+item+'ที่แบ่งได้'};
+  }
+  return q;
+}
+const originals=originalBank();
+const updated=originals.map((q,i)=>revised(q,i%20));
+export function makeBank(){return structuredClone(updated)}
+const signature=q=>JSON.stringify([q.id,q.mode,q.op,q.a,q.b,q.problem,q.givens,q.ask,q.unit]);
+const replacements=new Map(originals.map((q,i)=>[signature(q),updated[i]]));
+export function upgradeBank(saved){
+  return saved.map(q=>structuredClone(replacements.get(signature(q))??q));
+}
+
 export function validateQuestion(q) {
   if (!q || !['integer', 'decimal'].includes(q.mode) || !Object.hasOwn(OPS, q.op)) return 'เลือกชนิดจำนวนและการคำนวณ';
   if (![q.a, q.b].every(n => Number.isFinite(n) && n > 0 && n <= 10000 && Math.abs(n * 100 - Math.round(n * 100)) < 1e-6)) return 'จำนวนต้องมากกว่า 0 ถึง 10,000 ทศนิยมไม่เกิน 2 ตำแหน่ง';
@@ -85,7 +111,7 @@ function closeFacts(q) {
       const n = Number(m[0].replaceAll(',',''));
       const replace = v => prefix + v + fact.slice(m.index + m[0].length);
       const i = values.indexOf(fmt(n));
-      if (i >= 0 && values[1-i] !== values[i]) swapped.push(replace(values[1-i]));
+      if (!(fact.endsWith(" ถุง") && !Number.isInteger(Number(values[1-i]))) && i >= 0 && values[1-i] !== values[i]) swapped.push(replace(values[1-i]));
       const step = Number.isInteger(n) ? 1 : m[0].split('.')[1]?.length === 2 ? .01 : .1;
       for (const d of [1,-1,2,-2,3,4,5,6,7,8]) if(n+d*step>0 && n+d*step<100) near.push(replace(fmt(n+d*step)));
     }
@@ -99,21 +125,26 @@ function closeFacts(q) {
   }
   return [swapped,near];
 }
-function closeGoals(q) {
-  const [x,y] = q.givens.map(f=>f.split(/สูง|เตี้ยกว่า/)[0]);
-  const item = q.problem.includes('ถุงทราย')?'ถุงทราย':q.problem.includes('ผลไม้')?'ผลไม้':q.problem.includes('ปุ๋ย')?'ปุ๋ย':'ข้าวสาร';
-  if(q.unit==='เซนติเมตร' && q.problem.includes('สูง')) return [
-    'ความสูงของ'+x, 'ความสูงของ'+y,'ความสูงรวมของทั้งสองตัว','ผลต่างของความสูงทั้งสองตัว',
-    'ความสูงเฉลี่ยของทั้งสองตัว','ความสูงสองเท่าของ'+x,'ความสูงครึ่งหนึ่งของ'+y,'จำนวนเซนติเมตรที่'+y+' ต้องสูงเพิ่มจึงจะเท่ากับ '+x+' สองเท่า'];
-  if(q.unit==='เมตร')return ['ความยาวเชือกเส้นแรก','ความยาวเชือกเส้นที่สอง','ผลต่างความยาวเชือกสองเส้น','ความยาวเฉลี่ยของเชือกสองเส้น','ครึ่งหนึ่งของความยาวเชือกทั้งหมด','ความยาวเชือกที่ตัดไปใช้','ความยาวเชือกก่อนตัด','ความยาวเชือกที่เหลือ','ความยาวเชือกที่ต่อกัน'];
-  if(q.unit==='บาท')return q.op==='add'?['เงินออมวันแรก','เงินออมวันที่สอง','ผลต่างของเงินออมสองวัน','เงินออมเฉลี่ยต่อวัน','เงินออมครึ่งหนึ่งของวันแรก','เงินออมสองเท่าของวันที่สอง','เงินที่ต้องออมเพิ่มในวันที่สองให้เท่าวันแรก']:['เงินที่มีก่อนซื้อสมุด','ราคาสมุดที่ซื้อ','เงินที่เหลือครึ่งหนึ่ง','เงินที่ต้องใช้ซื้อสมุดสองเล่มในราคาเดียวกัน','ส่วนต่างระหว่างเงินที่เหลือกับราคาสมุด','เงินเดิมรวมกับราคาสมุด','เงินที่เหลือถ้าซื้อสมุดเพิ่มอีกหนึ่งเล่ม'];
-  if(q.problem.includes('ตัวแทน'))return ['น้ำหนักตัวแทนคนที่ 1','น้ำหนักรวมของตัวแทนกับ'+item,'น้ำหนักที่ต่างกันระหว่างตัวแทนกับ'+item+(q.op==='div'?'หนึ่งถุง':''),'ครึ่งหนึ่งของน้ำหนักตัวแทน','น้ำหนักสองเท่าของตัวแทน',...(q.op==='div'?['น้ำหนักถุงทรายหนึ่งถุง','จำนวนถุงทรายที่หนักรวม 1 กิโลกรัม','จำนวนถุงทรายที่หนักเป็นสองเท่าของตัวแทน']:['น้ำหนักกระสอบคิดเป็นกี่เท่าของน้ำหนักตัวแทน','น้ำหนักข้าวสารสองกระสอบที่หนักเท่ากัน','ครึ่งหนึ่งของน้ำหนักกระสอบข้าวสาร'])];
-  if(q.unit==='กิโลกรัม' && ['add','sub'].includes(q.op))return ['น้ำหนักข้าวสารที่มีอยู่เดิม','น้ำหนักข้าวสารที่'+(q.op==='add'?'รับเพิ่ม':'ขายไป'),'ครึ่งหนึ่งของข้าวสารเดิม','น้ำหนักข้าวสารที่เหลือหากขายออกอีกครึ่งหนึ่ง','น้ำหนักข้าวสารที่ต้องเพิ่มให้เป็นสองเท่าของเดิม','น้ำหนักข้าวสารเฉลี่ยต่อถุง','จำนวนถุงที่ต้องใช้บรรจุข้าวสาร','น้ำหนักข้าวสารเดิมสองเท่า'];
-  if(q.problem.includes('ถุง') && ['ข้าวสาร','ผลไม้','ปุ๋ย'].some(s=>q.problem.includes(s)))return ['น้ำหนัก'+item+'หนึ่งถุง','น้ำหนัก'+item+'สองถุง','น้ำหนัก'+item+'ทั้งหมด','จำนวนถุง'+item+'ที่แบ่งได้','น้ำหนัก'+item+'ครึ่งถุง','น้ำหนัก'+item+'ที่เหลือเมื่อเอาออกหนึ่งถุง','จำนวนถุงเมื่อแบ่งให้แต่ละถุงหนักเป็นสองเท่า','ครึ่งหนึ่งของน้ำหนัก'+item+'ทั้งหมด'];
-  return [];
+
+function closeGoals(q){
+  const [one,two]=q.givens;
+  if(q.op==='mul'||q.op==='div'){
+    const item=two.split('แต่ละถุง')[0];
+    if(!two.includes('แต่ละถุง'))return [];
+    const mass='น้ำหนัก'+item;
+    return [mass+'ทั้งหมด',q.op==='mul'?'จำนวนถุง'+item+'ทั้งหมด':'จำนวนถุง'+item+'ที่แบ่งได้',mass+'ต่อถุง',mass+'รวม 2 ถุง',mass+'ครึ่งถุง',mass+'ที่เหลือเมื่อนำออก 1 ถุง',mass+'รวม 1 ถุงครึ่ง','ครึ่งหนึ่งของ'+mass+'ทั้งหมด'].filter(t=>t!==q.ask);
+  }
+  const add=q.op==='add';
+  if(q.unit==='เซนติเมตร'){
+    const x=one.split('สูง')[0],y=two.split(/สูง|เตี้ย/)[0];
+    return ['ความสูงของ'+x,'ความสูงของ'+y,'ความสูงรวมของทั้งสองตัว','ผลต่างของความสูงทั้งสองตัว','ความสูงเฉลี่ยของทั้งสองตัว','ความสูงของ'+x+' เมื่อต่อฐานสูง 2 เซนติเมตร','ความสูงของ'+y+' เมื่อต่อฐานสูง 3 เซนติเมตร','ครึ่งหนึ่งของความสูงของ'+x].filter(t=>t!==q.ask);
+  }
+  const [first,second,total,unit]=q.unit==='เมตร'?
+    (add?['ความยาวเชือกเส้นแรก','ความยาวเชือกเส้นที่สอง','ความยาวเชือกที่ต่อกัน','เมตร']:['ความยาวเชือกก่อนตัด','ความยาวเชือกที่ตัดไปใช้','ความยาวเชือกที่เหลือ','เมตร']):
+    q.unit==='บาท'?(add?['เงินออมวันแรก','เงินออมวันที่สอง','เงินออมรวมสองวัน','บาท']:['จำนวนเงินก่อนซื้อสมุด','ราคาสมุด','จำนวนเงินที่เหลือ','บาท']):
+    ['น้ำหนักข้าวสารเดิม',add?'น้ำหนักข้าวสารที่รับเพิ่ม':'น้ำหนักข้าวสารที่ขายไป',add?'น้ำหนักข้าวสารทั้งหมด':'น้ำหนักข้าวสารที่เหลือ','กิโลกรัม'];
+  return [first,second,'ครึ่งหนึ่งของ'+total,'สองเท่าของ'+second,'ครึ่งหนึ่งของ'+first,total+' ถ้า'+first+'เพิ่มขึ้น 2 '+unit,total+' ถ้า'+second+'เพิ่มขึ้น 1 '+unit];
 }
-
-
 export function optionsFor(q, stage, random = Math.random) {
   const answer = calculate(q.op, q.a, q.b);
   let correct, decoys;
@@ -124,9 +155,7 @@ export function optionsFor(q, stage, random = Math.random) {
     decoys = [...numbers.slice(0,2),...swaps,...numbers.slice(2),...shuffle(near,random),...q.givens.flatMap(f=>['สองเท่าของข้อมูลนี้ · ','ครึ่งหนึ่งของข้อมูลนี้ · ','สามเท่าของข้อมูลนี้ · ','หนึ่งในสี่ของข้อมูลนี้ · '].map(prefix=>prefix+f))];
   } else if (stage === 1) {
     correct = [{ text: q.ask, correct: true }];
-    const values = numberTraps(q);
-    const numericGoals = values.slice(0,2).map(f => q.ask+' ถ้า'+f);
-    decoys = [...numericGoals,...shuffle(closeGoals(q),random),...q.givens.map(f=>'ค่าที่กำหนดไว้ · '+f),...['สองเท่าของ','ครึ่งหนึ่งของ','สามเท่าของ','หนึ่งในสี่ของ','หนึ่งในสามของ','ร้อยละ 10 ของ','ร้อยละ 75 ของ','ห้าเท่าของ'].map(prefix=>prefix+q.ask)];
+    decoys = [...shuffle(closeGoals(q),random),...q.givens.map(f=>'ค่าที่กำหนดไว้ · '+f),...['สองเท่าของ','ครึ่งหนึ่งของ','สามเท่าของ','หนึ่งในสี่ของ','หนึ่งในสามของ','ร้อยละ 10 ของ','ร้อยละ 75 ของ','ห้าเท่าของ'].map(prefix=>prefix+q.ask)];
   } else {
     correct = [{ text: `${fmt(q.a)} ${OPS[q.op]} ${fmt(q.b)} = ${fmt(answer)} ${q.unit}`, correct: true, op: q.op, value: answer }];
     decoys = [];

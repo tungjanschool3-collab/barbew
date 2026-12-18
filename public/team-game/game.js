@@ -1,6 +1,6 @@
 import {initCloud,isTeacher,installReports,put,read} from './cloud.js?v=3';
 let restoring=false;
-import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, roster, respondent, divideClass, individualRows } from './model.mjs?v=cloud3';
+import { OPS, LABELS, fmt, calculate, makeBank, upgradeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, roster, respondent, divideClass, individualRows } from './model.mjs?v=cloud4';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COLORS = ['#9bded5', '#ffc48b', '#c9b7f5', '#ffacc3'];
@@ -202,7 +202,7 @@ function miniBar(q, op) {
     bar=block(5,w,blue)+block(5+w,260-w,red)+label(5+w/2,45,add?fmt(a):'?','white')+label(135+w/2,45,fmt(b),'white');
     top=add?'รวม = ?':'ทั้งหมด '+fmt(a);
   }else{
-    const mul=op==='mul',count=mul?b:a/b;
+    const mul=op==='mul',count=mul?b:calculate('div',a,b);
     top=mul?'รวม = ?':'ทั้งหมด '+fmt(a);
     bottom=mul?fmt(b)+' ส่วน ส่วนละ '+fmt(a):'ส่วนละ '+fmt(b)+' • กี่ส่วน ?';
     const parts=Number.isInteger(count)&&count<=10?count:5;
@@ -750,7 +750,7 @@ initCloud().then(()=>{
   const member=!!sessionStorage.getItem('bb.account')
   if(isTeacher()){
     const saved=read('bank')
-    if(saved?.length && !saved.some(q=>validateQuestion(q)))bank=saved
+    if(saved?.length && !saved.some(q=>validateQuestion(q)))bank=upgradeBank(saved)
     if(!saved && localStorage.getItem(BANK_KEY) && confirm('นำคลังโจทย์เดิมบนเครื่องนี้เข้าบัญชีครูหรือไม่?')){
       const old=JSON.parse(localStorage.getItem(BANK_KEY))
       if(old?.length&&!old.some(q=>validateQuestion(q)))persist(old)

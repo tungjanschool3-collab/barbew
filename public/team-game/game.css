@@ -281,3 +281,23 @@ body{font-family:"Thonburi","Leelawadee UI",Tahoma,sans-serif}
 #archive th{background:#36307c;color:white;position:sticky;top:0}
 #archive td:nth-child(n+7){min-width:9em}
 body:has(#arena:not([hidden])) .cloudBar:not(#archive .cloudBar){display:none}
+
+.setup .intro{min-width:0}
+.roomDrawer{margin:20px auto 8px;max-width:600px;min-width:0;text-align:left;color:white}
+.roomDrawer summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;padding:13px 20px;border:2px solid #76ebdd;background:linear-gradient(110deg,#193958,#222453);color:#adfff1;font-size:clamp(17px,2vw,22px);font-weight:800;border-radius:18px;box-shadow:0 4px #114359}
+.roomDrawer summary::-webkit-details-marker{display:none}
+.roomDrawer summary:after{content:'+';background:#88fbe0;color:#111637;border-radius:50%;width:30px;line-height:30px;flex:none;text-align:center}
+.roomDrawer[open] summary:after{content:'−'}
+.roomDrawer summary:hover{border-color:#ffe681}
+.roomDrawer .rooms{margin:14px 0 0;width:100%}
+.roomDrawer .rooms :is(input,select,textarea,label){min-width:0;max-width:100%}
+.prompt-row{flex-wrap:wrap;gap:12px}
+#stage-title{display:block;margin:6px 0 10px;padding:10px 22px;border:2px solid #fff4b3;border-radius:18px;background:linear-gradient(#ffe986,#ffc532);color:#181138;font-size:clamp(23px,2.55vw,40px);line-height:1.35;font-weight:900;box-shadow:0 5px #bc6818,0 0 22px #ffcf4544;text-shadow:none;text-align:center}
+@media(max-width:640px){#stage-title{width:100%;padding:9px;font-size:22px}.roomDrawer .rooms{grid-template-columns:minmax(0,1fr);padding:10px}}
+
+@media(min-width:680px) and (orientation:portrait){
+ #arena{grid-template-rows:10dvh 5dvh minmax(0,1fr) auto 48dvh 6dvh}
+}
+@media(min-width:680px){
+ #stage-title{font-size:clamp(20px,min(3.7vh,2.55vw),40px);margin:2px 0 6px;padding:5px 18px}
+}
