@@ -154,3 +154,36 @@ export function standings(teams,target){
     .sort((a,b)=>b.score-a.score||a.avg-b.avg);
   return {rows,champions:rows.filter(t=>t.score===rows[0].score && t.avg===rows[0].avg)};
 }
+
+// One shuffled cycle per team, staggered so simultaneous turns cover different operations.
+export function createDealer(pool,size,random=Math.random){
+  const ops=[...new Set(pool.map(q=>q.op))];
+  if(!ops.length)throw Error('Empty question pool');
+  const decks=new Map(ops.map(op=>[op,[]]));
+  const offsets=shuffle(Array.from({length:size},(_,i)=>i%ops.length),random);
+  let schedule=[],last=[];
+  return ()=>{
+    if(!schedule.length){
+      const order=shuffle(ops,random);
+      if(last.length && order.length>1 && offsets.some((offset,i)=>order[offset]===last[i])){
+        // Relabel the previous order with a nonzero shift to avoid repeats at cycle boundaries.
+        const shift=1+Math.floor(random()*(ops.length-1));
+        last.forEach((op,i)=>{order[offsets[i]]=ops[(ops.indexOf(op)+shift)%ops.length]});
+        const used=new Set(offsets.map(k=>order[k]));
+        const remaining=shuffle(ops.filter(op=>!used.has(op)),random);
+        for(let k=0;k<order.length;k++)if(!offsets.includes(k))order[k]=remaining.pop();
+      }
+      schedule=order.map((_,j)=>offsets.map(k=>order[(j+k)%ops.length]));
+    }
+    last=schedule.shift();
+    const used=new Set();
+    return last.map(op=>{
+      const deck=decks.get(op);
+      if(!deck.length)deck.push(...shuffle(pool.filter(q=>q.op===op),random));
+      const index=deck.findIndex(q=>!used.has(q.id));
+      const [q]=deck.splice(Math.max(0,index),1);
+      used.add(q.id);
+      return q;
+    });
+  };
+}

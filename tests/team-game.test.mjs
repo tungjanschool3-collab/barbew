@@ -72,3 +72,23 @@ test('finish only on equal turns, compare stars before speed and preserve exact 
    assert.equal(standings(teams,2),null);
  }
 });
+
+test('each team cycles through every enabled operation with balanced simultaneous turns',async()=>{
+ const {createDealer}=await import('../public/team-game/model.mjs');
+ for(const size of [2,3,4])for(let mask=1;mask<16;mask++){
+   const ops=['add','sub','mul','div'].filter((_,i)=>mask&(1<<i));
+   const deal=createDealer(bank.filter(q=>q.mode==='integer'&&ops.includes(q.op)),size);
+   let previous=[];
+   for(let cycle=0;cycle<12;cycle++){
+     const seen=Array.from({length:size},()=>new Set());
+     for(let j=0;j<ops.length;j++){
+       const row=deal();
+       assert.equal(new Set(row.map(q=>q.op)).size,Math.min(size,ops.length));
+       assert.equal(new Set(row.map(q=>q.id)).size,size);
+       row.forEach((q,i)=>{seen[i].add(q.op);if(ops.length>1)assert.notEqual(previous[i],q.op)});
+       previous=row.map(q=>q.op);
+     }
+     seen.forEach(set=>assert.deepEqual(set,new Set(ops)));
+   }
+ }
+});

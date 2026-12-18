@@ -1,4 +1,4 @@
-import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, shuffle, optionsFor, assess, earnPoint, standings } from './model.mjs?v=lesson8';
+import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings } from './model.mjs?v=cycle9';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COLORS = ['#9bded5', '#ffc48b', '#c9b7f5', '#ffacc3'];
@@ -72,17 +72,7 @@ function timeout() {
   finishTurn(false,'หมดเวลา');
 }
 function dealRound() {
-  if (!game.deck.length) game.deck=shuffle(game.pool);
-  const first=game.deck.pop();
-  const similar=q=>q.op===first.op && q.ask===first.ask;
-  const dealt=[first];
-  while(dealt.length<game.teams.length){
-    const unused=q=>!dealt.includes(q);
-    const pick=game.deck.find(similar) || game.deck.find(q=>q.op===first.op)
-      || shuffle(game.pool.filter(q=>unused(q)&&q.op===first.op))[0] || game.deck[0] || shuffle(game.pool.filter(unused))[0] || first;
-    game.deck=game.deck.filter(q=>q!==pick);
-    dealt.push(pick);
-  }
+  const dealt=game.deal();
   game.round++;
   game.questions=dealt;
   game.active=0;
@@ -304,7 +294,7 @@ function start(e) {
   const teams = teamDraft.slice(0, Number($('team-count').value)).map((t, i) => ({ ...t, name: t.name.trim(), color: COLORS[i], score: 0, turns:0, correct:0, ms:0 }));
   if (teams.some(t => !t.name) || new Set(teams.map(t => t.name)).size !== teams.length) { $('setup-error').textContent = 'ตั้งชื่อทีมให้ครบ และไม่ซ้ำกัน'; return; }
   if (!Number.isInteger(target) || target < 1 || target > 20) return;
-  stopClock(); game = { teams, target, seconds: Number($('seconds').value), pool, deck: [], active: 0, stage: 0, round: 0, paused: false, locked: false, finished: false };
+  stopClock(); game = { teams, target, seconds: Number($('seconds').value), deal:createDealer(pool,teams.length), active: 0, stage: 0, round: 0, paused: false, locked: false, finished: false };
   $('setup').hidden = true; $('winner').hidden = true; $('arena').hidden = false; $('setup-error').textContent = ''; nextQuestion(); syncMusic(); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function toSetup() { stopClock(); clearLesson(); game = null; $('setup').hidden = false; $('arena').hidden = true; $('winner').hidden = true; $('pause-overlay').hidden = true; countBank(); syncMusic(); }
