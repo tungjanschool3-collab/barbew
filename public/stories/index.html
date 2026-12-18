@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#163c38">
+  <title>บาร์เล่าเรื่อง — จับภาพความคิดทางคณิตศาสตร์</title>
+  <meta name="description" content="สื่อบาร์โมเดลเคลื่อนไหว บวก ลบ คูณ หาร พร้อมตัวละครและโจทย์ทศนิยม สำหรับห้องเรียนประถม">
+  <link rel="stylesheet" href="./story.css">
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="./" aria-label="บาร์เล่าเรื่อง หน้าแรก"><span class="brand-icon"><i></i><i></i><i></i></span><span>บาร์<span class="brand-light">เล่าเรื่อง</span><small>BARBEW LEARNING STUDIO</small></span></a><div class="top-actions"><span class="offline-label">พร้อมใช้ในห้องเรียน</span><button id="fullscreen" class="icon-button" title="เต็มหน้าจอ" aria-label="เต็มหน้าจอ">⛶</button></div></header>
+  <main>
+    <div class="page-heading"><div><p class="eyebrow">มองเห็นโจทย์ · เข้าใจความสัมพันธ์</p><h1>ให้บาร์ค่อย ๆ เล่า<span>วิธีคิด</span></h1></div><p class="intro">ดูสถานการณ์ จัดบาร์ แล้วลองหาคำตอบด้วยตัวเอง</p></div>
+    <nav class="lesson-tabs" aria-label="เลือกการคำนวณ">
+      <button data-lesson="add"><span class="op-icon">+</span><span>การบวก<small>นำส่วนย่อยมารวมกัน</small></span></button>
+      <button data-lesson="sub"><span class="op-icon">−</span><span>การลบ<small>หาส่วนที่ยังไม่รู้</small></span></button>
+      <button data-lesson="mul"><span class="op-icon">×</span><span>การคูณ<small>กลุ่มเท่า ๆ กัน</small></span></button>
+      <button data-lesson="div"><span class="op-icon">÷</span><span>การหาร<small>แบ่งเป็นกลุ่มเท่า ๆ กัน</small></span></button>
+    </nav>
+    <div class="workspace">
+      <section class="player" aria-label="ภาพเคลื่อนไหวบาร์โมเดล">
+        <div class="scene-top"><span class="scene-badge" id="scene-label"></span><div class="legend"><span><i class="teal-dot"></i><span id="legend-a"></span></span><span><i class="orange-dot"></i><span id="legend-b"></span></span></div></div>
+        <div class="stage-wrap"><svg id="stage" viewBox="0 0 1100 580" role="img" aria-labelledby="stage-title stage-desc"><title id="stage-title"></title><desc id="stage-desc"></desc><defs>
+          <linearGradient id="skin" x2="1" y2="1"><stop stop-color="#ffdcbb"/><stop offset="1" stop-color="#e9a784"/></linearGradient>
+          <linearGradient id="shirt" x2="1" y2="1"><stop stop-color="#6ac7b4"/><stop offset="1" stop-color="#208b7e"/></linearGradient>
+          <linearGradient id="shirt2" x2="1" y2="1"><stop stop-color="#ffc776"/><stop offset="1" stop-color="#e88d35"/></linearGradient>
+          <linearGradient id="bar-teal" x2="0" y2="1"><stop stop-color="#57c5af"/><stop offset="1" stop-color="#228d80"/></linearGradient>
+          <linearGradient id="bar-orange" x2="0" y2="1"><stop stop-color="#ffc47c"/><stop offset="1" stop-color="#ed9a47"/></linearGradient>
+          <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#edf7f5"/><stop offset="1" stop-color="#fcfcf7"/></linearGradient>
+          <pattern id="grid" width="35" height="35" patternUnits="userSpaceOnUse"><path d="M35 0H0V35" fill="none" stroke="#97bcb0" stroke-opacity=".18"/></pattern>
+          <filter id="soft-shadow" x="-30%" y="-50%" width="180%" height="220%"><feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#163c38" flood-opacity=".12"/></filter>
+        </defs><g id="scene"></g></svg></div>
+        <div class="caption" aria-live="polite"><span class="caption-number" id="caption-number"></span><div><h2 id="caption-title"></h2><p id="caption-text"></p></div></div>
+        <div class="transport"><button id="previous" class="control-button" aria-label="ขั้นก่อนหน้า">‹</button><button id="play" class="play-button">▶ เล่นเรื่องราว</button><button id="next" class="control-button" aria-label="ขั้นถัดไป">›</button><button id="reset" class="text-button">↺ เริ่มใหม่</button><label class="speed-label">ความเร็ว<select id="speed" aria-label="ความเร็วภาพเคลื่อนไหว"><option value="0.65">ช้า</option><option value="1" selected>ปกติ</option><option value="1.5">เร็ว</option></select></label></div>
+        <div class="timeline"><input id="timeline" type="range" min="0" max="5" step="0.01" value="0" aria-label="เลื่อนดูเรื่องราว"><div id="step-buttons" class="step-buttons"></div></div>
+        <p class="player-note" id="player-note">ภาพสไตล์ 3 มิติ • หยุดอัตโนมัติก่อนเฉลย เพื่อให้นักเรียนลองคิด</p>
+      </section>
+      <aside class="lesson-panel">
+        <div class="panel-label"><span id="lesson-number"></span><span id="completed" class="completion"></span></div>
+        <h2 id="lesson-title"></h2><p class="problem" id="problem"></p>
+        <div class="question-card"><span class="question-icon">?</span><div><small>คำถามของเรา</small><strong id="question"></strong></div></div>
+        <div class="answer-area"><label for="answer">ลองตอบก่อนดูเฉลย</label><form id="answer-form"><input id="answer" type="text" inputmode="decimal" autocomplete="off" placeholder="พิมพ์คำตอบ" aria-describedby="answer-unit feedback"><span id="answer-unit"></span><button type="submit">ตรวจ</button></form><p id="feedback" class="feedback" role="status"></p><button id="reveal" class="reveal-button">ดูบาร์และคำอธิบายคำตอบ</button></div>
+        <div id="solution" class="solution" hidden><small>ประโยคสัญลักษณ์</small><strong id="equation"></strong><p id="solution-text"></p></div>
+        <details class="teacher"><summary>ปรับตัวเลขโจทย์</summary><form id="editor"><label><span id="a-label"></span><input id="value-a" type="number" step="0.01" min="0.01" required></label><label><span id="b-label"></span><input id="value-b" type="number" step="0.01" min="0.01" required></label><p id="editor-hint"></p><p id="editor-error" role="alert"></p><button type="submit">ใช้โจทย์นี้</button><button id="restore" type="button" class="text-button">คืนค่าเริ่มต้น</button></form></details>
+      </aside>
+    </div>
+    <section class="teaching-strip"><div><span class="strip-icon">◎</span><p><strong>ชวนเด็กคิดระหว่างดู</strong><span id="prompt"></span></p></div><span class="shortcut">Space เล่น/หยุด · ← → เปลี่ยนขั้น</span></section>
+  </main><footer><span>บาร์เล่าเรื่อง โดย BarBew</span><span>ภาพและบาร์ใช้สัดส่วนสัมพันธ์กับตัวเลข • ไม่ใช่เครื่องมือวัดขนาดจริงบนหน้าจอ</span></footer>
+  <script type="module" src="./story.js"></script>
+</body></html>
