@@ -187,3 +187,17 @@ export function createDealer(pool,size,random=Math.random){
     });
   };
 }
+
+export function roster(raw=''){
+  return raw.split(/[\r\n,]+/).map(name=>name.trim()).filter(Boolean);
+}
+export function respondent(team){
+  return team.members.length ? team.turns % team.members.length : null;
+}
+export function individualRows(teams){
+  return teams.flatMap(team=>team.members.map((name,index)=>{
+    const history=team.history.filter(h=>h.seat===index);
+    return {name,team:team.name,number:index+1,history,turns:history.length,
+      correct:history.filter(h=>h.ok).length};
+  }));
+}

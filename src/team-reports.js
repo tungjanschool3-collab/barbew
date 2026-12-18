@@ -41,13 +41,34 @@ async function report(data){
   const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('th',{granularity:'word'}):null;
   const {canvas,c,text,box}=sheet(H);
   let y;
-  for(const team of data.rows){
+
+  const students=data.students||[];
+  for(let start=0;start<students.length;start+=20){
+    box(0,H,'white');box(0,144,navy);
+    text('สรุปผลรายบุคคล',87,48,'white');
+    text(data.date,85,26,'white',800);
+    const cols=[60,370,755,885,1010];
+    function line(cells,Y,color){
+      cells.forEach((v,i)=>text(String(v),Y,30,color,cols[i],(cols[i+1]||1200)-cols[i]-14));
+    }
+    line(['ทีม','ลำดับและชื่อ','ตอบ','ถูก','ผิด'],213,navy);
+    students.slice(start,start+20).forEach((p,i)=>{
+      const Y=286+i*68;
+      box(Y-45,64,i%2?'#f0f4fe':'#e4f8f5');
+      line([p.team,p.number+'. '+p.name,p.turns,p.turns?p.correct:'–',p.turns?p.turns-p.correct:'–'],Y,navy);
+    });
+    text('นับแต่ละคำถามย่อยเป็น 1 ตา • หมดเวลานับเป็นผิด • เครื่องหมาย – หมายถึงยังไม่ถึงตาตอบ',1670,25);
+    text('บาร์เกมโชว์   •   หน้า '+(doc.getPageCount()+1),1718,25,navy);
+    await add(canvas);
+  }
+  const details=[...students.filter(p=>p.turns), ...data.rows.filter(r=>!r.members.length)];
+  for(const team of details){
     function header(){
       box(0,144,navy);
       box(144,H-144,'white');
-      text(team.name+'   /   รายงานรายข้อ',80,43,'white',64,795);
+      text(team.team?team.number+'. '+team.name:team.name+'   /   รายงานรายข้อ',70,43,'white',64,795);
       text('ถูก '+team.correct+'   ผิด '+(team.turns-team.correct),81,32,'#b7f8ed',878);
-      text(data.date,115,24,'white');
+      text((team.team?team.team+'   •   ':'')+data.date,117,26,'white');
       text('บาร์เกมโชว์   •   หน้า '+(doc.getPageCount()+1),1718,25,navy);
       y=211;
     }

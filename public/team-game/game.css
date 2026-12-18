@@ -225,3 +225,11 @@ body{font-family:"Thonburi","Leelawadee UI",Tahoma,sans-serif}
 #draw-mode{width:22px;height:22px}
 #lesson .mini-bar{height:min(27dvh,25vw)}
 #report-msg{font-size:clamp(14px,2vh,21px);color:#afffe7}
+
+.roster-note{color:#bff7ea;font-size:16px;line-height:1.5}
+.team-names>div{min-width:0}
+.roster{display:block;margin-top:10px;font-size:15px}
+.roster textarea{width:100%;min-height:98px;line-height:1.5;padding:8px 12px;font-size:17px;color:#171532;background:#fff;border-radius:12px;resize:vertical}
+#turn-label strong{display:block;margin-top:4px;background:#ffdf63;color:#141638;font-size:clamp(16px,1.8vw,32px);line-height:1.25;padding:.25em;border-radius:10px;overflow-wrap:anywhere}
+#turn-label{max-width:100%;overflow:auto}
+@media(max-width:600px){.team-names{grid-template-columns:1fr}}

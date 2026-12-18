@@ -92,3 +92,13 @@ test('each team cycles through every enabled operation with balanced simultaneou
    }
  }
 });
+
+test('rosters rotate separately, including incorrect turns, duplicate names and unplayed seats',async()=>{
+ const {roster,respondent,individualRows}=await import('../public/team-game/model.mjs');
+ const teams=[' มะลิ\nนัท,มะลิ ','นัท\nต้นกล้า\nป่าน\nพิม',''].map((s,i)=>({name:'T'+i,members:roster(s),turns:0,history:[]}));
+ for(const t of teams)for(let i=0;i<(t.name==='T0'?5:3);i++){
+   t.history.push({seat:respondent(t),ok:i%2===0});t.turns++;
+ }
+ assert.equal(respondent(teams[2]),null);
+ assert.deepEqual(individualRows(teams).map(r=>[r.turns,r.correct]),[[2,1],[2,1],[1,1],[1,1],[1,0],[1,1],[0,0]]);
+});
