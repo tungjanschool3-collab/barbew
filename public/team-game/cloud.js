@@ -64,6 +64,7 @@ export async function initCloud(){
       if(item.dirty)pending.add(k)
     }
     if(!account){tell('ทดลองเล่น • บันทึกในเครื่อง');return}
+    if(!navigator.onLine){tell('ออฟไลน์ • เล่นต่อในเครื่องได้');return}
     const list=await request('list')
     teacher=list.teacher
     const keys=['active',...(teacher?['rooms','bank']:[]),...list.items.filter(k=>!read(k))]

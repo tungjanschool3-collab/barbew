@@ -22,7 +22,7 @@ export function line(r){
   const sum=a=>a.reduce((x,y)=>x+y,0)
   const scores=r.tries.map((n,i)=>n?r.wins[i]/n:Infinity)
   const min=Math.min(...scores)
-  const weak=!isFinite(min)?'ยังไม่มีข้อมูล':min===1?'ถูกครบที่ตอบ':stages.filter((_,i)=>scores[i]===min).join(', ')
+  const weak=!Number.isFinite(min)?'ยังไม่มีข้อมูล':min===1?'ถูกครบที่ตอบ':stages.filter((_,i)=>scores[i]===min).join(', ')
   return [r.room,r.name,r.games.size,sum(r.wins),sum(r.tries),...r.tries.map((n,i)=>n?r.wins[i]+'/'+n:'–'),weak]
 }
 export const headers=['ห้อง','ผู้ตอบ','เกมที่ตอบ','ถูก','จำนวนตา',...stages,'ควรฝึกเพิ่ม']

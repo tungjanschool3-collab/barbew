@@ -1,0 +1,28 @@
+const cacheName='barbew-show-shell-2'
+const base=new URL('./',self.location.href)
+const files=['./','game.css?v=cloud2','game.js?v=cloud2','model.mjs?v=cloud2','cloud.js?v=2','stats.mjs','portraits.js?v=1','game.webmanifest']
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+ const cache=await caches.open(cacheName)
+ await cache.addAll(files.map(f=>new Request(new URL(f,base),{cache:'reload'})))
+ await self.skipWaiting()
+})()))
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+ for(const name of await caches.keys())if(name.startsWith('barbew-show-shell-')&&name!==cacheName)await caches.delete(name)
+ await self.clients.claim()
+})()))
+self.addEventListener('fetch',e=>{
+ const req=e.request,url=new URL(req.url)
+ if(req.method!=='GET'||url.origin!==base.origin||!url.pathname.startsWith(base.pathname))return
+ const page=url.pathname===base.pathname||url.pathname===base.pathname+'index.html'
+ if(!page&&!files.some(f=>new URL(f,base).pathname===url.pathname))return
+ const key=page?base.href:req
+ e.respondWith((async()=>{
+   const cache=await caches.open(cacheName)
+   try{
+     const response=await fetch(req)
+     if(response.ok&&!response.redirected)await cache.put(key,response.clone()).catch(()=>{})
+     if(response.status<500)return response
+   }catch{}
+   return (await cache.match(key))||Response.error()
+ })())
+})

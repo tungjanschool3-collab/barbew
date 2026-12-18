@@ -1,6 +1,6 @@
-import {initCloud,isTeacher,installReports,put,read} from './cloud.js?v=1';
+import {initCloud,isTeacher,installReports,put,read} from './cloud.js?v=2';
 let restoring=false;
-import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, roster, respondent, divideClass, individualRows } from './model.mjs?v=cloud1';
+import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, roster, respondent, divideClass, individualRows } from './model.mjs?v=cloud2';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COLORS = ['#9bded5', '#ffc48b', '#c9b7f5', '#ffacc3'];
@@ -704,6 +704,7 @@ $('room-shuffle').onclick=()=>{
   roomStatus(groups.map((g,i)=>'ทีม '+(i+1)+' มี '+g.length+' คน').join(' · ')+(dirty?' • อย่าลืมบันทึกห้อง':''));
 };
 
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
 function checkpoint(){
   if(!game||game.finished||restoring)return
   const {id,teams,target,room,pace,seconds,active,stage,round,hits,questions,options,selected,locked,lastLap,pool}=game
