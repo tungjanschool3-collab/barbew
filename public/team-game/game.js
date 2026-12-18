@@ -1,6 +1,6 @@
 import {initCloud,isTeacher,installReports,put,read} from './cloud.js?v=3';
 let restoring=false;
-import { OPS, LABELS, fmt, calculate, makeBank, upgradeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, roster, respondent, divideClass, individualRows } from './model.mjs?v=cloud4';
+import { OPS, LABELS, fmt, calculate, makeBank, upgradeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, roster, respondent, divideClass, individualRows } from './model.mjs?v=cloud5';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COLORS = ['#9bded5', '#ffc48b', '#c9b7f5', '#ffacc3'];
@@ -194,12 +194,12 @@ function miniBar(q, op) {
 
   const a=q.a,b=q.b,blue='#143b90',red='#a63812';
   const block=(x,w,c)=>`<rect x="${x}" y="25" width="${w}" height="27" fill="${c}" stroke="white" stroke-width="1.5"/>`;
-  const label=(x,y,t,c='#16132f')=>`<text x="${x}" y="${y}" text-anchor="middle" font-weight="900" font-size="20" fill="${c}">${t}</text>`;
+  const label=(x,y,t,c='#16132f',space=270)=>`<text x="${x}" y="${y}" text-anchor="middle" font-weight="900" font-size="${Math.min(20,Math.max(1,space-3)/(.64*String(t).length))}" fill="${c}">${t}</text>`;
   let bar='',top='',bottom='';
   if(op==='add'||op==='sub'){
     const add=op==='add', split=260*(add?a/(a+b):1-b/a);
-    const w=Math.max(48,Math.min(212,split));
-    bar=block(5,w,blue)+block(5+w,260-w,red)+label(5+w/2,45,add?fmt(a):'?','white')+label(135+w/2,45,fmt(b),'white');
+    const w=split;
+    bar=block(5,w,blue)+block(5+w,260-w,red)+label(5+w/2,45,add?fmt(a):'?','white',w)+label(135+w/2,45,fmt(b),'white',260-w);
     top=add?'รวม = ?':'ทั้งหมด '+fmt(a);
   }else{
     const mul=op==='mul',count=mul?b:calculate('div',a,b);
