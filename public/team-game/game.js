@@ -1,4 +1,4 @@
-import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, shuffle, optionsFor, assess, earnPoint } from './model.mjs?v=spark7';
+import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, shuffle, optionsFor, assess, earnPoint, standings } from './model.mjs?v=lesson8';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COLORS = ['#9bded5', '#ffc48b', '#c9b7f5', '#ffacc3'];
@@ -56,16 +56,17 @@ function clockView() {
   $('clock').classList.toggle('urgent', !!game.seconds && remaining <= 10);
 }
 function startClock(milliseconds = game.seconds * 1000) {
-  stopClock(); game.remaining = milliseconds; game.deadline = performance.now() + milliseconds; clockView();
+  stopClock(); game.began=performance.now(); game.remaining = milliseconds; game.deadline = performance.now() + milliseconds; clockView();
   if (!game.seconds) return;
   timer = setInterval(() => { clockView(); if (performance.now() >= game.deadline) timeout(); }, 200);
 }
 function lockChoices(locked) { document.querySelectorAll('.choice').forEach(el => el.disabled = locked); $('submit').disabled = locked; }
 function pause() {
   if (!game || game.finished || game.paused) return;
+  if(!game.locked)game.elapsed+=performance.now()-game.began;
   game.paused = true; game.remaining = Math.max(0, game.deadline - performance.now()); stopClock(); $('pause-overlay').hidden = false; syncMusic();
 }
-function resume() { if (!game || !game.paused) return; game.paused = false; $('pause-overlay').hidden = true; if (!game.locked) startClock(game.remaining); else scheduleAdvance(); syncMusic(); }
+function resume() { if (!game || !game.paused) return; game.paused = false; $('pause-overlay').hidden = true; if (!game.locked) startClock(game.remaining); else if(game.paintLesson)runLesson(); else scheduleAdvance(); syncMusic(); }
 function timeout() {
   if(!game || game.locked || game.paused)return;
   finishTurn(false,'หมดเวลา');
@@ -93,12 +94,14 @@ function nextQuestion(){
   game.q=game.questions[game.active];
   $('problem').textContent=game.q.problem;
   $('round-label').textContent='รอบที่ '+game.round;
-  $('goal-label').textContent='🏁 เป้าหมาย '+game.target+' ดาว';
+  $('goal-label').textContent='🏁 เป้าหมาย '+game.target+' ดาว'+(game.lastLap?' · ตาสุดท้าย':'');
   $('turn-label').textContent='ตาของ '+game.teams[game.active].name;
-  scores(); renderStage();
+  game.elapsed=0; scores(); renderStage();
 }
 function advance(){
-  if(game.winner!=null){showWinner();return}
+  stopClock(); clearLesson();
+  const result=standings(game.teams,game.target);
+  if(result){showWinner(result);return}
   if(++game.active===game.teams.length){
     game.active=0;
     if(++game.stage===3)dealRound();
@@ -108,16 +111,22 @@ function advance(){
 let autoTimer;
 function scheduleAdvance(){
   clearTimeout(autoTimer);
-  autoTimer=setTimeout(()=>{if(game && !game.paused && game.locked && !game.finished)advance()},game.exchange?2600:1550);
+  autoTimer=setTimeout(()=>{if(game && !game.paused && game.locked && !game.finished){if(game.stage===2)explain();else advance()}},game.exchange?2600:1550);
 }
 function finishTurn(ok,reason='ยังไม่ถูก'){
   stopClock();$('arena').classList.remove('rush');game.locked=true;lockChoices(true);
   const i=game.active;
-  if(ok)game.hits[i]++;
+  const team=game.teams[i];
+  team.turns++;
+  if(ok){
+    game.hits[i]++;
+    team.correct++;
+    team.ms+=Math.round(game.elapsed+performance.now()-game.began);
+  }
   const point=game.hits[i]===3;
   if(point){
     const earned=earnPoint(game.teams,i,game.target);
-    game.teams=earned.teams;game.winner=earned.winner;
+    game.teams=earned.teams;if(earned.winner!=null)game.lastLap=true;
   }
   scores(ok?'happy':'sad');sound(ok?'correct':'wrong');
   for(const button of $('choices').querySelectorAll('.choice')){
@@ -125,8 +134,8 @@ function finishTurn(ok,reason='ยังไม่ถูก'){
     button.classList.toggle('solution-tile',option.correct);
     if(!option.correct && game.selected.includes(option.id))button.classList.add('miss');
   }
-  feedback((ok?'ถูกต้อง ♥ ':reason+' · ')+(point?'ครบ 3 หัวใจ รับ 1 ดาว ★':'สะสม '+game.hits[i]+'/3 หัวใจ')+(game.winner!=null?' 🏆':' · เปลี่ยนตาอัตโนมัติ'),ok?'good':'bad');
-  $('submit').textContent=game.winner!=null?'🏆 ชนะแล้ว':'กำลังเปลี่ยนตา…';
+  feedback((ok?'ถูกต้อง ♥ ':reason+' · ')+(point?'ครบ 3 หัวใจ รับ 1 ดาว ★':'สะสม '+game.hits[i]+'/3 หัวใจ')+(game.lastLap?' · รอให้ครบทุกทีม':' · เปลี่ยนตาอัตโนมัติ'),ok?'good':'bad');
+  $('submit').textContent=game.stage===2?'กำลังเฉลย…':'กำลังเปลี่ยนตา…';
   game.exchange=point;
   if(point){
     game.hits[i]=0;
@@ -179,7 +188,7 @@ function miniBar(q, op) {
 
   const a=q.a,b=q.b,blue='#143b90',red='#a63812';
   const block=(x,w,c)=>`<rect x="${x}" y="25" width="${w}" height="27" fill="${c}" stroke="white" stroke-width="1.5"/>`;
-  const label=(x,y,t,c='#16132f')=>`<text x="${x}" y="${y}" text-anchor="middle" font-weight="900" font-size="19" fill="${c}">${t}</text>`;
+  const label=(x,y,t,c='#16132f')=>`<text x="${x}" y="${y}" text-anchor="middle" font-weight="900" font-size="20" fill="${c}">${t}</text>`;
   let bar='',top='',bottom='';
   if(op==='add'||op==='sub'){
     const add=op==='add', split=260*(add?a/(a+b):1-b/a);
@@ -197,9 +206,10 @@ function miniBar(q, op) {
       else bar+=block(x,w,i%2?red:blue);
     }
   }
-  return `<svg class="mini-bar" viewBox="0 0 270 80" role="img" aria-label="ภาพการ${LABELS[op]} ${top} ${bottom}">${label(135,19,top)}${bar}${label(135,74,bottom)}</svg>`;
+  return `<svg class="mini-bar" viewBox="0 0 270 ${bottom?80:56}" role="img" aria-label="ภาพการ${LABELS[op]} ${top} ${bottom}">${label(135,19,top)}${bar}${label(135,74,bottom)}</svg>`;
 }
 function renderStage() {
+  $('arena').classList.toggle('bar-stage',game.stage===2);
   game.lastBeep=null; game.options = optionsFor(game.q, game.stage); game.selected = []; game.removed = []; game.locked = false;
   const titles = ['1. โจทย์กำหนดอะไรบ้าง?', '2. โจทย์ถามหาอะไร?', '3. เลือกภาพบาร์ พร้อมประโยคสัญลักษณ์และคำตอบ'];
   $('stage-title').textContent = titles[game.stage]; $('pick-hint').textContent = game.stage === 0 ? `เลือกให้ครบ ${game.q.givens.length} แผ่น แล้วกดส่ง` : 'เลือก 1 แผ่น แล้วกดส่ง';
@@ -221,21 +231,83 @@ function submit() {
   const result = assess(game.options, game.selected, game.removed);
   finishTurn(result.correct);
 }
-function showWinner() {
-  stopClock(); game.finished = true; const t = game.teams[game.winner]; $('arena').hidden = true; $('winner').hidden = false;
-  $('winner-mascot').innerHTML = mascot(t); document.dispatchEvent(new Event('portraits')); $('winner-name').textContent = t.name; $('winner-score').textContent = `ได้ ${t.score} ดาว จาก ${t.score*3} หัวใจ เก่งมาก!`; sound('win');fireworks();crowd(); syncMusic(); window.scrollTo({ top: 0, behavior: 'smooth' });
+function explain(){
+  const {q,teams,active}=game;
+  const a=fmt(q.a), b=fmt(q.b), result=fmt(calculate(q.op,q.a,q.b));
+  const why={
+    add:'นำทั้งสองส่วนมาต่อกัน หาผลรวมด้วยการบวก',
+    sub:'รู้ทั้งหมดและส่วนหนึ่ง หาส่วนที่เหลือด้วยการลบ',
+    mul:'มี '+b+' ส่วนเท่ากัน ส่วนละ '+a+' หาทั้งหมดด้วยการคูณ',
+    div:q.b===.5 && q.unit==='ถุง' && q.problem.includes('กิโลกรัม')?'1 กิโลกรัม ได้ 2 ถุง ดังนั้น '+a+' กิโลกรัม คิดเป็น '+a+' × 2 ถุง':'แบ่ง '+a+' เป็นส่วนละ '+b+' หาจำนวนส่วนด้วยการหาร'
+  }[q.op];
+  const panel=$('lesson');
+  panel.innerHTML=`<section>
+    <div class="lesson-head"><strong>เฉลยข้อ 3 · ${esc(teams[active].name)}</strong><button id="hold">Ⅱ พักเฉลย</button></div>
+    <p>${esc(q.problem)}</p>
+    ${miniBar(q,q.op)}
+    <div class="why">${why}</div>
+    <div class="sum">${a} ${OPS[q.op]} ${b} = <strong>?</strong></div>
+    <div class="answer">ตอบ ${result} ${esc(q.unit)}</div>
+    <div class="lesson-bottom"><span>${game.lastLap && active===teams.length-1?'สรุปคะแนน':'ทีมถัดไป · '+esc(teams[(active+1)%teams.length].name)}</span><button id="skip">ไปต่อ →</button></div>
+    <progress max="8500" value="0"></progress>
+  </section>`;
+  panel.hidden=false;
+  game.lessonMs=0;
+  $('hold').onclick=()=>{game.hold=!game.hold;$('hold').textContent=game.hold?'▶ เล่นต่อ':'Ⅱ พักเฉลย'};
+  $('skip').onclick=()=>{if(game.lessonMs<5100){game.lessonMs=5350;paintLesson()}else advance()};
+  function paintLesson(){
+    const ms=game.lessonMs;
+    panel.querySelector('progress').value=ms;
+    for(const [sel,start] of [['.why',1400],['.sum',3100],['.answer',5100]]){
+      panel.querySelector(sel).classList.toggle('seen',ms>=start);
+    }
+    if(ms>=5100 && !panel.classList.contains('solved')){
+      panel.classList.add('solved');
+      panel.querySelector('.sum strong').textContent=result;
+      for(const el of panel.querySelectorAll('svg text'))el.textContent=el.textContent.replace('กี่ส่วน ?',result+' ส่วน').replace('?',result);
+      tone(988,.24);tone(1319,.36,.14);
+    }
+    $('skip').textContent=ms<5100?'ดูคำตอบ':'ไปต่อ →';
+  }
+  paintLesson();
+  game.paintLesson=paintLesson;
+  runLesson();
+}
+function runLesson(){
+  let last=performance.now();
+  timer=setInterval(()=>{
+    const now=performance.now();
+    if(!game.hold)game.lessonMs+=now-last;
+    last=now;
+    game.paintLesson();
+    if(game.lessonMs>=8500)advance();
+  },60);
+}
+function clearLesson(){
+  $('lesson').hidden=true;
+  $('lesson').replaceChildren();
+  $('lesson').classList.remove('solved');
+  game.paintLesson=null; game.hold=false;
+}
+function showWinner({rows,champions}) {
+  stopClock(); game.finished = true; const t=champions[0]; $('arena').hidden = true; $('winner').hidden = false;
+  $('winner-mascot').innerHTML = champions.map(c=>mascot(c)).join(''); document.dispatchEvent(new Event('portraits')); $('winner-name').textContent=champions.map(c=>c.name).join(' และ '); 
+  $('winner').querySelector('h1').textContent=champions.length>1?'ชนะร่วมกัน!':'ทีมแชมป์ของเรา!';
+  const slowest=Math.max(...rows.filter(r=>r.correct).map(r=>r.avg));
+  $('winner-score').innerHTML='<b>ตอบทีมละ '+t.turns+' ตา · '+(rows[1].score===t.score?'ดาวเท่ากัน ดูเวลาเฉลี่ยที่ตอบถูก':'ดาวมากที่สุดชนะ')+'</b><span class="rank"><span>ทีม</span><span>ดาว</span><span>เวลาเฉลี่ย</span><span>แต้มเร็ว</span>'+rows.map(r=>'<span>'+esc(r.name)+'</span><b>★ '+r.score+'</b><span>'+(r.correct?(r.avg/1000).toFixed(3)+' วินาที':'–')+'</span><span>'+(r.correct?slowest-r.avg:0)+'</span>').join('')+'</span><small>เฉลี่ยเฉพาะตาที่ตอบถูก · เร็วกว่าทีมช้าสุดทุก 0.001 วินาที ได้ 1 แต้ม</small>';
+  sound('win');fireworks();crowd(); syncMusic(); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function start(e) {
   try{audio ||= new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch{}
   e?.preventDefault(); teamFields(); const pool = filteredBank(), target = Number($('target').value);
   if (!pool.length) { $('setup-error').textContent = 'เลือกการคำนวณที่มีโจทย์อย่างน้อย 1 แบบ'; return; }
-  const teams = teamDraft.slice(0, Number($('team-count').value)).map((t, i) => ({ ...t, name: t.name.trim(), color: COLORS[i], score: 0 }));
+  const teams = teamDraft.slice(0, Number($('team-count').value)).map((t, i) => ({ ...t, name: t.name.trim(), color: COLORS[i], score: 0, turns:0, correct:0, ms:0 }));
   if (teams.some(t => !t.name) || new Set(teams.map(t => t.name)).size !== teams.length) { $('setup-error').textContent = 'ตั้งชื่อทีมให้ครบ และไม่ซ้ำกัน'; return; }
   if (!Number.isInteger(target) || target < 1 || target > 20) return;
   stopClock(); game = { teams, target, seconds: Number($('seconds').value), pool, deck: [], active: 0, stage: 0, round: 0, paused: false, locked: false, finished: false };
   $('setup').hidden = true; $('winner').hidden = true; $('arena').hidden = false; $('setup-error').textContent = ''; nextQuestion(); syncMusic(); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-function toSetup() { stopClock(); game = null; $('setup').hidden = false; $('arena').hidden = true; $('winner').hidden = true; $('pause-overlay').hidden = true; countBank(); syncMusic(); }
+function toSetup() { stopClock(); clearLesson(); game = null; $('setup').hidden = false; $('arena').hidden = true; $('winner').hidden = true; $('pause-overlay').hidden = true; countBank(); syncMusic(); }
 
 let bus;
 function effectBus(){

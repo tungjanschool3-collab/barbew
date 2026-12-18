@@ -56,3 +56,19 @@ test('classroom quantities and all visible distractors stay below 100 with at mo
    for(const [v] of text.matchAll(/[0-9]+(?:\.[0-9]+)?/g))assert.ok(+v<100 && Number.isInteger(+v*10),text);
  }
 });
+
+test('finish only on equal turns, compare stars before speed and preserve exact ties',async()=>{
+ const {standings}=await import('../public/team-game/model.mjs');
+ for(const size of [2,3,4]){
+   const teams=Array.from({length:size},(_,i)=>({name:String(i),turns:i?2:3,score:i?0:1,correct:i?2:3,ms:9000}));
+   assert.equal(standings(teams,1),null);
+   for(const team of teams)team.turns=3;
+   teams[1].ms=1000;
+   assert.equal(standings(teams,1).champions[0].name,'0');
+   teams[1].score=1;teams[1].correct=3;
+   assert.equal(standings(teams,1).champions[0].name,'1');
+   teams[1].ms=9000;
+   assert.equal(standings(teams,1).champions.length,2);
+   assert.equal(standings(teams,2),null);
+ }
+});

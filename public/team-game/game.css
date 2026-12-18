@@ -178,3 +178,30 @@ body{font-family:"Thonburi","Leelawadee UI",Tahoma,sans-serif}
  .choice:has(svg){font-size:min(2.15vw,1.8dvh);gap:1px}
 }
 @media(max-width:679px){.stars{font-size:21px}.meter{font-size:26px}.choice .mini-bar{height:65px}}
+/* Step three and class discussion */
+.bar-stage .choice:has(svg){padding:2px;gap:2px}
+.bar-stage .choice .mini-bar{width:100%;height:13dvh;max-height:68%;border-radius:14px}
+.bar-stage .tile-number{z-index:1}
+@media(min-width:680px) and (orientation:portrait){
+ .bar-stage .choice .mini-bar{height:7.6dvh;max-height:69%}
+}
+#lesson{position:fixed;inset:0;z-index:8;background:#020314ef;display:grid;place-items:center;overflow:auto;padding:2dvh 2vw;color:white}
+#lesson[hidden]{display:none}
+#lesson section{background:#101637;border:2px solid #7876cd;border-radius:26px;width:min(94vw,1200px);padding:1.5dvh 3vw;text-align:center;font-weight:800;line-height:1.3;font-size:min(3.4dvh,3vw)}
+.lesson-head,.lesson-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#ffe67b}
+#lesson button{font-size:min(2.5dvh,3vw);color:#141541;background:#fff;border:0;padding:.7em 1em}
+#lesson p{font-size:min(3.1dvh,3vw);margin:1dvh 0}
+#lesson .mini-bar{display:block;background:white;border-radius:18px;height:min(31dvh,26vw);width:100%;padding:.7dvh;margin:1dvh 0}
+#lesson :is(.why,.sum,.answer){opacity:0;transform:translateY(8px);transition:opacity .55s,transform .55s;margin:.6dvh 0}
+#lesson .seen:is(.why,.sum,.answer){opacity:1;transform:none}
+#lesson .sum{font-size:min(5dvh,6vw)}
+#lesson .answer,#lesson .sum strong{color:#73ffd7;font-size:min(5.2dvh,6vw)}
+#lesson progress{width:100%;height:8px;accent-color:#73ffd7;display:block;margin-top:1dvh}
+#lesson.solved svg text:first-child{fill:#125446}
+#lesson .lesson-bottom{font-size:min(2.5dvh,3vw);color:#d0d3ff}
+.rank{display:grid;grid-template-columns:1fr auto auto auto;gap:.3em 1em;margin:.45em auto;align-items:center;width:fit-content;font-size:clamp(15px,2.4dvh,26px)}
+.rank b{color:#ffdc50}.rank span:first-child{color:#a4eaff}
+#winner{padding:2dvh 1vw}#winner .mascot-wrap{margin:4dvh auto;transform:scale(1.5)}
+#winner h1,#winner h2,#winner-score{margin:.5dvh 0}
+@media(prefers-reduced-motion:reduce){#lesson *{transition:none!important}}
+#winner-mascot{display:flex;align-items:center;justify-content:center;gap:3vw}#winner #winner-mascot .mascot-wrap{margin-inline:0}

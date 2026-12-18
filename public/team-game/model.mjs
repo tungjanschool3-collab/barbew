@@ -147,3 +147,10 @@ export function earnPoint(teams, active, target) {
   const updated = teams.map((t, i) => i === active ? { ...t, score: t.score + 1 } : { ...t });
   return { teams: updated, winner: updated[active].score >= target ? active : null };
 }
+
+export function standings(teams,target){
+  if(!teams.some(t=>t.score>=target)||teams.some(t=>t.turns!==teams[0].turns))return null;
+  const rows=teams.map(t=>({...t,avg:t.correct?Math.round(t.ms/t.correct):Infinity}))
+    .sort((a,b)=>b.score-a.score||a.avg-b.avg);
+  return {rows,champions:rows.filter(t=>t.score===rows[0].score && t.avg===rows[0].avg)};
+}
