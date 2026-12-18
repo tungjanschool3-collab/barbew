@@ -1,0 +1,43 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { makeBank, validateQuestion, optionsFor, assess, earnPoint, calculate } from '../public/team-game/model.mjs';
+const bank = makeBank();
+test('160 valid one-step questions: 20 per operation in each number mode', () => {
+  assert.equal(bank.length, 160); assert.equal(new Set(bank.map(q => q.id)).size, 160);
+  assert.equal(new Set(bank.map(q => q.problem)).size, 160);
+  for (const mode of ['integer','decimal']) for (const op of ['add','sub','mul','div']) assert.equal(bank.filter(q => q.mode === mode && q.op === op).length, 20);
+  for (const q of bank) assert.equal(validateQuestion(q), '', q.id);
+  assert.equal(calculate('add',154.25,124.3),278.55);
+});
+test('every question has eight unique answer tiles and exactly the required correct selections', () => {
+  for (const q of bank) for (let stage=0;stage<3;stage++) {
+    const options = optionsFor(q,stage), correct = options.filter(o => o.correct).map(o => o.id);
+    assert.equal(options.length,8,q.id); assert.equal(new Set(options.map(o=>o.text)).size,8);
+    assert.equal(correct.length, stage===0?q.givens.length:1);
+    assert.equal(assess(options,correct).correct,true);
+    assert.equal(assess(options,[]).correct,false);
+    const wrong = options.find(o=>!o.correct);
+    const result = assess(options,[...correct,wrong.id]);
+    assert.equal(result.correct,false);assert.equal(result.remove,wrong.id);
+    assert.ok(!options.find(o=>o.id===result.remove).correct);
+    if(stage===0)assert.equal(assess(options,correct.slice(1)).correct,false);
+  }
+});
+test('wrong attempts never remove a correct tile, including incomplete multi-selections',()=>{
+  const options=optionsFor(bank[0],0), selected=options.filter(o=>o.correct).slice(0,1).map(o=>o.id), removed=[];
+  for(let i=0;i<6;i++){const r=assess(options,selected,removed);assert.ok(r.remove);assert.ok(!options.find(o=>o.id===r.remove).correct);removed.push(r.remove);}
+  assert.equal(new Set(removed).size,6);assert.equal(assess(options,selected,removed).remove,null);
+});
+test('only the active team gains one point; selected target decides the winner',()=>{
+  for(const size of [2,3,4]) for(const target of [1,3,7,20]){
+    const teams=Array.from({length:size},()=>({score:0}));teams[size-1].score=target-1;
+    const result=earnPoint(teams,size-1,target);assert.equal(result.winner,size-1);assert.equal(result.teams[size-1].score,target);
+    assert.equal(teams[size-1].score,target-1);assert.ok(result.teams.slice(0,-1).every(t=>t.score===0));
+  }
+  assert.equal(earnPoint([{score:0},{score:0}],0,3).winner,null);
+});
+test('teacher input rejects invalid arithmetic and malformed imported records',()=>{
+  const q=bank[0];
+  for(const change of [{b:0},{a:NaN},{a:-1},{givens:['one']},{givens:['same','same']},{ask:''},{op:'bad'},{mode:'bad'},{a:1.5},{op:'sub',a:1,b:2},{op:'div',a:1,b:3}])assert.ok(validateQuestion({...q,...change}));
+  assert.equal(validateQuestion({...q,mode:'decimal',op:'div',a:32.5,b:.5}), '');
+});
