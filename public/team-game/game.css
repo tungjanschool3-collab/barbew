@@ -339,3 +339,28 @@ body:has(#arena:not([hidden])) .cloudBar:not(#archive .cloudBar){display:none}
   src: url(./sarabun/files/sarabun-latin-700-normal.woff2) format('woff2');
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
+/* Centre setup labels and values independently of native control arrows. */
+#setup-form .settings-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;
+  font-family:Sarabun,sans-serif;
+}
+#setup-form .settings-grid label{
+  min-width:0;display:flex;flex-direction:column;justify-content:space-between;
+  text-align:center;font-weight:700;font-size:clamp(21px,1.6vw,26px);line-height:1.45;
+}
+#setup-form .settings-grid :is(select,input){
+  min-width:0;min-height:60px;padding:7px 24px;font:inherit;
+  font-size:clamp(24px,1.85vw,30px);text-align:center;line-height:1.4;
+}
+#setup-form .settings-grid select{
+  appearance:none;cursor:pointer;text-align-last:center;
+  background: #fcfcff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m4 7 6 6 6-6' stroke='%2339316b' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") right 7px center/18px no-repeat;
+}
+#setup-form .settings-grid option{text-align:center;font:inherit}
+#setup-form #target{padding-right:8px}
+@media(pointer:coarse){#setup-form #target{padding-inline:12px}}
+@media(max-width:560px){
+  #setup-form .settings-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+  #setup-form .settings-grid :is(select,input){min-height:54px}
+}
+@media(forced-colors:active){#setup-form .settings-grid select{appearance:auto}}
