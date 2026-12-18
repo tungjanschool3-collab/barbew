@@ -19,6 +19,7 @@ function filteredBank() { return bank.filter(q => q.mode === $('mode').value && 
 function countBank() { $('bank-count').textContent = `พร้อมเล่น ${filteredBank().length} ข้อ · คลังทั้งหมด ${bank.length} ข้อ`; }
 function mascot(t, face = '•ᴗ•') { return `<div class="mascot-wrap" style="--team:${t.color}"><span class="hearts" aria-hidden="true">♥ ♥</span><div class="mascot"><span class="hat" aria-hidden="true">${HATS[t.hat]}</span><span class="face" aria-hidden="true">${face}</span></div><div class="pedestal"></div></div>`; }
 function scores(mood = '') {
+  queueMicrotask(()=>document.dispatchEvent(new Event('portraits')));
   $('scoreboard').style.setProperty('--teams', game.teams.length);
   $('scoreboard').innerHTML = game.teams.map((t, i) => `<div class="team ${i === game.active ? `active ${mood}` : ''}" style="--team:${t.color}" ${i === game.active ? 'aria-current="true"' : ''}>${mascot(t, i === game.active && mood === 'sad' ? 'ಥ﹏ಥ' : '•ᴗ•')}<div><h3>${esc(t.name)}</h3><span class="score">${t.score}</span> <small>/ ${game.target} คะแนน · ${game.hits[i]}/3 ขั้น</small></div></div>`).join('');
 }
@@ -28,6 +29,15 @@ function clockView() {
   if (!game) return;
   const remaining = game.seconds ? Math.max(0, Math.ceil((game.deadline - performance.now()) / 1000)) : 0;
   $('clock').textContent = game.seconds ? `⏱ ${remaining} วินาที` : '∞ ไม่จับเวลา';
+  const rush=game.seconds && remaining>0 && remaining<=5 && !game.locked;
+  $('arena').classList.toggle('rush',!!rush);
+  $('arena').style.setProperty('--time',game.seconds ? remaining/game.seconds*100+'%' : '100%');
+  if(rush && game.lastBeep!==remaining){
+    game.lastBeep=remaining;
+    const pitch=660+(5-remaining)*110;
+    tone(pitch,.16,0,.055);
+    if(remaining<=3)tone(pitch*1.25,.12,.17,.045);
+  }
   $('clock').classList.toggle('urgent', !!game.seconds && remaining <= 10);
 }
 function startClock(milliseconds = game.seconds * 1000) {
@@ -86,7 +96,7 @@ function scheduleAdvance(){
   autoTimer=setTimeout(()=>{if(game && !game.paused && game.locked && !game.finished)advance()},1550);
 }
 function finishTurn(ok,reason='ยังไม่ถูก'){
-  stopClock();game.locked=true;lockChoices(true);
+  stopClock();$('arena').classList.remove('rush');game.locked=true;lockChoices(true);
   const i=game.active;
   if(ok)game.hits[i]++;
   const point=game.hits[i]===3;
@@ -116,7 +126,7 @@ function miniBar(q, op) {
   return `<svg class="mini-bar" viewBox="0 0 263 68" role="img" aria-label="ภาพแนวคิดการ${LABELS[op]}">${shapes}</svg>`;
 }
 function renderStage() {
-  game.options = optionsFor(game.q, game.stage); game.selected = []; game.removed = []; game.locked = false;
+  game.lastBeep=null; game.options = optionsFor(game.q, game.stage); game.selected = []; game.removed = []; game.locked = false;
   const titles = ['1. โจทย์กำหนดอะไรบ้าง?', '2. โจทย์ถามหาอะไร?', '3. เลือกภาพบาร์ พร้อมประโยคสัญลักษณ์และคำตอบ'];
   $('stage-title').textContent = titles[game.stage]; $('pick-hint').textContent = game.stage === 0 ? `เลือกให้ครบ ${game.q.givens.length} แผ่น แล้วกดส่ง` : 'เลือก 1 แผ่น แล้วกดส่ง';
   document.querySelectorAll('.steps span').forEach((el, i) => { el.className = i === game.stage ? 'current' : i < game.stage ? 'done' : ''; });
@@ -139,9 +149,10 @@ function submit() {
 }
 function showWinner() {
   stopClock(); game.finished = true; const t = game.teams[game.winner]; $('arena').hidden = true; $('winner').hidden = false;
-  $('winner-mascot').innerHTML = mascot(t); $('winner-name').textContent = t.name; $('winner-score').textContent = `ได้ ${t.score} คะแนน ตอบครบสามขั้น ${t.score} โจทย์ เก่งมาก!`; sound('win'); syncMusic(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  $('winner-mascot').innerHTML = mascot(t); document.dispatchEvent(new Event('portraits')); $('winner-name').textContent = t.name; $('winner-score').textContent = `ได้ ${t.score} คะแนน ตอบครบสามขั้น ${t.score} โจทย์ เก่งมาก!`; sound('win'); syncMusic(); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function start(e) {
+  try{audio ||= new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch{}
   e?.preventDefault(); teamFields(); const pool = filteredBank(), target = Number($('target').value);
   if (!pool.length) { $('setup-error').textContent = 'เลือกการคำนวณที่มีโจทย์อย่างน้อย 1 แบบ'; return; }
   const teams = teamDraft.slice(0, Number($('team-count').value)).map((t, i) => ({ ...t, name: t.name.trim(), color: COLORS[i], score: 0 }));
@@ -207,3 +218,6 @@ document.addEventListener('click',e=>{
     tone(880,.12);tone(1318,.18,.055);
   }catch{}
 },true);
+
+$('cast').innerHTML=COLORS.slice(0,3).map((color,hat)=>mascot({color,hat})).join('');
+import('./portraits.js?v=1').catch(()=>{/* Keep CSS faces on devices without WebGL. */});
