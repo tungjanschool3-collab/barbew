@@ -3,8 +3,9 @@ import { resolve } from "node:path";
 export default defineConfig({
   build: {
     rollupOptions: {
-      output: { entryFileNames: chunk => chunk.name === "portraits" ? "team-game/portraits.js" : "assets/[name]-[hash].js" },
+      output: { entryFileNames: chunk => chunk.name === "reports" ? "team-game/reports.js" : chunk.name === "portraits" ? "team-game/portraits.js" : "assets/[name]-[hash].js" },
       input: {
+        reports: resolve(process.cwd(), "src/team-reports.js"),
         portraits: resolve(process.cwd(), "src/team-portraits.js"),
         decimal: resolve(process.cwd(), "decimal/index.html"),
         board: resolve(process.cwd(), "board/index.html"),

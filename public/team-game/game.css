@@ -214,3 +214,14 @@ body{font-family:"Thonburi","Leelawadee UI",Tahoma,sans-serif}
 #lesson .lesson-bottom button{background:#79ffdf;min-width:8em}
 #lesson.solved .piece text{fill:white}
 #lesson.solved .piece:not(:has(rect)) text{fill:#192751}
+
+#lesson mark{background:none;color:inherit}
+#lesson mark.current{background:#ffdf54;color:#101637;border-radius:5px}
+#lesson .drawing rect{stroke:#ffcc21;stroke-width:7px}
+.draw-controls,.downloads{display:flex;justify-content:center;gap:1vw;margin:.8dvh 0}
+#lesson .draw-controls button{padding:.35em .8em}
+#lesson #step,.downloads button{background:#ffdf54;color:#111633}
+#lesson button:disabled{opacity:.5}
+#draw-mode{width:22px;height:22px}
+#lesson .mini-bar{height:min(27dvh,25vw)}
+#report-msg{font-size:clamp(14px,2vh,21px);color:#afffe7}

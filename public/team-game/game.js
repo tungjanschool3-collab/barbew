@@ -1,4 +1,4 @@
-import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings } from './model.mjs?v=draw10';
+import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings } from './model.mjs?v=teach11';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COLORS = ['#9bded5', '#ffc48b', '#c9b7f5', '#ffacc3'];
@@ -107,6 +107,10 @@ function finishTurn(ok,reason='ยังไม่ถูก'){
   stopClock();$('arena').classList.remove('rush');game.locked=true;lockChoices(true);
   const i=game.active;
   const team=game.teams[i];
+  team.history.push({round:game.round,stage:game.stage,problem:game.q.problem,ok,
+    status:ok?'ถูก':reason==='หมดเวลา'?'หมดเวลา':'ผิด',
+    picked:game.options.filter(o=>game.selected.includes(o.id)).map(o=>o.text).join(' • ')||'ไม่ได้เลือก',
+    answer:game.options.filter(o=>o.correct).map(o=>o.text).join(' • ')});
   team.turns++;
   if(ok){
     game.hits[i]++;
@@ -266,6 +270,22 @@ function lessonBar(q){
     <text x="500" y="210" font-size="38" fill="#172758">${caption}</text></g>
   </svg>`;
 }
+function markedProblem(q){
+  const matches=[...q.problem.matchAll(/\d+(?:\.\d+)?(?:\s*(?:กิโลกรัม|เซนติเมตร|เมตร|บาท|ถุง|เท่า))?/g)]
+    .filter(m=>!/ที่\s*$/.test(q.problem.slice(0,m.index)));
+  const keys=q.op==='mul' && q.problem.startsWith('มี')?['b','a']:['a','b'];
+  const used=new Set();
+  let out='',pos=0;
+  for(const m of matches){
+    const k=keys.find(k=>!used.has(k)&&q[k]===parseFloat(m[0]));
+    if(!k)continue;
+    used.add(k);
+    out+=esc(q.problem.slice(pos,m.index))+'<mark data-fact="'+k+'">'+esc(m[0])+'</mark>';
+    pos=m.index+m[0].length;
+  }
+  if(!used.size)return '<mark data-fact="all">'+esc(q.problem)+'</mark>';
+  return out+'<mark data-fact="ask">'+esc(q.problem.slice(pos))+'</mark>';
+}
 function explain(){
   const {q,teams,active}=game;
   const a=fmt(q.a), b=fmt(q.b), result=fmt(calculate(q.op,q.a,q.b));
@@ -278,22 +298,37 @@ function explain(){
   const panel=$('lesson');
   panel.innerHTML=`<section>
     <div class="lesson-head"><strong>เฉลยข้อ 3 · ${esc(teams[active].name)}</strong><select id="pace" aria-label="เปลี่ยนทีมหลังเฉลย"><option value="auto">อัตโนมัติ</option><option value="manual">ครูกดเอง</option></select><button id="hold">Ⅱ พักเฉลย</button></div>
-    <p>${esc(q.problem)}</p>
+    <p>${markedProblem(q)}</p>
     ${lessonBar(q)}
     <div class="why">${why}</div>
     <div class="sum">${a} ${OPS[q.op]} ${b} = <strong>?</strong></div>
     <div class="answer">ตอบ ${result} ${esc(q.unit)}</div>
-    <div class="lesson-bottom"><span>${game.lastLap && active===teams.length-1?'สรุปคะแนน':'ทีมถัดไป · '+esc(teams[(active+1)%teams.length].name)}</span><button id="skip">ไปต่อ →</button></div>
+    <div class="draw-controls"><button id="prev-step">← ย้อนกลับ</button><button id="step">วาดทีละขั้น →</button><button id="again-lesson">↻ เล่นซ้ำ</button></div><div class="lesson-bottom"><span>${game.lastLap && active===teams.length-1?'สรุปคะแนน':'ทีมถัดไป · '+esc(teams[(active+1)%teams.length].name)}</span><button id="skip">ไปต่อ →</button></div>
     <progress max="1" value="0"></progress>
   </section>`;
   panel.hidden=false;
   game.lessonMs=0;
-  $('hold').onclick=()=>{game.hold=!game.hold;$('hold').textContent=game.hold?'▶ เล่นต่อ':'Ⅱ พักเฉลย'};
+
   const pieces=[...panel.querySelectorAll('.piece')];
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const step=Math.min(1250,5400/pieces.length);
   const drawn=pieces.length*step+300;
   const reveal=drawn+4300;
+  const stops=[0,...pieces.map((_,i)=>205+i*step+.82*step),drawn+660,drawn+2460,reveal];
+  const original=[...panel.querySelectorAll('svg text')].map(el=>[el,el.textContent]);
+  const position=()=>stops.filter(t=>t<=game.lessonMs+1).length-1;
+  function seek(t){
+    game.lessonMs=t;game.limit=t;game.hold=true;paintLesson();
+  }
+  $('prev-step').onclick=()=>seek(stops.reduce((p,t)=>t<game.lessonMs-2?t:p,0));
+  $('step').onclick=()=>{
+    game.limit=stops.find(t=>t>game.lessonMs+2)??reveal;
+    game.hold=false;
+  };
+  $('again-lesson').onclick=()=>{game.lessonMs=0;game.limit=Infinity;game.hold=false;paintLesson()};
+  $('hold').onclick=()=>{game.limit=Infinity;game.hold=!game.hold;paintLesson()};
+  game.limit=Infinity;
+  game.hold=$('draw-mode').checked;
   game.lessonEnd=reveal+3600;
   panel.querySelector('progress').max=game.lessonEnd;
   $('pace').value=game.pace;
@@ -303,15 +338,28 @@ function explain(){
     paintLesson();
   };
   $('skip').onclick=()=>{
-    if(game.lessonMs<reveal){game.lessonMs=reveal;paintLesson()}
+    if(game.lessonMs<reveal){game.limit=Infinity;game.lessonMs=reveal;paintLesson()}
     else advance();
   };
   function paintLesson(){
     const ms=game.lessonMs;
+    const index=ms<200?-1:Math.min(pieces.length-1,Math.floor((ms-200)/step));
+    const key=ms>=drawn||index<0?'ask':index===0?'a':q.op==='sub'&&index===2?'ask':'b';
+    for(const el of panel.querySelectorAll('mark'))el.classList.toggle('current',ms>0&&(el.dataset.fact===key||el.dataset.fact==='all'));
+    $('hold').textContent=game.hold?'▶ เล่นต่อ':'Ⅱ พักเฉลย';
+    $('prev-step').disabled=ms===0;
+    $('step').disabled=ms>=reveal;
+    $('step').textContent=ms>=drawn+2450?'แสดงคำตอบ':position()>=pieces.length?'ขั้นถัดไป →':'วาดทีละขั้น →';
+    if(ms<reveal && panel.classList.contains('solved')){
+      panel.classList.remove('solved');
+      panel.querySelector('.sum strong').textContent='?';
+      for(const [el,text] of original)el.textContent=text;
+    }
     pieces.forEach((g,i)=>{
       const t=Math.max(0,Math.min(1,(ms-200-i*step)/(.82*step)));
       const p=reduced?Number(t>0):1-(1-t)**3;
       const rect=g.querySelector('rect');
+      g.classList.toggle('drawing',i===index && ms<drawn);
       g.setAttribute('opacity',p>0?1:0);
       if(rect)rect.setAttribute('width',Number(rect.dataset.width)*p);
       g.querySelector('text').setAttribute('opacity',Math.max(0,5*p-4));
@@ -337,7 +385,8 @@ function runLesson(){
   let last=performance.now();
   timer=setInterval(()=>{
     const now=performance.now();
-    if(!game.hold)game.lessonMs=Math.min(game.lessonEnd,game.lessonMs+now-last);
+    if(!game.hold)game.lessonMs=Math.min(game.limit,game.lessonEnd,game.lessonMs+now-last);
+    if(game.lessonMs>=game.limit)game.hold=true;
     last=now;
     game.paintLesson();
     if(game.lessonMs>=game.lessonEnd && game.pace==='auto')advance();
@@ -355,13 +404,15 @@ function showWinner({rows,champions}) {
   $('winner').querySelector('h1').textContent=champions.length>1?'ชนะร่วมกัน!':'ทีมแชมป์ของเรา!';
   const slowest=Math.max(...rows.filter(r=>r.correct).map(r=>r.avg));
   $('winner-score').innerHTML='<b>ตอบทีมละ '+t.turns+' ตา · '+(rows[1].score===t.score?'ดาวเท่ากัน ดูเวลาเฉลี่ยที่ตอบถูก':'ดาวมากที่สุดชนะ')+'</b><span class="rank"><span>ทีม</span><span>ดาว</span><span>เวลาเฉลี่ย</span><span>แต้มเร็ว</span>'+rows.map(r=>'<span>'+esc(r.name)+'</span><b>★ '+r.score+'</b><span>'+(r.correct?(r.avg/1000).toFixed(3)+' วินาที':'–')+'</span><span>'+(r.correct?slowest-r.avg:0)+'</span>').join('')+'</span><small>เฉลี่ยเฉพาะตาที่ตอบถูก · เร็วกว่าทีมช้าสุดทุก 0.001 วินาที ได้ 1 แต้ม</small>';
+  game.report={rows,champions,slowest,date:new Date().toLocaleString('th-TH')};
+  $('report-msg').textContent=rows.map(r=>r.name+' ถูก '+r.correct+' ผิด '+(r.turns-r.correct)).join(' • ');
   sound('win');fireworks();crowd(); syncMusic(); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function start(e) {
   try{audio ||= new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch{}
   e?.preventDefault(); teamFields(); const pool = filteredBank(), target = Number($('target').value);
   if (!pool.length) { $('setup-error').textContent = 'เลือกการคำนวณที่มีโจทย์อย่างน้อย 1 แบบ'; return; }
-  const teams = teamDraft.slice(0, Number($('team-count').value)).map((t, i) => ({ ...t, name: t.name.trim(), color: COLORS[i], score: 0, turns:0, correct:0, ms:0 }));
+  const teams = teamDraft.slice(0, Number($('team-count').value)).map((t, i) => ({ ...t, name: t.name.trim(), color: COLORS[i], score: 0, history:[], turns:0, correct:0, ms:0 }));
   if (teams.some(t => !t.name) || new Set(teams.map(t => t.name)).size !== teams.length) { $('setup-error').textContent = 'ตั้งชื่อทีมให้ครบ และไม่ซ้ำกัน'; return; }
   if (!Number.isInteger(target) || target < 1 || target > 20) return;
   stopClock(); game = { teams, target, pace:$('lesson-mode').value, seconds: Number($('seconds').value), deal:createDealer(pool,teams.length), active: 0, stage: 0, round: 0, paused: false, locked: false, finished: false };
@@ -539,3 +590,21 @@ function crowd(){
   source.onended=()=>buttons.forEach(b=>b.removeEventListener('click',stop));
 }
 
+
+for(const format of ['pdf','png']){
+  const button=$('save-'+format);
+  button.onclick=async()=>{
+    const data=game.report;
+    button.disabled=true;
+    const original=button.textContent;
+    button.textContent='กำลังจัดทำ…';
+    const done=ok=>{
+      button.disabled=false;button.textContent=original;
+      if(!ok)alert('ไม่สามารถสร้างไฟล์ได้ กรุณาลองอีกครั้ง');
+    };
+    try{
+      await import('./reports.js?v=teach11b');
+      document.dispatchEvent(new CustomEvent('export-results',{detail:{data,format,done}}));
+    }catch{done(false)}
+  };
+}
