@@ -98,3 +98,37 @@ body{font-family:"Thonburi","Leelawadee UI",Tahoma,sans-serif}
 .primary{border-radius:22px}
 @media(max-width:1000px){#cast{display:none}}
 #cast{margin:48px 0}.painted .hat{top:-31px}.team .painted .hat{top:-19px;font-size:24px}
+.team .mascot-wrap{transform:scale(1.05);width:76px}
+.team .painted .mascot{width:66px;height:66px}
+.team .painted .hat{left:21px}
+@media(min-width:900px) and (min-height:540px){
+ #arena{grid-template-rows:13vh 1fr auto minmax(38vh,2fr) 7vh}
+ .team .mascot-wrap{transform:scale(clamp(.72,calc(100vh / 810px),1.35));width:min(6vw,9vh)}
+ .team .mascot-wrap{height:10vh}
+ .team .painted .mascot{width:min(8vh,6vw);height:min(8vh,6vw)}
+ .team .painted .hat{font-size:3vh;top:-2vh;left:30%}
+ .team .mascot{animation:cheerBob 2s infinite}
+}
+@keyframes cheerBob{50%{transform:translateY(-3px) rotate(5deg)}}
+@media(max-width:899px){.team .mascot-wrap{width:54px;transform:scale(.82)}}
+.replay{position:fixed;z-index:5;pointer-events:none;top:44%;left:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:15px;animation:replayFade 1.5s both;filter:drop-shadow(0 5px 12px #0008)}
+.replay strong{padding:7px 22px;background:#11132a;color:white;border:2px solid #fff;border-radius:40px;font-size:clamp(18px,3vh,32px);white-space:nowrap}
+.replay .mascot-wrap{width:170px;height:164px}
+.replay .mascot{width:126px;height:126px;z-index:2}
+.replay .face{font-size:38px}
+.replay .hat{font-size:48px;left:40px;top:-40px}
+.replay .pedestal{width:172px;height:32px;opacity:1;border-radius:50% / 30%;background:linear-gradient(#fff4a6 0 30%,#f6af20 35%,#c4670d);border:3px solid #ffe492;box-shadow:0 6px 0 #864806}
+.up .mascot{animation:hopPodium 1.45s both}
+.down .pedestal{opacity:0}
+.down .mascot{animation:tumble .78s both}
+.replay b{position:absolute;left:calc(50% - 12px);top:46%;z-index:3;opacity:0}
+.up b{font-size:42px;color:#ff3276;text-shadow:0 2px white;animation:loveRise .78s ease-out forwards}
+.down b{width:13px;height:21px;border-radius:75% 25% 65% 55%;background:#47caff;border:2px solid white;left:calc(50% - 6px);animation:tearDrop .62s .35s forwards}
+@keyframes replayFade{0%,100%{opacity:0}10%,85%{opacity:1}}
+@keyframes hopPodium{0%{transform:translateY(60px) scale(.65)}32%{transform:translateY(-72px) rotate(-12deg)}55%{transform:translateY(-9px) scale(1.12,.86)}72%{transform:translateY(-32px) rotate(7deg)}100%{transform:translateY(-16px)}}
+@keyframes tumble{0%{transform:translateY(-108px) rotate(-24deg)}65%{transform:translateY(15px) scale(1.13,.85)}85%{transform:translateY(-8px)}100%{transform:rotate(6deg)}}
+@keyframes loveRise{0%{opacity:0;transform:scale(.3)}30%{opacity:1}100%{opacity:0;transform:translate(var(--x),-160px) scale(1.35)}}
+@keyframes tearDrop{0%{opacity:0;transform:translate(var(--x),0)}30%{opacity:1}100%{opacity:0;transform:translate(var(--x),75px)}}
+.fireworks{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+.winner .mascot-wrap{transform:scale(2);margin:70px auto}
+@media(prefers-reduced-motion:reduce){.replay{opacity:1}}

@@ -112,6 +112,7 @@ function finishTurn(ok,reason='ยังไม่ถูก'){
   }
   feedback((ok?'ถูกต้อง ♥ ':reason+' · ')+(point?'ครบ 3 ขั้น รับ 1 คะแนน!':'ตอบถูก '+game.hits[i]+'/3 ขั้น')+(game.winner!=null?' 🏆':' · เปลี่ยนตาอัตโนมัติ'),ok?'good':'bad');
   $('submit').textContent=game.winner!=null?'🏆 ชนะแล้ว':'กำลังเปลี่ยนตา…';
+  celebrateTurn(ok);
   scheduleAdvance();
 }
 function miniBar(q, op) {
@@ -149,7 +150,7 @@ function submit() {
 }
 function showWinner() {
   stopClock(); game.finished = true; const t = game.teams[game.winner]; $('arena').hidden = true; $('winner').hidden = false;
-  $('winner-mascot').innerHTML = mascot(t); document.dispatchEvent(new Event('portraits')); $('winner-name').textContent = t.name; $('winner-score').textContent = `ได้ ${t.score} คะแนน ตอบครบสามขั้น ${t.score} โจทย์ เก่งมาก!`; sound('win'); syncMusic(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  $('winner-mascot').innerHTML = mascot(t); document.dispatchEvent(new Event('portraits')); $('winner-name').textContent = t.name; $('winner-score').textContent = `ได้ ${t.score} คะแนน ตอบครบสามขั้น ${t.score} โจทย์ เก่งมาก!`; sound('win');fireworks();crowd(); syncMusic(); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function start(e) {
   try{audio ||= new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch{}
@@ -221,3 +222,83 @@ document.addEventListener('click',e=>{
 
 $('cast').innerHTML=COLORS.slice(0,3).map((color,hat)=>mascot({color,hat})).join('');
 import('./portraits.js?v=1').catch(()=>{/* Keep CSS faces on devices without WebGL. */});
+
+// Show a larger replay without changing the size of the answer grid.
+function celebrateTurn(ok){
+  const team=game.teams[game.active];
+  const el=document.createElement('div');
+  el.className='replay '+(ok?'up':'down');
+  el.setAttribute('aria-hidden','true');
+  el.innerHTML=mascot(team,ok?'•ᴗ•':'ಥ﹏ಥ')+'<strong></strong>';
+  el.lastChild.textContent=team.name+(ok?' · ถูกต้อง!':' · สู้ต่อไปนะ');
+  el.querySelector('.mascot-wrap').classList.add(ok?'joy':'sad');
+  for(let i=0;i<6;i++){
+    const bit=document.createElement('b');
+    bit.textContent=ok?'♥':'';
+    bit.style.setProperty('--x',(ok?(i-2.5)*32:(i%2?24:-24))+'px');
+    bit.style.animationDelay=(.22+i*.11)+'s';
+    el.firstChild.append(bit);
+  }
+  $('arena').append(el);
+  document.dispatchEvent(new Event('portraits'));
+  setTimeout(()=>el.remove(),1500);
+}
+function fireworks(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const canvas=document.createElement('canvas');
+  canvas.className='fireworks';
+  canvas.setAttribute('aria-hidden','true');
+  $('winner').append(canvas);
+  const ctx=canvas.getContext('2d'), start=performance.now();
+  let sparks=[],burst=0;
+  function frame(now){
+    if($('winner').hidden || now-start>5900){canvas.remove();return}
+    if(canvas.width!==innerWidth || canvas.height!==innerHeight){
+      canvas.width=innerWidth;canvas.height=innerHeight;
+    }
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    if(burst<13 && now-start>=burst*340){
+      const x=innerWidth*(burst%2?.72+Math.random()*.23:.05+Math.random()*.23);
+      const y=innerHeight*(.12+Math.random()*.55);
+      const color=['#ffd450','#ff78b7','#76fff2','#ac90ff','#fff8bf'][burst++%5];
+      for(let i=0;i<64;i++){
+        const angle=i*Math.PI/32,speed=(.12+Math.random()*.2)*Math.min(innerWidth,innerHeight);
+        sparks.push({x,y,vx:speed*Math.cos(angle),vy:speed*Math.sin(angle),color,born:now});
+      }
+    }
+    sparks=sparks.filter(s=>now-s.born<1250);
+    for(const s of sparks){
+      const t=(now-s.born)/1000,d=1-Math.exp(-t*1.7);
+      ctx.globalAlpha=1-t/1.25;ctx.strokeStyle=s.color;ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(s.x+s.vx*d,s.y+s.vy*d+105*t*t);
+      ctx.lineTo(s.x+s.vx*(d-.038),s.y+s.vy*(d-.038)+105*t*t-6*t);ctx.stroke();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+function crowd(){
+  if(!audio || $('effects').getAttribute('aria-pressed')!=='true')return;
+  const rate=audio.sampleRate,buffer=audio.createBuffer(1,rate*3,rate),samples=buffer.getChannelData(0);
+  // Overlapping rising and falling vowel-like calls, with staggered applause.
+  for(let j=0;j<28;j++){
+    const offset=Math.floor(Math.random()*rate*.65),pitch=240+Math.random()*270;
+    const length=Math.floor(rate*(1.2+Math.random()*1.1));
+    let phase=0;
+    for(let i=0;i<length;i++){
+      const t=i/length;
+      phase+=2*Math.PI*pitch*(1+.48*Math.sin(Math.PI*Math.pow(t,.6))+.022*Math.sin(t*46+j))/rate;
+      samples[offset+i]+=.024*Math.sin(Math.PI*t)*(Math.sin(phase)+.38*Math.sin(2*phase)+.14*Math.sin(3*phase));
+    }
+  }
+  for(let j=0;j<175;j++){
+    const offset=Math.floor(Math.random()*rate*2.88);
+    for(let i=0;i<rate*.09;i++)samples[offset+i]+=(Math.random()-.5)*.2*Math.exp(-i*55/rate);
+  }
+  const source=audio.createBufferSource();source.buffer=buffer;source.connect(audio.destination);source.start();
+  const stop=()=>source.stop();
+  const buttons=[$('effects'),$('again'),$('back-setup')];
+  buttons.forEach(b=>b.addEventListener('click',stop));
+  source.onended=()=>buttons.forEach(b=>b.removeEventListener('click',stop));
+}
+
