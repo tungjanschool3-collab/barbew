@@ -92,38 +92,25 @@ function addScene(step, phase) {
   if(step>=4)s+=txt(510,420,step===5?`${A} + ${B} = ${R} เมตร`:'รู้แต่ละส่วน แล้วหาทั้งหมด','svg-label');
   return s;
 }
-function mulScene(step,phase) {
-  const {a,b,formatted:{A,B,R}}=current, w=760/b;
-  const move=step<3?0:step===3?ease(phase):1;
-  const count=step<2?1:step===2?1+Math.floor(ease(phase)*(b-1)):b;
-  let s=child(1000,450,170,false,'ต้นกล้า');
-  for(let i=0;i<(step===0?b:count);i++){
-    const x=150+(i+.5)*w;
-    s+=bottle(x,355,Math.min(.85,w/80),step<3?`${A} ล.`:'');
-    if(step>=1)s+=bar(130+i*(w+lerp(7,0,move)),185,w,i%2?'orange':'teal',w>65?`${A} ล.`:'',step===1?ease(phase):1);
-  }
-  if(step===0)s+=txt(510,230,`${B} ขวด ขวดละ ${A} ลิตร`,'svg-label');
-  if(step>=3)s+=bracket(130,250,760,step===5?`ทั้งหมด ${R} ลิตร`:'น้ำทั้งหมด = ?',step!==5);
-  if(step>=4)s+=txt(510,510,step===5?`${B} × ${A} = ${R} ลิตร`:`${B} กลุ่มเท่า ๆ กัน กลุ่มละ ${A} ลิตร`);
-  return s;
+function sack(x,y,size,label='') {
+ return `<g transform="translate(${x},${y}) scale(${size})"><path d="M-18 0Q0 10 18 0L13 20Q57 55 42 94Q0 119-42 94Q-57 55-13 20Z" fill="#e5bf83" stroke="#a77c45" stroke-width="3"/><path d="M-16 20H16M-30 67Q0 80 30 67" stroke="#a77c45" fill="none" stroke-width="4"/></g>${label?txt(x,y+size*140,label,'svg-small'):''}`;
 }
-function divScene(step,phase) {
-  const {a,b,result,formatted:{A,B,R}}=current,w=760/result;
-  let s='';
-  if(step===0) return child(220,450,250,true,'นัท')+bottle(485,215,1.65,`น้ำทั้งหมด ${A} ลิตร`)+glass(750,285,1.05,`แก้วละ ${B} ลิตร`)+txt(600,480,'จะแบ่งได้กี่แก้วเต็ม?','svg-label');
-  s+=bar(155,175,760,'teal',`${A} ลิตร`,step===1?ease(phase):1);
-  if(step===2){s+=bar(155,315,w,'orange',`${B} ล.`,ease(phase));s+=txt(550,425,'บาร์สีส้มแทนน้ำหนึ่งแก้ว','svg-small');}
-  if(step>=3){
-    const n=step===3?Math.max(1,Math.ceil(ease(phase)*result)):result;
-    for(let i=0;i<n;i++){
-      s+=bar(155+i*w,290,w,'orange',w>65?`${B} ล.`:'');
-      s+=glass(155+(i+.5)*w,425,Math.min(.65,w/75),'');
-      s+=`<path d="M${155+i*w} 171V339" stroke="#6a9681" stroke-width="1.5" stroke-dasharray="4 4"/>`;
-    }
-    s+=bracket(155,350,760,step===5?`${R} กลุ่ม = ${R} แก้ว`:'จำนวนกลุ่ม = ?',step!==5);
-    s+=txt(535,535,step===5?`${A} ÷ ${B} = ${R} แก้ว`:`ทาบส่วนขนาด ${B} ลิตรให้เต็มน้ำทั้งหมด`,'svg-label');
-  }
-  return s;
+function mulScene(step,phase){
+ const {formatted:{A,R}}=current,w=760/3;
+ let s=child(970,240,145,false,'ตัวแทนคนที่ 1')+sack(970,365,.7,'ข้าวสาร');
+ if(step===0)return s+txt(450,200,`ตัวแทนหนัก ${A} กิโลกรัม`)+txt(450,320,'กระสอบข้าวสารหนักเป็น 3 เท่า');
+ s+=txt(130,135,'ตัวแทน 1 ส่วน','svg-small','start')+bar(130,165,w,'teal',`${A} กก.`,step===1?ease(phase):1);
+ if(step>=2){const n=step===2?Math.max(1,Math.ceil(ease(phase)*3)):3;s+=txt(130,280,'กระสอบข้าวสาร 3 ส่วน','svg-small','start');for(let i=0;i<n;i++)s+=bar(130+i*w,310,w,'orange',`${A} กก.`);}
+ if(step>=3)s+=bracket(130,380,760,step===5?`กระสอบข้าวสารหนัก ${R} กิโลกรัม`:'น้ำหนักกระสอบข้าวสาร = ?',step!==5);
+ if(step>=4)s+=txt(510,525,step===5?`${A} × 3 = ${R} กิโลกรัม`:'หนึ่งส่วน × 3 = น้ำหนักกระสอบข้าวสาร');return s;
+}
+function divScene(step,phase){
+ const {result,formatted:{A,R}}=current,w=760/result;
+ if(step===0)return child(245,430,240,false,'ตัวแทนคนที่ 1')+txt(245,130,`${A} กิโลกรัม`)+sack(650,210,1.1,'ถุงทราย 0.5 กิโลกรัม')+txt(600,480,'ต้องใช้กี่ถุงจึงจะหนักเท่าตัวแทน?');
+ let s=bar(155,175,760,'teal',`${A} กิโลกรัม`,step===1?ease(phase):1);
+ if(step===2)return s+bar(155,315,w,'orange','',ease(phase))+sack(620,295,.7,'หนึ่งถุง 0.5 กิโลกรัม')+txt(550,515,'1 กิโลกรัม = ถุงทราย 2 ถุง');
+ if(step>=3){const n=step===3?Math.max(1,Math.ceil(ease(phase)*result)):result;s+=bar(155,290,n*w,'orange','');for(let i=0;i<=n;i++)s+=`<path d="M${155+i*w} 290V332" stroke="#fff7e6" stroke-width="${Math.min(1,w/3)}"/>`;
+ s+=txt(535,400,'แต่ละช่อง = ถุงทราย 1 ถุง (0.5 กิโลกรัม)','svg-small');s+=bracket(155,425,760,step===5?`${R} ถุง หนักรวม ${A} กิโลกรัม`:'จำนวนถุงทราย = ?',step!==5);s+=txt(535,545,step===5?`${A} ÷ 0.5 = ${R} ถุง`:'น้ำหนักทั้งหมด ÷ น้ำหนักต่อถุง = จำนวนถุง');}return s;
 }
 let renderedStep=-1;
 function draw() {
@@ -149,9 +136,9 @@ function load(kind){
   state.kind=kind;current=lesson(kind,state.values[kind]);renderedStep=-1;
   document.querySelectorAll('[data-lesson]').forEach(b=>b.setAttribute('aria-current',b.dataset.lesson===kind?'true':'false'));
   for(const [id,text] of Object.entries({'lesson-number':`บทเรียน ${current.number} / 04`,'lesson-title':current.title,'problem':current.problem,'question':current.question,'scene-label':current.label,'legend-a':current.legends[0],'legend-b':current.legends[1],'answer-unit':current.unit,'equation':current.equation,'solution-text':current.explanation,'prompt':current.prompt,'a-label':current.aLabel,'b-label':current.bLabel}))$(id).textContent=text;
-  $('value-a').value=current.a;$('value-b').value=current.b;$('value-b').step=kind==='mul'?'1':'0.01';
-  $('value-b').max=kind==='mul'?'10':'1000';$('value-a').max='1000';
-  $('editor-hint').textContent=kind==='div'?'แบ่งได้เต็มแก้ว 1–12 แก้ว • ทศนิยมไม่เกิน 2 ตำแหน่ง':kind==='mul'?'จำนวนขวด 1–10 ขวด • น้ำต่อขวดทศนิยมไม่เกิน 2 ตำแหน่ง':'ตัวเลขไม่เกิน 1,000 • ทศนิยมไม่เกิน 2 ตำแหน่ง';
+  $('value-a').value=current.a;$('value-b').value=current.b;$('value-b').readOnly=kind==='mul'||kind==='div';
+  $('value-b').step=kind==='mul'?'1':'0.01';$('value-b').max='1000';$('value-a').max='1000';
+  $('editor-hint').textContent=kind==='div'?'ถุงละ 0.5 กก. คงที่ • ใช้น้ำหนักที่ได้ถุงเต็ม เช่น 29, 32.5 หรือ 48 กก.':kind==='mul'?'หนักเป็น 3 เท่าคงที่ • ปรับน้ำหนักตัวแทนตามที่ชั่งจริง':'ตัวเลขไม่เกิน 1,000 • ทศนิยมไม่เกิน 2 ตำแหน่ง';
   $('answer').value='';$('feedback').textContent='';$('feedback').className='feedback';$('editor-error').textContent='';
   $('completed').textContent=state.seen[kind]?'✓ ดูบทเรียนแล้ว':'';jump(0);
 }
