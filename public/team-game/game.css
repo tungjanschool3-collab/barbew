@@ -205,3 +205,12 @@ body{font-family:"Thonburi","Leelawadee UI",Tahoma,sans-serif}
 #winner h1,#winner h2,#winner-score{margin:.5dvh 0}
 @media(prefers-reduced-motion:reduce){#lesson *{transition:none!important}}
 #winner-mascot{display:flex;align-items:center;justify-content:center;gap:3vw}#winner #winner-mascot .mascot-wrap{margin-inline:0}
+
+.lesson-setting{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:14px 0}
+.lesson-setting select,#pace{width:auto;min-width:0;flex:0 1 auto}
+#pace{font:inherit;font-size:min(2.4dvh,3vw);color:#fff;background:#263760;border:2px solid #9db4fd;border-radius:14px;padding:.45em;margin-left:auto}
+#lesson .piece text{font-family:Arial,sans-serif}
+#lesson .lesson-head{flex-wrap:wrap}
+#lesson .lesson-bottom button{background:#79ffdf;min-width:8em}
+#lesson.solved .piece text{fill:white}
+#lesson.solved .piece:not(:has(rect)) text{fill:#192751}
