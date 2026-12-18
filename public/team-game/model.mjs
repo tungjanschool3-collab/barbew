@@ -51,15 +51,57 @@ export function validateQuestion(q) {
 export function shuffle(list, random = Math.random) {
   const out = [...list]; for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; } return out;
 }
+function closeFacts(q) {
+  const values = [fmt(q.a), fmt(q.b)];
+  const swapped = [], near = [];
+  for (const fact of q.givens) {
+    // Match whole quantities, leaving the identifier คนที่ 1 intact.
+    const token = /[0-9][0-9,]*(?:\.[0-9]+)?/g;
+    for (const m of fact.matchAll(token)) {
+      const prefix = fact.slice(0,m.index);
+      if (/ที่\s*$/.test(prefix)) continue;
+      const n = Number(m[0].replaceAll(',',''));
+      const replace = v => prefix + v + fact.slice(m.index + m[0].length);
+      const i = values.indexOf(fmt(n));
+      if (i >= 0 && values[1-i] !== values[i]) swapped.push(replace(values[1-i]));
+      const step = Number.isInteger(n) ? 1 : m[0].split('.')[1]?.length === 2 ? .01 : .1;
+      for (const d of [1,-1,2,-2,3,4,5,6,7,8]) if(n+d*step>0) near.push(replace(fmt(n+d*step)));
+    }
+  }
+  const people = q.givens.map(f=>f.match(/^(.+?)(?:สูง|เตี้ยกว่า|มีเชือก)/)?.[1]);
+  if(people[0] && people[1] && people[0]!==people[1]){
+    for(let i=0;i<2;i++) swapped.push(q.givens[i].replace(people[i],people[1-i]));
+  }
+  for(const [a,b] of [['เตี้ยกว่า','สูงกว่า'],['ขาย','ซื้อเพิ่ม'],['รับข้าวสารเพิ่ม','ขายข้าวสาร'],['ตัดเชือกไป','ต่อเชือกเพิ่ม'],['วันแรก','วันที่สอง'],['วันที่สอง','วันแรก'],['เส้นแรก','เส้นที่สอง'],['เส้นที่สอง','เส้นแรก'],['แต่ละถุงหนัก','ทุกถุงหนักรวมกัน'],['หนักเป็น 3 เท่า','หนักกว่า 3 กิโลกรัม']]){
+    for(const f of q.givens) if(f.includes(a)) swapped.push(f.replace(a,b));
+  }
+  return [swapped,near];
+}
+function closeGoals(q) {
+  const [x,y] = q.givens.map(f=>f.split(/สูง|เตี้ยกว่า/)[0]);
+  const item = q.problem.includes('ถุงทราย')?'ถุงทราย':q.problem.includes('ผลไม้')?'ผลไม้':q.problem.includes('ปุ๋ย')?'ปุ๋ย':'ข้าวสาร';
+  if(q.unit==='เซนติเมตร' && q.problem.includes('สูง')) return [
+    'ความสูงของ'+x, 'ความสูงของ'+y,'ความสูงรวมของทั้งสองคน','ผลต่างของความสูงทั้งสองคน',
+    'ความสูงเฉลี่ยของทั้งสองคน','ความสูงสองเท่าของ'+x,'ความสูงครึ่งหนึ่งของ'+y,'จำนวนเซนติเมตรที่'+y+' ต้องสูงเพิ่มจึงจะเท่ากับ '+x+' สองเท่า'];
+  if(q.unit==='เมตร')return ['ความยาวเชือกเส้นแรก','ความยาวเชือกเส้นที่สอง','ผลต่างความยาวเชือกสองเส้น','ความยาวเฉลี่ยของเชือกสองเส้น','ครึ่งหนึ่งของความยาวเชือกทั้งหมด','ความยาวเชือกที่ตัดไปใช้','ความยาวเชือกก่อนตัด','ความยาวเชือกที่เหลือ','ความยาวเชือกที่ต่อกัน'];
+  if(q.unit==='บาท')return q.op==='add'?['เงินออมวันแรก','เงินออมวันที่สอง','ผลต่างของเงินออมสองวัน','เงินออมเฉลี่ยต่อวัน','เงินออมครึ่งหนึ่งของวันแรก','เงินออมสองเท่าของวันที่สอง','เงินที่ต้องออมเพิ่มในวันที่สองให้เท่าวันแรก']:['เงินที่มีก่อนซื้อสมุด','ราคาสมุดที่ซื้อ','เงินที่เหลือครึ่งหนึ่ง','เงินที่ต้องใช้ซื้อสมุดสองเล่มในราคาเดียวกัน','ส่วนต่างระหว่างเงินที่เหลือกับราคาสมุด','เงินเดิมรวมกับราคาสมุด','เงินที่เหลือถ้าซื้อสมุดเพิ่มอีกหนึ่งเล่ม'];
+  if(q.problem.includes('ตัวแทน'))return ['น้ำหนักตัวแทนคนที่ 1','น้ำหนักรวมของตัวแทนกับ'+item,'น้ำหนักที่ต่างกันระหว่างตัวแทนกับ'+item+(q.op==='div'?'หนึ่งถุง':''),'ครึ่งหนึ่งของน้ำหนักตัวแทน','น้ำหนักสองเท่าของตัวแทน',...(q.op==='div'?['น้ำหนักถุงทรายหนึ่งถุง','จำนวนถุงทรายที่หนักรวม 1 กิโลกรัม','จำนวนถุงทรายที่หนักเป็นสองเท่าของตัวแทน']:['น้ำหนักกระสอบคิดเป็นกี่เท่าของน้ำหนักตัวแทน','น้ำหนักข้าวสารสองกระสอบที่หนักเท่ากัน','ครึ่งหนึ่งของน้ำหนักกระสอบข้าวสาร'])];
+  if(q.unit==='กิโลกรัม' && ['add','sub'].includes(q.op))return ['น้ำหนักข้าวสารที่มีอยู่เดิม','น้ำหนักข้าวสารที่'+(q.op==='add'?'รับเพิ่ม':'ขายไป'),'ครึ่งหนึ่งของข้าวสารเดิม','น้ำหนักข้าวสารที่เหลือหากขายออกอีกครึ่งหนึ่ง','น้ำหนักข้าวสารที่ต้องเพิ่มให้เป็นสองเท่าของเดิม','น้ำหนักข้าวสารเฉลี่ยต่อถุง','จำนวนถุงที่ต้องใช้บรรจุข้าวสาร','น้ำหนักข้าวสารเดิมสองเท่า'];
+  if(q.problem.includes('ถุง') && ['ข้าวสาร','ผลไม้','ปุ๋ย'].some(s=>q.problem.includes(s)))return ['น้ำหนัก'+item+'หนึ่งถุง','น้ำหนัก'+item+'สองถุง','น้ำหนัก'+item+'ทั้งหมด','จำนวนถุง'+item+'ที่แบ่งได้','น้ำหนัก'+item+'ครึ่งถุง','น้ำหนัก'+item+'ที่เหลือเมื่อเอาออกหนึ่งถุง','จำนวนถุงเมื่อแบ่งให้แต่ละถุงหนักเป็นสองเท่า','ครึ่งหนึ่งของน้ำหนัก'+item+'ทั้งหมด'];
+  return [];
+}
+
+
 export function optionsFor(q, stage, random = Math.random) {
   const answer = calculate(q.op, q.a, q.b);
   let correct, decoys;
   if (stage === 0) {
     correct = q.givens.map(text => ({ text, correct: true }));
-    decoys = ['โจทย์บอกคำตอบมาแล้ว', 'ทุกจำนวนในโจทย์มีค่าเท่ากัน', 'ต้องคำนวณสองขั้นตอนเสมอ', 'โจทย์ไม่ระบุหน่วย', 'ไม่มีข้อมูลจำนวนในโจทย์', `คำตอบคือ ${fmt(answer + 7)} ${q.unit}`, 'ต้องหาจำนวนวันในหนึ่งสัปดาห์', 'โจทย์กำหนดให้ทุกจำนวนเป็นศูนย์'];
+    const [swaps,near] = closeFacts(q);
+    decoys = [...shuffle(swaps,random),...shuffle(near,random),...q.givens.flatMap(f=>['สองเท่าของข้อมูลนี้ · ','ครึ่งหนึ่งของข้อมูลนี้ · ','สามเท่าของข้อมูลนี้ · ','หนึ่งในสี่ของข้อมูลนี้ · '].map(prefix=>prefix+f))];
   } else if (stage === 1) {
     correct = [{ text: q.ask, correct: true }];
-    decoys = ['ชื่อโรงเรียนของตัวละคร', 'วันที่เกิดเหตุการณ์', 'อายุของคุณครู', 'จำนวนตัวอักษรในโจทย์', 'เวลาที่เริ่มเรียน', 'สีของสิ่งของในเรื่อง', 'จำนวนห้องในโรงเรียน'];
+    decoys = [...shuffle(closeGoals(q),random),...q.givens.map(f=>'ค่าที่กำหนดไว้ · '+f),...['สองเท่าของ','ครึ่งหนึ่งของ','สามเท่าของ','หนึ่งในสี่ของ','หนึ่งในสามของ','ร้อยละ 10 ของ','ร้อยละ 75 ของ','ห้าเท่าของ'].map(prefix=>prefix+q.ask)];
   } else {
     correct = [{ text: `${fmt(q.a)} ${OPS[q.op]} ${fmt(q.b)} = ${fmt(answer)} ${q.unit}`, correct: true, op: q.op, value: answer }];
     decoys = [];
@@ -68,7 +110,7 @@ export function optionsFor(q, stage, random = Math.random) {
   }
   const texts = new Set(correct.map(c => c.text));
   decoys = decoys.map(c => typeof c === 'string' ? { text: c } : c).filter(c => { if (texts.has(c.text)) return false; texts.add(c.text); return true; });
-  return shuffle([...correct, ...shuffle(decoys, random).slice(0, 8 - correct.length)], random).map((c, i) => ({ ...c, id: `tile-${i}`, correct: !!c.correct }));
+  return shuffle([...correct, ...(stage === 2 ? shuffle(decoys, random) : decoys).slice(0, 8 - correct.length)], random).map((c, i) => ({ ...c, id: `tile-${i}`, correct: !!c.correct }));
 }
 export function assess(options, selected, removed = []) {
   const picked = new Set(selected), gone = new Set(removed);

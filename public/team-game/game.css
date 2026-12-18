@@ -37,3 +37,22 @@
  .answer-toolbar p{font-size:min(2.6vh,1.65vw);min-height:0}
  .answer-toolbar button{height:6.2vh;min-height:0;padding:0 3vw;font-size:3vh;white-space:nowrap}
 }
+
+@media (pointer:coarse), (max-width:1100px){
+ .choice{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+ .choice:hover:not(:disabled){transform:none}
+ .choice[aria-pressed=true]{outline:3px solid #39316b}
+}
+@media (min-width:700px) and (max-width:899px) and (orientation:portrait){
+ body:has(#arena:not([hidden])) main{padding:8px 12px}
+ .scoreboard,.scoreboard:has(.team:nth-child(4)){grid-template-columns:repeat(var(--teams),1fr);margin:0}
+ .team{padding:3px}.team .mascot-wrap{height:78px;width:50px;transform:scale(.64)}
+ .game-toolbar,.prompt-row,.answer-toolbar{margin:8px 0}
+ .prompt-row{flex-direction:row;align-items:center}
+ .question-board{padding:10px}.problem{font-size:24px;line-height:1.4;margin:4px 0}
+ .steps,body:has(#arena:not([hidden])) footer{display:none}
+ .choices{gap:9px;grid-auto-rows:minmax(10vh,auto)}
+ .tile-slot{min-height:0}.choice{padding:10px 20px;font-size:19px;line-height:1.35}
+ .mini-bar{height:4vh}.prompt-row h2{font-size:20px}
+ header{padding:8px;gap:6px}header button,header strong{padding:6px;font-size:14px}
+}
