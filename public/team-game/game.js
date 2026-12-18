@@ -21,7 +21,7 @@ function mascot(t, face = '•ᴗ•') { return `<div class="mascot-wrap" style=
 function scores(mood = '') {
   queueMicrotask(()=>document.dispatchEvent(new Event('portraits')));
   $('scoreboard').style.setProperty('--teams', game.teams.length);
-  $('scoreboard').innerHTML = game.teams.map((t, i) => `<div class="team ${i === game.active ? `active ${mood}` : ''}" style="--team:${t.color}" ${i === game.active ? 'aria-current="true"' : ''}>${mascot(t, i === game.active && mood === 'sad' ? 'ಥ﹏ಥ' : '•ᴗ•')}<div><h3>${esc(t.name)}</h3><span class="score">${t.score}</span> <small>/ ${game.target} คะแนน · ${game.hits[i]}/3 ขั้น</small></div></div>`).join('');
+  $('scoreboard').innerHTML = game.teams.map((t, i) => `<div class="team ${i === game.active ? `active ${mood}` : ''}" style="--team:${t.color}" ${i === game.active ? 'aria-current="true"' : ''}>${mascot(t, i === game.active && mood === 'sad' ? 'ಥ﹏ಥ' : '•ᴗ•')}<div><h3>${esc(t.name)}</h3><div class="stars">★ ${t.score}/${game.target}</div><div class="meter" aria-label="${game.hits[i]} จาก 3 หัวใจ">${[0,1,2].map(n=>`<b class="${n<game.hits[i]?"lit":""}">♥</b>`).join("")}</div></div></div>`).join('');
 }
 function feedback(text, tone = '') { $('feedback').textContent = text; $('feedback').dataset.tone = tone; }
 function stopClock() { clearTimeout(autoTimer); if (timer) clearInterval(timer); timer = null; }
@@ -35,8 +35,8 @@ function clockView() {
   if(rush && game.lastBeep!==remaining){
     game.lastBeep=remaining;
     const pitch=660+(5-remaining)*110;
-    tone(pitch,.16,0,.055);
-    if(remaining<=3)tone(pitch*1.25,.12,.17,.045);
+    tone(pitch,.24,0,.22);
+    if(remaining<=3)tone(pitch*1.25,.16,.21,.18);
   }
   $('clock').classList.toggle('urgent', !!game.seconds && remaining <= 10);
 }
@@ -71,14 +71,14 @@ function dealRound() {
   game.questions=dealt;
   game.active=0;
   game.stage=0;
-  game.hits=dealt.map(()=>0);
+  game.hits ??= dealt.map(()=>0);
 }
 function nextQuestion(){
   if(!game.questions) dealRound();
   game.q=game.questions[game.active];
   $('problem').textContent=game.q.problem;
   $('round-label').textContent='รอบที่ '+game.round;
-  $('goal-label').textContent='🏁 เป้าหมาย '+game.target+' คะแนน';
+  $('goal-label').textContent='🏁 เป้าหมาย '+game.target+' ดาว';
   $('turn-label').textContent='ตาของ '+game.teams[game.active].name;
   scores(); renderStage();
 }
@@ -110,8 +110,9 @@ function finishTurn(ok,reason='ยังไม่ถูก'){
     button.classList.toggle('solution-tile',option.correct);
     if(!option.correct && game.selected.includes(option.id))button.classList.add('miss');
   }
-  feedback((ok?'ถูกต้อง ♥ ':reason+' · ')+(point?'ครบ 3 ขั้น รับ 1 คะแนน!':'ตอบถูก '+game.hits[i]+'/3 ขั้น')+(game.winner!=null?' 🏆':' · เปลี่ยนตาอัตโนมัติ'),ok?'good':'bad');
+  feedback((ok?'ถูกต้อง ♥ ':reason+' · ')+(point?'ครบ 3 หัวใจ รับ 1 ดาว ★':'สะสม '+game.hits[i]+'/3 หัวใจ')+(game.winner!=null?' 🏆':' · เปลี่ยนตาอัตโนมัติ'),ok?'good':'bad');
   $('submit').textContent=game.winner!=null?'🏆 ชนะแล้ว':'กำลังเปลี่ยนตา…';
+  if(point) game.hits[i]=0;
   celebrateTurn(ok);
   scheduleAdvance();
 }
@@ -150,7 +151,7 @@ function submit() {
 }
 function showWinner() {
   stopClock(); game.finished = true; const t = game.teams[game.winner]; $('arena').hidden = true; $('winner').hidden = false;
-  $('winner-mascot').innerHTML = mascot(t); document.dispatchEvent(new Event('portraits')); $('winner-name').textContent = t.name; $('winner-score').textContent = `ได้ ${t.score} คะแนน ตอบครบสามขั้น ${t.score} โจทย์ เก่งมาก!`; sound('win');fireworks();crowd(); syncMusic(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  $('winner-mascot').innerHTML = mascot(t); document.dispatchEvent(new Event('portraits')); $('winner-name').textContent = t.name; $('winner-score').textContent = `ได้ ${t.score} ดาว จาก ${t.score*3} หัวใจ เก่งมาก!`; sound('win');fireworks();crowd(); syncMusic(); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function start(e) {
   try{audio ||= new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch{}
@@ -163,21 +164,53 @@ function start(e) {
   $('setup').hidden = true; $('winner').hidden = true; $('arena').hidden = false; $('setup-error').textContent = ''; nextQuestion(); syncMusic(); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function toSetup() { stopClock(); game = null; $('setup').hidden = false; $('arena').hidden = true; $('winner').hidden = true; $('pause-overlay').hidden = true; countBank(); syncMusic(); }
-// Audio is synthesized locally. It starts only after the teacher presses the music button.
-function tone(freq, seconds, delay = 0, volume = .035) {
+
+let bus;
+function effectBus(){
+  if(bus)return bus;
+  const limit=audio.createDynamicsCompressor();
+  limit.threshold.value=-12;limit.knee.value=6;limit.ratio.value=8;
+  limit.attack.value=.003;limit.release.value=.16;
+  bus=audio.createGain();bus.gain.value=1.9;
+  bus.connect(limit);limit.connect(audio.destination);
+  return bus;
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden && audio && audio.state!=='running')audio.resume().catch(()=>{});
+});
+
+function tone(freq, seconds, delay = 0, volume = .14) {
   if (!$('effects').matches('[aria-pressed=true]') && volume !== .012 || !audio) return;
   const osc = audio.createOscillator(), gain = audio.createGain(), now = audio.currentTime + delay;
   osc.type = 'sine'; osc.frequency.value = freq; gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(volume, now + .025); gain.gain.exponentialRampToValueAtTime(.001, now + seconds);
-  osc.connect(gain); gain.connect(audio.destination); osc.start(now); osc.stop(now + seconds + .03);
+  osc.connect(gain); gain.connect(volume===.012 ? audio.destination : effectBus()); osc.start(now); osc.stop(now + seconds + .03);
 }
 function sound(type) { const notes = type === 'wrong' ? [330, 260] : type === 'tap' ? [660] : type === 'win' ? [523, 659, 784, 1046] : [523, 659, 784]; notes.forEach((n, i) => tone(n, .2, i * .12)); }
 function syncMusic() {
-  clearInterval(melodyTimer); melodyTimer = null; if (!musicOn || game?.paused || document.hidden || $('teacher-dialog').open) return;
+  clearInterval(melodyTimer); melodyTimer = null; if (!musicOn || game?.finished || game?.paused || document.hidden || $('teacher-dialog').open) return;
   const melody = [523, 659, 784, 659, 587, 698, 880, 698, 523, 659, 784, 1046, 880, 784, 659, 587];
   melodyTimer = setInterval(() => tone(melody[noteIndex++ % melody.length], .33, 0, .012), 450);
 }
 $('music').addEventListener('click', async () => { try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); await audio.resume(); musicOn = !musicOn; $('music').textContent = musicOn ? '♫ ปิดดนตรี' : '♫ เปิดดนตรี'; $('music').setAttribute('aria-pressed', String(musicOn)); syncMusic(); } catch { $('music').textContent = 'เบราว์เซอร์นี้ไม่รองรับเสียง'; } });
-$('fullscreen').addEventListener('click', async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); } catch { $('fullscreen').title = 'ใช้เมนูเต็มหน้าจอของเบราว์เซอร์'; } });
+
+const root=document.documentElement;
+const standalone=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+const isFull=()=>document.fullscreenElement||document.webkitFullscreenElement;
+function fullLabel(){
+  $('fullscreen').textContent=isFull()?'⛶ ออกเต็มจอ':'⛶ เต็มจอ';
+  $('fullscreen').hidden=standalone();
+}
+for(const e of ['fullscreenchange','webkitfullscreenchange']) document.addEventListener(e,fullLabel);
+fullLabel();
+$('fullscreen').addEventListener('click',async()=>{
+  try{
+    if(isFull())await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+    else await (root.requestFullscreen||root.webkitRequestFullscreen).call(root);
+  }catch{
+    alert('บน iPad ให้เปิดเกมใน Safari แตะปุ่มแชร์ แล้วเลือก “เพิ่มไปยังหน้าจอโฮม” เปิดเป็นเว็บแอป แล้วเข้าเกมจากไอคอนบนหน้าจอโฮม');
+  }
+});
+
 $('setup-form').addEventListener('submit', start); $('team-count').addEventListener('change', teamFields); $('mode').addEventListener('change', countBank); document.querySelectorAll('[name=op]').forEach(el => el.addEventListener('change', countBank));
 $('submit').addEventListener('click', submit); $('pause').addEventListener('click', pause); $('resume').addEventListener('click', resume);
 $('end').addEventListener('click', () => { pause(); if (confirm('จบเกมนี้และกลับไปตั้งค่าใหม่? คะแนนเกมนี้จะเริ่มใหม่')) toSetup(); else resume(); });
@@ -215,7 +248,7 @@ document.addEventListener('click',e=>{
   if(toggle.getAttribute('aria-pressed')!=='true')return;
   try{
     audio ||= new (window.AudioContext||window.webkitAudioContext)();
-    if(audio.state==='suspended')audio.resume();
+    if(audio.state!=='running')audio.resume();
     tone(880,.12);tone(1318,.18,.055);
   }catch{}
 },true);
@@ -295,7 +328,7 @@ function crowd(){
     const offset=Math.floor(Math.random()*rate*2.88);
     for(let i=0;i<rate*.09;i++)samples[offset+i]+=(Math.random()-.5)*.2*Math.exp(-i*55/rate);
   }
-  const source=audio.createBufferSource();source.buffer=buffer;source.connect(audio.destination);source.start();
+  const source=audio.createBufferSource();source.buffer=buffer;source.connect(effectBus());source.start();
   const stop=()=>source.stop();
   const buttons=[$('effects'),$('again'),$('back-setup')];
   buttons.forEach(b=>b.addEventListener('click',stop));
