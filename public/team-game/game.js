@@ -20,10 +20,10 @@ function countBank() { $('bank-count').textContent = `พร้อมเล่�
 function mascot(t, face = '•ᴗ•') { return `<div class="mascot-wrap" style="--team:${t.color}"><span class="hearts" aria-hidden="true">♥ ♥</span><div class="mascot"><span class="hat" aria-hidden="true">${HATS[t.hat]}</span><span class="face" aria-hidden="true">${face}</span></div><div class="pedestal"></div></div>`; }
 function scores(mood = '') {
   $('scoreboard').style.setProperty('--teams', game.teams.length);
-  $('scoreboard').innerHTML = game.teams.map((t, i) => `<div class="team ${i === game.active ? `active ${mood}` : ''}" style="--team:${t.color}" ${i === game.active ? 'aria-current="true"' : ''}>${mascot(t, i === game.active && mood === 'sad' ? 'ಥ﹏ಥ' : '•ᴗ•')}<div><h3>${esc(t.name)}</h3><span class="score">${t.score}</span> <small>/ ${game.target} คะแนน</small></div></div>`).join('');
+  $('scoreboard').innerHTML = game.teams.map((t, i) => `<div class="team ${i === game.active ? `active ${mood}` : ''}" style="--team:${t.color}" ${i === game.active ? 'aria-current="true"' : ''}>${mascot(t, i === game.active && mood === 'sad' ? 'ಥ﹏ಥ' : '•ᴗ•')}<div><h3>${esc(t.name)}</h3><span class="score">${t.score}</span> <small>/ ${game.target} คะแนน · ${game.hits[i]}/3 ขั้น</small></div></div>`).join('');
 }
 function feedback(text, tone = '') { $('feedback').textContent = text; $('feedback').dataset.tone = tone; }
-function stopClock() { if (timer) clearInterval(timer); timer = null; }
+function stopClock() { clearTimeout(autoTimer); if (timer) clearInterval(timer); timer = null; }
 function clockView() {
   if (!game) return;
   const remaining = game.seconds ? Math.max(0, Math.ceil((game.deadline - performance.now()) / 1000)) : 0;
@@ -40,15 +40,69 @@ function pause() {
   if (!game || game.finished || game.paused) return;
   game.paused = true; game.remaining = Math.max(0, game.deadline - performance.now()); stopClock(); $('pause-overlay').hidden = false; syncMusic();
 }
-function resume() { if (!game || !game.paused) return; game.paused = false; $('pause-overlay').hidden = true; if (!game.locked) startClock(game.remaining); syncMusic(); }
+function resume() { if (!game || !game.paused) return; game.paused = false; $('pause-overlay').hidden = true; if (!game.locked) startClock(game.remaining); else scheduleAdvance(); syncMusic(); }
 function timeout() {
-  if (!game || game.locked || game.paused) return; stopClock(); game.locked = true; lockChoices(true); scores('sad'); sound('wrong'); feedback('หมดเวลา! ยังไม่ได้คะแนน รอบถัดไปให้ทีมต่อไปลองนะ', 'bad'); $('submit').hidden = true; $('continue').hidden = false; $('continue').textContent = 'ทีมต่อไป →'; game.nextAction = 'team';
+  if(!game || game.locked || game.paused)return;
+  finishTurn(false,'หมดเวลา');
 }
-function refill() { game.deck = shuffle(game.pool); }
-function nextQuestion() {
-  if (!game.deck.length) refill(); game.q = game.deck.pop(); game.round++; game.stage = 0; game.complete = false;
-  $('problem').textContent = game.q.problem; $('round-label').textContent = `โจทย์ที่ ${game.round}`; $('goal-label').textContent = `🏁 ใครถึง ${game.target} คะแนนก่อนชนะ`;
-  $('turn-label').textContent = `ตาของ ${game.teams[game.active].name}`; scores(); renderStage();
+function dealRound() {
+  if (!game.deck.length) game.deck=shuffle(game.pool);
+  const first=game.deck.pop();
+  const similar=q=>q.op===first.op && q.ask===first.ask;
+  const dealt=[first];
+  while(dealt.length<game.teams.length){
+    const unused=q=>!dealt.includes(q);
+    const pick=game.deck.find(similar) || game.deck.find(q=>q.op===first.op)
+      || shuffle(game.pool.filter(q=>unused(q)&&q.op===first.op))[0] || game.deck[0] || shuffle(game.pool.filter(unused))[0] || first;
+    game.deck=game.deck.filter(q=>q!==pick);
+    dealt.push(pick);
+  }
+  game.round++;
+  game.questions=dealt;
+  game.active=0;
+  game.stage=0;
+  game.hits=dealt.map(()=>0);
+}
+function nextQuestion(){
+  if(!game.questions) dealRound();
+  game.q=game.questions[game.active];
+  $('problem').textContent=game.q.problem;
+  $('round-label').textContent='รอบที่ '+game.round;
+  $('goal-label').textContent='🏁 เป้าหมาย '+game.target+' คะแนน';
+  $('turn-label').textContent='ตาของ '+game.teams[game.active].name;
+  scores(); renderStage();
+}
+function advance(){
+  if(game.winner!=null){showWinner();return}
+  if(++game.active===game.teams.length){
+    game.active=0;
+    if(++game.stage===3)dealRound();
+  }
+  nextQuestion();
+}
+let autoTimer;
+function scheduleAdvance(){
+  clearTimeout(autoTimer);
+  autoTimer=setTimeout(()=>{if(game && !game.paused && game.locked && !game.finished)advance()},1550);
+}
+function finishTurn(ok,reason='ยังไม่ถูก'){
+  stopClock();game.locked=true;lockChoices(true);
+  const i=game.active;
+  if(ok)game.hits[i]++;
+  const point=game.hits[i]===3;
+  if(point){
+    const earned=earnPoint(game.teams,i,game.target);
+    game.teams=earned.teams;game.winner=earned.winner;
+  }
+  scores(ok?'happy':'sad');sound(ok?'correct':'wrong');
+  for(const button of $('choices').querySelectorAll('.choice')){
+    const option=game.options.find(o=>o.id===button.dataset.id);
+    button.classList.toggle('solution-tile',option.correct);
+    if(!option.correct && game.selected.includes(option.id))button.classList.add('miss');
+  }
+  feedback((ok?'ถูกต้อง ♥ ':reason+' · ')+(point?'ครบ 3 ขั้น รับ 1 คะแนน!':'ตอบถูก '+game.hits[i]+'/3 ขั้น')+(game.winner!=null?' 🏆':' · เปลี่ยนตาอัตโนมัติ'),ok?'good':'bad');
+  $('submit').textContent=game.winner!=null?'🏆 ชนะแล้ว':'กำลังเปลี่ยนตา…';
+  scheduleAdvance();
 }
 function miniBar(q, op) {
   const a = q.a, b = q.b, color = '#504483', orange = '#c26b26';
@@ -68,34 +122,20 @@ function renderStage() {
   document.querySelectorAll('.steps span').forEach((el, i) => { el.className = i === game.stage ? 'current' : i < game.stage ? 'done' : ''; });
   $('choices').innerHTML = game.options.map((o, i) => `<div class="tile-slot" id="slot-${o.id}"><button class="choice" data-id="${o.id}" style="--tile:${TILES[i]}" aria-pressed="false"><span class="tile-number" aria-hidden="true">${i + 1}</span>${game.stage === 2 ? miniBar(game.q, o.op) : ''}<span>${esc(o.text)}</span></button></div>`).join('');
   $('choices').querySelectorAll('.choice').forEach(button => button.addEventListener('click', () => choose(button.dataset.id)));
-  $('submit').hidden = false; $('submit').disabled = false; $('continue').hidden = true; feedback('คุยกันในทีม แล้วเลือกคำตอบได้เลย'); startClock();
+  $('submit').textContent='ส่งคำตอบและตรวจ ✓'; $('submit').hidden = false; $('submit').disabled = false; $('continue').hidden = true; feedback('คุยกันในทีม แล้วเลือกคำตอบได้เลย'); startClock();
 }
 function choose(id) {
   if (game.locked || game.paused) return;
   if (game.stage > 0) game.selected = game.selected.includes(id) ? [] : [id];
   else game.selected = game.selected.includes(id) ? game.selected.filter(v => v !== id) : [...game.selected, id];
-  document.querySelectorAll('.choice').forEach(el => el.setAttribute('aria-pressed', String(game.selected.includes(el.dataset.id)))); sound('tap');
+  document.querySelectorAll('.choice').forEach(el => el.setAttribute('aria-pressed', String(game.selected.includes(el.dataset.id)))); 
 }
 function submit() {
   if (!game || game.locked || game.paused) return;
   if (game.seconds && performance.now() >= game.deadline) { timeout(); return; }
   if (!game.selected.length) { feedback('เลือกคำตอบก่อนกดส่งนะ', 'bad'); return; }
   const result = assess(game.options, game.selected, game.removed);
-  if (!result.correct) {
-    if (result.remove) { game.removed.push(result.remove); const slot = $(`slot-${result.remove}`); slot.classList.add('empty'); slot.textContent = 'แผ่นนี้หายไปแล้ว'; }
-    game.selected = []; document.querySelectorAll('.choice').forEach(el => el.setAttribute('aria-pressed', 'false')); scores('sad'); sound('wrong'); feedback(game.stage === 0 ? 'ยังไม่ครบหรือมีข้อมูลที่ผิด ลองอ่านและเลือกข้อมูลใหม่ให้ครบ' : 'ยังไม่ใช่คำตอบนี้ ลองคิดจากโจทย์อีกครั้ง', 'bad'); return;
-  }
-  stopClock(); game.locked = true; lockChoices(true); sound('correct'); scores('happy'); $('submit').hidden = true; $('continue').hidden = false;
-  if (game.stage < 2) { feedback(`ถูกต้อง! ผ่านขั้น ${game.stage + 1} แล้ว ไปคิดต่อกัน`, 'good'); game.nextAction = 'stage'; $('continue').textContent = 'คำถามถัดไป →'; }
-  else {
-    const earned = earnPoint(game.teams, game.active, game.target); game.teams = earned.teams; scores('happy'); game.winner = earned.winner;
-    feedback('ครบทั้ง 3 ขั้น! รับ 1 คะแนน ♥', 'good'); game.nextAction = earned.winner !== null ? 'winner' : 'team'; $('continue').textContent = earned.winner !== null ? 'ฉลองทีมแชมป์ 🏆' : 'ทีมต่อไป →';
-  }
-}
-function continueGame() {
-  if (game.nextAction === 'stage') { game.stage++; renderStage(); scores(); }
-  else if (game.nextAction === 'winner') showWinner();
-  else { game.active = (game.active + 1) % game.teams.length; nextQuestion(); }
+  finishTurn(result.correct);
 }
 function showWinner() {
   stopClock(); game.finished = true; const t = game.teams[game.winner]; $('arena').hidden = true; $('winner').hidden = false;
@@ -113,7 +153,7 @@ function start(e) {
 function toSetup() { stopClock(); game = null; $('setup').hidden = false; $('arena').hidden = true; $('winner').hidden = true; $('pause-overlay').hidden = true; countBank(); syncMusic(); }
 // Audio is synthesized locally. It starts only after the teacher presses the music button.
 function tone(freq, seconds, delay = 0, volume = .035) {
-  if (!musicOn || !audio || audio.state !== 'running') return;
+  if (!$('effects').matches('[aria-pressed=true]') && volume !== .012 || !audio) return;
   const osc = audio.createOscillator(), gain = audio.createGain(), now = audio.currentTime + delay;
   osc.type = 'sine'; osc.frequency.value = freq; gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(volume, now + .025); gain.gain.exponentialRampToValueAtTime(.001, now + seconds);
   osc.connect(gain); gain.connect(audio.destination); osc.start(now); osc.stop(now + seconds + .03);
@@ -127,7 +167,7 @@ function syncMusic() {
 $('music').addEventListener('click', async () => { try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); await audio.resume(); musicOn = !musicOn; $('music').textContent = musicOn ? '♫ ปิดดนตรี' : '♫ เปิดดนตรี'; $('music').setAttribute('aria-pressed', String(musicOn)); syncMusic(); } catch { $('music').textContent = 'เบราว์เซอร์นี้ไม่รองรับเสียง'; } });
 $('fullscreen').addEventListener('click', async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); } catch { $('fullscreen').title = 'ใช้เมนูเต็มหน้าจอของเบราว์เซอร์'; } });
 $('setup-form').addEventListener('submit', start); $('team-count').addEventListener('change', teamFields); $('mode').addEventListener('change', countBank); document.querySelectorAll('[name=op]').forEach(el => el.addEventListener('change', countBank));
-$('submit').addEventListener('click', submit); $('continue').addEventListener('click', continueGame); $('pause').addEventListener('click', pause); $('resume').addEventListener('click', resume);
+$('submit').addEventListener('click', submit); $('pause').addEventListener('click', pause); $('resume').addEventListener('click', resume);
 $('end').addEventListener('click', () => { pause(); if (confirm('จบเกมนี้และกลับไปตั้งค่าใหม่? คะแนนเกมนี้จะเริ่มใหม่')) toSetup(); else resume(); });
 $('again').addEventListener('click', () => start()); $('back-setup').addEventListener('click', toSetup);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); syncMusic(); });
@@ -152,3 +192,18 @@ $('delete-question').addEventListener('click', () => { if (bank.length <= 1) { $
 $('export').addEventListener('click', () => { const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, questions: bank }, null, 2)], { type: 'application/json' })); const a = document.createElement('a'); a.href = url; a.download = 'barbew-team-questions.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); $('library-status').textContent = 'ส่งออกคลังแล้ว กรุณาเก็บไฟล์ไว้สำรอง'; });
 $('import').addEventListener('change', async e => { const file = e.target.files[0]; if (!file) return; try { if (file.size > 3000000) throw Error('ไฟล์ต้องไม่เกิน 3 MB'); const data = JSON.parse(await file.text()), questions = data.questions; if (data.version !== 1 || !Array.isArray(questions) || !questions.length || questions.length > 1000 || new Set(questions.map(q => q?.id)).size !== questions.length || questions.some(q => typeof q?.id !== 'string' || !q.id || validateQuestion(q))) throw Error('ไฟล์คลังไม่ถูกต้อง กรุณาใช้ไฟล์ JSON ที่ส่งออกจากเกม'); if (!confirm(`นำเข้า ${questions.length} ข้อแทนคลังในเครื่องนี้? ควรส่งออกคลังเดิมสำรองก่อน`)) return; if (persist(questions)) { libraryList(null); loadEditor(bank[0]); $('library-status').textContent = `นำเข้าสำเร็จ ${bank.length} ข้อ เริ่มเกมใหม่เพื่อใช้คลังนี้`; } } catch (error) { $('library-status').textContent = error.message || 'นำเข้าไฟล์ไม่ได้'; } finally { e.target.value = ''; } });
 teamFields(); countBank(); if (storageIssue) $('setup-error').textContent = storageIssue;
+
+document.addEventListener('click',e=>{
+  if(!e.target.closest('button,input,select,label'))return;
+  const toggle=$('effects');
+  if(e.target.closest('#effects')){
+    const on=toggle.getAttribute('aria-pressed')!=='true';
+    toggle.setAttribute('aria-pressed',String(on));toggle.textContent=on?'🔊 เสียง':'🔇 เสียง';
+  }
+  if(toggle.getAttribute('aria-pressed')!=='true')return;
+  try{
+    audio ||= new (window.AudioContext||window.webkitAudioContext)();
+    if(audio.state==='suspended')audio.resume();
+    tone(880,.12);tone(1318,.18,.055);
+  }catch{}
+},true);
