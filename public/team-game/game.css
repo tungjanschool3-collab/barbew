@@ -2,3 +2,38 @@
 
 /* Keep the classroom board compact on wide projector screens. */
 @media(min-width:1100px) and (max-height:900px){main{padding-top:16px}.team{padding:9px 15px}.mascot-wrap{height:75px}.mascot{width:56px;height:56px}.hat{top:-23px;font-size:29px}.scoreboard{margin-bottom:10px}.game-toolbar{margin:10px 0}.question-board{padding:16px 24px}.problem{font-size:clamp(28px,2.4vw,38px);line-height:1.5;margin:13px 0 17px}.steps span{padding:8px}.prompt-row{margin:18px 0 12px}.prompt-row h2{font-size:23px}.tile-slot{min-height:125px}.choice{padding-top:27px;font-size:21px}.answer-toolbar{margin:16px 0}.answer-toolbar button{font-size:18px}}
+
+/* Projector layout */
+@media (min-width:900px) and (min-height:540px) {
+ body:has(#arena:not([hidden])) {margin:0}
+ body:has(#arena:not([hidden])) footer,.steps{display:none}
+ body:has(#arena:not([hidden])) header{height:6.5dvh;padding:0 2vw;flex-wrap:nowrap;gap:6px;font-size:clamp(13px,1.9vh,21px)}
+ header:has(+ main #arena:not([hidden])) :is(button,strong),.game-toolbar button{min-height:0;padding:.5vh .85vw;font-size:inherit}
+ body:has(#arena:not([hidden])) main{padding:1vh 1.5vw;max-width:none}
+ #arena{height:91.5dvh;display:grid;grid-template-rows:10vh 1fr auto minmax(38vh,2fr) 7vh;grid-template-columns:1fr auto;gap:1vh 1vw}
+ .scoreboard,.scoreboard:has(.team:nth-child(4)){grid-template-columns:repeat(var(--teams),1fr);gap:.7vw;margin:0;min-width:0}
+ .team{padding:0 .6vw;gap:.4vw;border-radius:14px;justify-content:center}
+ .team>div:last-child{min-width:0}
+ .team h3{font-size:min(2.6vh,1.65vw);margin:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ .team .score{font-size:3vh}.team small{font-size:1.8vh}
+ .team .mascot-wrap{width:5vw;height:75px;transform:scale(.68)}
+ .game-toolbar{display:grid;grid-template-columns:auto auto;gap:3px .5vw;margin:0;font-size:min(1.8vh,1.25vw);text-align:center}
+ .game-toolbar button:first-of-type{margin:0}
+ .question-board,.prompt-row,.choices,.answer-toolbar{grid-column:1/-1;margin:0;min-height:0}
+ .question-board{display:grid;grid-template-columns:17% 1fr;align-items:stretch;padding:.5vh 1vw;gap:1vw;border-radius:15px;box-shadow:none}
+ .board-top{flex-direction:column;justify-content:center;gap:.6vh;border-right:2px solid #eceafa;min-width:0}
+ .board-top .tag{font-size:min(2.3vh,1.5vw);padding:.3vh .5vw;overflow-wrap:anywhere;text-align:center}
+ #clock{font-size:min(3vh,1.85vw)}
+ .problem{margin:0;display:grid;align-content:safe center;line-height:1.36;font-size:min(4.6vh,3vw);overflow:auto;min-height:0}
+ .prompt-row{flex-direction:row;align-items:center}
+ .prompt-row h2{font-size:min(3.2vh,2.1vw)}#pick-hint{font-size:2.15vh;padding:.4vh 1vw}
+ .choices{grid-template:repeat(2,minmax(0,1fr))/repeat(4,minmax(0,1fr));gap:1.3vh 1vw}
+ .tile-slot{min-height:0}
+ .choice{font-size:min(3.35vh,2vw);padding:1vh .7vw;line-height:1.32;gap:.4vh;border-width:2px 2px 5px;overflow:auto;justify-content:safe center}
+ .choice:has(svg){font-size:min(2.8vh,1.6vw)}
+ .mini-bar{height:8vh}
+ .tile-number{top:3px;left:4px;width:2.5vh;height:2.5vh;font-size:1.7vh}
+ .choice[aria-pressed=true]:after{top:0;right:4px;font-size:2vh}
+ .answer-toolbar p{font-size:min(2.6vh,1.65vw);min-height:0}
+ .answer-toolbar button{height:6.2vh;min-height:0;padding:0 3vw;font-size:3vh;white-space:nowrap}
+}
