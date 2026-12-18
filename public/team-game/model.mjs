@@ -51,6 +51,28 @@ export function validateQuestion(q) {
 export function shuffle(list, random = Math.random) {
   const out = [...list]; for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; } return out;
 }
+function numberTraps(q) {
+  const traps = [];
+  for (const fact of q.givens) {
+    const matches = [...fact.matchAll(/[0-9][0-9,]*(?:\.[0-9]+)?/g)];
+    const m = matches.reverse().find(t => !/ที่\s*$/.test(fact.slice(0,t.index)));
+    if (!m) continue;
+    const n = Number(m[0].replaceAll(',', ''));
+    const places = m[0].split('.')[1]?.length || 0;
+    const scale = 10 ** places;
+    const digits = String(Math.round(n * scale));
+    const reversed = Number(digits.slice(0,-2) + digits.slice(-2).split('').reverse().join('')) / scale;
+    const candidates = [reversed,n+1/scale,n-1/scale,n+1,n+2/scale];
+    const alternatives = new Set();
+    for (const v of candidates) {
+      if(v<=0 || Math.abs(v-n)>Math.max(1,n*.2) || [fmt(q.a),fmt(q.b),fmt(n)].includes(fmt(v))) continue;
+      const text = fact.slice(0,m.index)+fmt(v)+fact.slice(m.index+m[0].length);
+      if(!q.givens.includes(text)) alternatives.add(text);
+    }
+    traps.push([...alternatives]);
+  }
+  return [0,1,2,3].flatMap(i=>traps.map(row=>row[i]).filter(Boolean));
+}
 function closeFacts(q) {
   const values = [fmt(q.a), fmt(q.b)];
   const swapped = [], near = [];
@@ -98,10 +120,13 @@ export function optionsFor(q, stage, random = Math.random) {
   if (stage === 0) {
     correct = q.givens.map(text => ({ text, correct: true }));
     const [swaps,near] = closeFacts(q);
-    decoys = [...shuffle(swaps,random),...shuffle(near,random),...q.givens.flatMap(f=>['สองเท่าของข้อมูลนี้ · ','ครึ่งหนึ่งของข้อมูลนี้ · ','สามเท่าของข้อมูลนี้ · ','หนึ่งในสี่ของข้อมูลนี้ · '].map(prefix=>prefix+f))];
+    const numbers = numberTraps(q);
+    decoys = [...numbers.slice(0,2),...swaps,...numbers.slice(2),...shuffle(near,random),...q.givens.flatMap(f=>['สองเท่าของข้อมูลนี้ · ','ครึ่งหนึ่งของข้อมูลนี้ · ','สามเท่าของข้อมูลนี้ · ','หนึ่งในสี่ของข้อมูลนี้ · '].map(prefix=>prefix+f))];
   } else if (stage === 1) {
     correct = [{ text: q.ask, correct: true }];
-    decoys = [...shuffle(closeGoals(q),random),...q.givens.map(f=>'ค่าที่กำหนดไว้ · '+f),...['สองเท่าของ','ครึ่งหนึ่งของ','สามเท่าของ','หนึ่งในสี่ของ','หนึ่งในสามของ','ร้อยละ 10 ของ','ร้อยละ 75 ของ','ห้าเท่าของ'].map(prefix=>prefix+q.ask)];
+    const values = numberTraps(q);
+    const numericGoals = values.slice(0,2).map(f => q.ask+' ถ้า'+f);
+    decoys = [...numericGoals,...shuffle(closeGoals(q),random),...q.givens.map(f=>'ค่าที่กำหนดไว้ · '+f),...['สองเท่าของ','ครึ่งหนึ่งของ','สามเท่าของ','หนึ่งในสี่ของ','หนึ่งในสามของ','ร้อยละ 10 ของ','ร้อยละ 75 ของ','ห้าเท่าของ'].map(prefix=>prefix+q.ask)];
   } else {
     correct = [{ text: `${fmt(q.a)} ${OPS[q.op]} ${fmt(q.b)} = ${fmt(answer)} ${q.unit}`, correct: true, op: q.op, value: answer }];
     decoys = [];

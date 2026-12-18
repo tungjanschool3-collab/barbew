@@ -1,4 +1,4 @@
-import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, shuffle, optionsFor, assess, earnPoint } from './model.mjs';
+import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, shuffle, optionsFor, assess, earnPoint } from './model.mjs?v=facts2';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COLORS = ['#9bded5', '#ffc48b', '#c9b7f5', '#ffacc3'];

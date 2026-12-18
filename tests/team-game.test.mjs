@@ -41,3 +41,12 @@ test('teacher input rejects invalid arithmetic and malformed imported records',(
   for(const change of [{b:0},{a:NaN},{a:-1},{givens:['one']},{givens:['same','same']},{ask:''},{op:'bad'},{mode:'bad'},{a:1.5},{op:'sub',a:1,b:2},{op:'div',a:1,b:3}])assert.ok(validateQuestion({...q,...change}));
   assert.equal(validateQuestion({...q,mode:'decimal',op:'div',a:32.5,b:.5}), '');
 });
+
+test('rope distractors swap measurements and include nearby decimals',()=>{
+ const q=bank.find(q=>q.problem.includes('163.25') && q.problem.includes('127.9'));
+ const choices=optionsFor(q,0).map(o=>o.text);
+ for(const text of ['เชือกเส้นแรกยาว 127.9 เมตร','เชือกเส้นที่สองยาว 163.25 เมตร','เชือกเส้นแรกยาว 163.52 เมตร'])assert.ok(choices.includes(text),text);
+ for(const item of bank)for(const stage of [0,1]){
+  assert.ok(optionsFor(item,stage).filter(o=>!o.correct && /[0-9]/.test(o.text)).length>=2,item.id);
+ }
+});
