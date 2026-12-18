@@ -1,6 +1,6 @@
-const cacheName='barbew-show-shell-2'
+const cacheName='barbew-show-shell-3'
 const base=new URL('./',self.location.href)
-const files=['./','game.css?v=cloud2','game.js?v=cloud2','model.mjs?v=cloud2','cloud.js?v=2','stats.mjs','portraits.js?v=1','game.webmanifest']
+const files=['./','game.css?v=cloud3','game.js?v=cloud3','model.mjs?v=cloud3','cloud.js?v=3','stats.mjs','portraits.js?v=1','game.webmanifest']
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(cacheName)
  await cache.addAll(files.map(f=>new Request(new URL(f,base),{cache:'reload'})))

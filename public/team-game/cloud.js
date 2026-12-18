@@ -19,7 +19,9 @@ function store(k){
 export const read=k=>state.get(k)?.data
 export function put(k,data){
   if(['rooms','bank'].includes(k)&&account&&!teacher)return false
-  const item={data:structuredClone(data),rev:state.get(k)?.rev||0,dirty:!!account}
+  const prev=state.get(k)
+  const pendingIds=prev?.dirty?[...(prev.pendingIds||[]),prev.writeId].filter(Boolean).slice(-32):[]
+  const item={data:structuredClone(data),rev:prev?.rev||0,dirty:!!account,writeId:crypto.randomUUID(),pendingIds}
   state.set(k,item)
   store(k)
   if(account){pending.add(k);flush()}else tell('เก็บในเครื่องนี้')
@@ -27,6 +29,7 @@ export function put(k,data){
 }
 async function flush(){
   if(running||!pending.size)return
+  if(!navigator.onLine){tell("ออฟไลน์ • เก็บไว้ในเครื่องแล้ว");return}
   running=true
   tell('กำลังบันทึก…')
   try{
@@ -35,6 +38,7 @@ async function flush(){
       const result=await request(k,item)
       const current=state.get(k)
       current.rev=result.rev
+      current.pendingIds=[]
       if(current===item){pending.delete(k);current.dirty=false}
       store(k)
     }
@@ -42,7 +46,7 @@ async function flush(){
   }catch(e){
     if(e.status===409){
       const k=pending.values().next().value
-      if(confirm('ข้อมูล '+k+' ถูกเปลี่ยนจากเครื่องอื่น ต้องการละทิ้งเฉพาะการแก้ไขบนเครื่องนี้ และโหลดฉบับในคลังเมื่อเปิดใหม่หรือไม่?')){
+      if(confirm('ข้อมูล '+({bank:'คลังโจทย์',rooms:'ห้องเรียน',active:'การแข่งขัน'}[k]||'ประวัติ')+' ถูกเปลี่ยนจากเครื่องอื่น ต้องการละทิ้งเฉพาะการแก้ไขบนเครื่องนี้ และโหลดฉบับในคลังเมื่อเปิดใหม่หรือไม่?')){
         pending.delete(k)
         localStorage.removeItem(prefix+k)
         window.dispatchEvent(new Event('team-reload'))

@@ -1,6 +1,6 @@
-import {initCloud,isTeacher,installReports,put,read} from './cloud.js?v=2';
+import {initCloud,isTeacher,installReports,put,read} from './cloud.js?v=3';
 let restoring=false;
-import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, roster, respondent, divideClass, individualRows } from './model.mjs?v=cloud2';
+import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, roster, respondent, divideClass, individualRows } from './model.mjs?v=cloud3';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COLORS = ['#9bded5', '#ffc48b', '#c9b7f5', '#ffacc3'];

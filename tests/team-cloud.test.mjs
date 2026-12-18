@@ -26,3 +26,12 @@ test('student cannot modify teacher bank or rooms and stale sessions cannot over
  assert.equal(await req({slot:'active',data:{level:2},rev:0}),409)
  assert.equal((await req({slot:'active'})).data.level,1)
 })
+test('recover a committed answer whose acknowledgement was lost without accepting another device',async()=>{
+ let stored
+ const call=async(op,a)=>op==='me'?{login:'qa',staff:false}:op==='read'?stored:(stored={...a,ver:a.ver+1})
+ const save=(writeId,pendingIds=[])=>teamStore(call,{slot:'active',data:{writeId},rev:0,writeId,pendingIds},status=>status,{json:x=>x})
+ const a='a'.repeat(36),b='b'.repeat(36),c='c'.repeat(36)
+ assert.equal((await save(a)).rev,1)
+ assert.equal((await save(b,[a])).rev,2)
+ assert.equal(await save(c,[a]),409)
+})

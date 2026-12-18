@@ -26,13 +26,19 @@ export async function teamStore(call,arg,fail,res){
   if(!match && !['bank','rooms','active'].includes(slot))return fail(400,'รายการไม่ถูกต้อง')
   if(['bank','rooms'].includes(slot)&&!who.staff)return fail(403,'เฉพาะบัญชีครู')
   const id=docId(who.login,slot)
+  // A reload may interrupt the response after the previous write committed.
+  // Only accept an exact predecessor recorded in this browser's pending queue.
+  const writeId=typeof arg.writeId==='string'&&/^[0-9a-f-]{36}$/.test(arg.writeId)?arg.writeId:null
+  for(let attempt=0;attempt<2;attempt++){
   const old=await call('read',{id})
   if(old && (old.kind!=='bar'||old.body?.tool!=='teamShow'||old.title!==prefix+slot))return fail(409,'ไม่สามารถใช้รายการนี้')
   if(data===undefined)return res.json({rev:old?.ver||0,data:old?.body?.data??null})
   if(old && isDeepStrictEqual(old.body.data,data))return res.json({rev:old.ver})
-  if((match&&old)||rev!==(old?.ver||0))return fail(409,'มีการบันทึกจากเครื่องอื่นแล้ว โหลดใหม่ก่อนแก้ไข')
+  const predecessor=old?.body?.writeId&&Array.isArray(arg.pendingIds)&&arg.pendingIds.includes(old.body.writeId)
+  if((match&&old)||(!predecessor&&rev!==(old?.ver||0)))return fail(409,'มีการบันทึกจากเครื่องอื่นแล้ว โหลดใหม่ก่อนแก้ไข')
   if(Buffer.byteLength(JSON.stringify(data))>3900000)return fail(413,'ข้อมูลเกินขนาดที่บันทึกได้')
-  const result=await call('write',{id,ver:rev,kind:'bar',title:prefix+slot,body:{tool:'teamShow',data},send:false})
-  if(!result?.ver)return fail(409,'บันทึกไม่ได้ กรุณาตรวจฉบับล่าสุด')
-  return res.json({rev:result.ver})
+  const result=await call('write',{id,ver:old?.ver||0,kind:'bar',title:prefix+slot,body:{tool:'teamShow',data,writeId},send:false})
+  if(result?.ver)return res.json({rev:result.ver})
+  }
+  return fail(409,'บันทึกไม่ได้ กรุณาตรวจฉบับล่าสุด')
 }
