@@ -102,3 +102,17 @@ test('rosters rotate separately, including incorrect turns, duplicate names and 
  assert.equal(respondent(teams[2]),null);
  assert.deepEqual(individualRows(teams).map(r=>[r.turns,r.correct]),[[2,1],[2,1],[1,1],[1,1],[1,0],[1,1],[0,0]]);
 });
+
+test('balanced random groups keep all names including duplicates',async()=>{
+ const {divideClass}=await import('../public/team-game/model.mjs');
+ for(const k of [2,3,4]){
+   assert.throws(()=>divideClass(['a'],k));
+   for(let n=k;n<=60;n++){
+     const names=Array.from({length:n},(_,i)=>String(i%13));
+     const groups=divideClass(names,k),sizes=groups.map(g=>g.length);
+     assert.equal(groups.length,k);
+     assert.ok(Math.max(...sizes)-Math.min(...sizes)<=1);
+     assert.deepEqual(groups.flat().sort(),names.slice().sort());
+   }
+ }
+});

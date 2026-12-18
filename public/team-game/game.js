@@ -1,4 +1,4 @@
-import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, roster, respondent, individualRows } from './model.mjs?v=students12';
+import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, roster, respondent, divideClass, individualRows } from './model.mjs?v=rooms13';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COLORS = ['#9bded5', '#ffc48b', '#c9b7f5', '#ffacc3'];
@@ -423,6 +423,11 @@ function start(e) {
   try{audio ||= new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch{}
   e?.preventDefault(); teamFields(); const pool = filteredBank(), target = Number($('target').value);
   if (!pool.length) { $('setup-error').textContent = 'เลือกการคำนวณที่มีโจทย์อย่างน้อย 1 แบบ'; return; }
+  if(roomNames().length){
+    const assigned=[...document.querySelectorAll('[data-roster]')].flatMap(el=>roster(el.value));
+    if(!assigned.length){$('room-shuffle').click();if(!document.querySelector('[data-roster]').value){$('setup-error').textContent='กรุณาตรวจจำนวนสมาชิกในห้อง';return}}
+    else if(JSON.stringify(assigned.sort())!==JSON.stringify(roomNames().sort())&&!confirm('รายชื่อในทีมต่างจากรายชื่อห้อง ต้องการเล่นตามทีมที่กรอกไว้หรือไม่?'))return;
+  }
   const teams = teamDraft.slice(0, Number($('team-count').value)).map((t, i) => ({ ...t, members:roster(t.raw), name: t.name.trim(), color: COLORS[i], score: 0, history:[], turns:0, correct:0, ms:0 }));
   if(teams.some(t=>t.members.some(name=>name.length>60))){
     $('setup-error').textContent='ชื่อแต่ละคนยาวได้ไม่เกิน 60 ตัวอักษร กรุณาแยกชื่อละบรรทัด';return;
@@ -617,8 +622,79 @@ for(const format of ['pdf','png']){
       if(!ok)alert('ไม่สามารถสร้างไฟล์ได้ กรุณาลองอีกครั้ง');
     };
     try{
-      await import('./reports.js?v=students12');
+      await import('./reports.js?v=rooms13');
       document.dispatchEvent(new CustomEvent('export-results',{detail:{data,format,done}}));
     }catch{done(false)}
   };
 }
+
+const roomKey='barbew-rooms-v1';
+const roomStatus=msg=>{$('room-status').textContent=msg};
+const roomNames=()=>roster($('room-list').value);
+let rooms=[],roomIndex='',dirty=false;
+function roomInfo(){
+  $('room-total').textContent='· '+roomNames().length+' คน';
+  $('room-shuffle').textContent='⤨ สุ่มแบ่งเป็น '+$('team-count').value+' ทีม';
+  $('room-delete').disabled=roomIndex==='';
+}
+function showRoom(index){
+  roomIndex=index;
+  $('rooms').replaceChildren(new Option('＋ ห้องเรียนใหม่',''),...rooms.map((r,i)=>new Option(r.name+' · '+r.names.length+' คน',String(i))));
+  $('rooms').value=index;
+  const r=rooms[index];
+  $('room-name').value=r?.name||'';
+  $('room-list').value=r?.names.join('\n')||'';
+  dirty=false;
+  roomInfo();
+}
+function saveRooms(next,index){
+  try{localStorage.setItem(roomKey,JSON.stringify(next))}
+  catch{roomStatus('บันทึกไม่ได้ กรุณาตรวจสอบพื้นที่หรือการอนุญาตของเบราว์เซอร์');return false}
+  rooms=next;showRoom(index);return true;
+}
+try{
+  const saved=JSON.parse(localStorage.getItem(roomKey)||'[]');
+  if(!Array.isArray(saved)||saved.some(r=>typeof r.name!=='string'||!Array.isArray(r.names)||r.names.some(n=>typeof n!=='string')))throw Error();
+  rooms=saved;
+}catch{roomStatus('ไม่สามารถอ่านรายชื่อที่บันทึกไว้ได้')}
+showRoom('');
+$('rooms').onchange=()=>{
+  if(dirty&&!confirm('เปลี่ยนห้องโดยไม่บันทึกการแก้ไขรายชื่อ?')){$('rooms').value=roomIndex;return}
+  showRoom($('rooms').value);
+  setGroups([]);
+  roomStatus(roomIndex===''?'กรอกชื่อห้องและรายชื่อใหม่':'เลือกจำนวนทีมแล้วกดสุ่มแบ่งทีม');
+};
+function changedRoom(){dirty=true;roomInfo();roomStatus('ยังไม่ได้บันทึกการแก้ไข')}
+$('room-name').oninput=$('room-list').oninput=changedRoom;
+$('team-count').addEventListener('change',()=>{roomInfo();if(roomNames().length)roomStatus('กดสุ่มเพื่อจัดทีมตามจำนวนใหม่')});
+$('room-save').onclick=()=>{
+  const name=$('room-name').value.trim(),names=roomNames();
+  if(!name||!names.length)return roomStatus('กรอกชื่อห้องและรายชื่ออย่างน้อย 1 คน');
+  if(names.some(n=>n.length>60))return roomStatus('กรุณาแยกชื่อละบรรทัด ไม่เกิน 60 ตัวอักษรต่อชื่อ');
+  if(rooms.some((r,i)=>r.name===name&&String(i)!==roomIndex))return roomStatus('มีชื่อนี้แล้ว เลือกห้องเดิมเพื่อแก้ไข หรือเปลี่ยนชื่อห้อง');
+  const next=rooms.slice(),index=roomIndex===''?String(next.length):roomIndex;
+  next[index]={name,names};
+  if(saveRooms(next,index))roomStatus('บันทึก '+name+' แล้ว · '+names.length+' คน');
+};
+$('room-delete').onclick=()=>{
+  if(roomIndex===''||!confirm('ลบรายชื่อห้อง '+rooms[roomIndex].name+' จากเครื่องนี้?'))return;
+  if(saveRooms(rooms.filter((_,i)=>String(i)!==roomIndex),'')){setGroups([]);roomStatus('ลบห้องแล้ว')}
+};
+$('room-collect').onclick=()=>{
+  const names=[...document.querySelectorAll('[data-roster]')].flatMap(el=>roster(el.value));
+  if(!names.length)return roomStatus('ยังไม่มีชื่อในทีมด้านล่าง');
+  if(roomNames().length&&!confirm('แทนรายชื่อในช่องนี้ด้วยรายชื่อจากทีมด้านล่าง?'))return;
+  $('room-list').value=names.join('\n');changedRoom();
+};
+function setGroups(groups){
+  teamFields();
+  teamDraft.forEach((t,i)=>{t.raw=(groups[i]||[]).join('\n')});
+  document.querySelectorAll('[data-roster]').forEach(el=>{el.value=teamDraft[el.dataset.roster].raw});
+}
+$('room-shuffle').onclick=()=>{
+  const n=Number($('team-count').value),names=roomNames();
+  if(names.length<n)return roomStatus('ต้องมีนักเรียนอย่างน้อย '+n+' คนสำหรับ '+n+' ทีม');
+  const groups=divideClass(names,n);
+  setGroups(groups);
+  roomStatus(groups.map((g,i)=>'ทีม '+(i+1)+' มี '+g.length+' คน').join(' · ')+(dirty?' • อย่าลืมบันทึกห้อง':''));
+};

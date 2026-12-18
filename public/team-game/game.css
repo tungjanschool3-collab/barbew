@@ -233,3 +233,38 @@ body{font-family:"Thonburi","Leelawadee UI",Tahoma,sans-serif}
 #turn-label strong{display:block;margin-top:4px;background:#ffdf63;color:#141638;font-size:clamp(16px,1.8vw,32px);line-height:1.25;padding:.25em;border-radius:10px;overflow-wrap:anywhere}
 #turn-label{max-width:100%;overflow:auto}
 @media(max-width:600px){.team-names{grid-template-columns:1fr}}
+.rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:#11162d;border:2px solid #54609d;border-radius:20px;padding:16px;margin:18px 0;min-width:0}
+.rooms legend{color:#9ef2dc;font-size:21px;font-weight:bold}
+.rooms .wide{grid-column:1/-1}
+.rooms label{min-width:0}
+.rooms :is(input,select,textarea){font-size:17px;width:100%;min-width:0;padding:10px;color:#14172d;background:white}
+.rooms textarea{line-height:1.5;min-height:116px}
+.room-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.rooms button{min-height:46px;font-size:17px;touch-action:manipulation}
+#room-delete{color:#a8143b;background:#ffe1ec;margin-left:auto}
+#room-shuffle{min-height:54px;font-size:21px}
+#room-status,#room-total{color:#ffdf72;font-weight:700}
+.rooms small{color:#d4dbee;font-size:15px}
+@media(max-width:640px){.rooms{grid-template-columns:1fr}}
+@media(orientation:landscape) and (min-width:850px) and (max-width:1440px) and (min-height:540px){
+ body:has(#arena:not([hidden])) header{height:54px;padding:0 1vw;gap:6px}
+ body:has(#arena:not([hidden])) header button,#arena .game-toolbar button{font-size:clamp(15px,1.52vw,20px);min-height:44px;padding:4px 1vw;white-space:nowrap;touch-action:manipulation}
+ body:has(#arena:not([hidden])) main{padding:4px 1vw 6px}
+ #arena{height:calc(100dvh - 64px);grid-template-rows:clamp(82px,12dvh,116px) minmax(0,1fr) auto minmax(0,2.12fr) clamp(54px,7.8dvh,84px);gap:.75dvh .7vw}
+ #arena .game-toolbar{font-size:clamp(14px,1.42vw,19px);gap:4px;align-items:center}
+ #arena .answer-toolbar button{height:100%;min-height:50px;font-size:clamp(21px,2.35vw,31px);padding:0 4vw}
+ #arena .choices{gap:1.1dvh 1vw}
+ #arena .choice{font-size:min(3.4dvh,2.08vw);line-height:1.25}
+ #arena .choice:has(svg){font-size:min(2.8dvh,1.7vw)}
+ #arena .board-top{gap:2px;min-height:0}
+ #arena .problem{font-size:min(4.2dvh,2.8vw);line-height:1.25}
+ #arena .team .mascot-wrap{width:5.2vw;transform:scale(.9)}
+ #arena .team h3{font-size:min(2.3dvh,1.55vw)}
+ #arena .meter{font-size:min(4.45dvh,3vw)}
+ #arena .stars{font-size:min(3.35dvh,2.28vw)}
+ #arena #turn-label{font-size:min(2.15dvh,1.5vw)}
+ #arena #clock{font-size:min(2.7dvh,1.95vw)}
+}
+@media(orientation:landscape) and (max-width:1150px){
+ body:has(#arena:not([hidden])) header nav{display:none}
+}

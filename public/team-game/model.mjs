@@ -201,3 +201,10 @@ export function individualRows(teams){
       correct:history.filter(h=>h.ok).length};
   }));
 }
+
+export function divideClass(names,count,random=Math.random){
+  if(![2,3,4].includes(count)||names.length<count)throw RangeError('Invalid team count');
+  const groups=Array.from({length:count},()=>[]);
+  shuffle(names,random).forEach((name,i)=>groups[i%count].push(name));
+  return shuffle(groups,random);
+}
