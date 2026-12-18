@@ -21,6 +21,12 @@ export async function api(op, arg = {}, pin) {
   return data;
 }
 export function clearSession() {
+  // Purge synchronized classroom data on shared machines, keep unsent work for retry.
+  try {
+    const prefix='team-show-v2:'+member()?.login+':'
+    for(const k of Object.keys(localStorage))if(k.startsWith(prefix)&&!JSON.parse(localStorage.getItem(k))?.dirty)localStorage.removeItem(k)
+  } catch {}
+
   for (const key of Object.keys(sessionStorage))
     if (key.startsWith("bb.")) sessionStorage.removeItem(key);
 }
@@ -43,7 +49,7 @@ export async function allBooks(pin) {
     const part = await api("books", { offset: result.length }, pin);
     result.push(...part);
     if (part.length < 200)
-      return [...new Map(result.map((b) => [b.id, b])).values()];
+      return [...new Map(result.filter(b=>!b.title?.startsWith('[TeamShow] ')).map((b) => [b.id, b])).values()];
   }
 }
 export function csvFile(rows, name) {

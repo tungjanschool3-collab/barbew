@@ -268,3 +268,16 @@ body{font-family:"Thonburi","Leelawadee UI",Tahoma,sans-serif}
 @media(orientation:landscape) and (max-width:1150px){
  body:has(#arena:not([hidden])) header nav{display:none}
 }
+.cloudBar{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:7px;background:#eeecff;color:#292365}
+.cloudBar :is(a,button,input,select),#archive button{font:600 15px/1.5 Tahoma,sans-serif;border:1px solid #c6c6ef;border-radius:12px;background:white;color:#36307c;padding:7px 12px;text-decoration:none;max-width:100%}
+#syncNote{background:transparent;border:0;color:#176458;font-size:13px}
+#continueGame,#xlsx{background:#4135aa;color:white}
+#archive{width:min(1080px,96vw);max-height:90dvh;overflow:auto;padding:20px;color:#25245c}
+#archive details{margin:14px 0;background:#f7f8ff;border-radius:14px;padding:14px}
+#archive summary{cursor:pointer;font-weight:bold}
+.tableScroll{overflow:auto;max-height:45vh}
+#archive table{border-collapse:collapse;width:100%;font-size:15px}
+#archive :is(th,td){padding:9px;text-align:left;min-width:6em;border-bottom:1px solid #dee1fd}
+#archive th{background:#36307c;color:white;position:sticky;top:0}
+#archive td:nth-child(n+7){min-width:9em}
+body:has(#arena:not([hidden])) .cloudBar:not(#archive .cloudBar){display:none}

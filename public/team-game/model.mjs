@@ -156,13 +156,13 @@ export function standings(teams,target){
 }
 
 // One shuffled cycle per team, staggered so simultaneous turns cover different operations.
-export function createDealer(pool,size,random=Math.random){
+export function createDealer(pool,size,random=Math.random,saved){
   const ops=[...new Set(pool.map(q=>q.op))];
   if(!ops.length)throw Error('Empty question pool');
-  const decks=new Map(ops.map(op=>[op,[]]));
-  const offsets=shuffle(Array.from({length:size},(_,i)=>i%ops.length),random);
-  let schedule=[],last=[];
-  return ()=>{
+  const decks=new Map(saved?.decks ?? ops.map(op=>[op,[]]));
+  const offsets=saved?.offsets ?? shuffle(Array.from({length:size},(_,i)=>i%ops.length),random);
+  let schedule=saved?.schedule??[],last=saved?.last??[];
+  const deal=()=>{
     if(!schedule.length){
       const order=shuffle(ops,random);
       if(last.length && order.length>1 && offsets.some((offset,i)=>order[offset]===last[i])){
@@ -186,6 +186,8 @@ export function createDealer(pool,size,random=Math.random){
       return q;
     });
   };
+  deal.state=()=>({schedule,last,offsets,decks:[...decks]});
+  return deal;
 }
 
 export function roster(raw=''){

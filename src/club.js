@@ -177,7 +177,7 @@ function page() {
   leaving = null;
   $("nav").innerHTML =
     (me || admin ? btn("หน้าสมาชิก", dashboard) + btn("คลังงาน", library) : "") +
-    link("BarBew", "/") +
+    link("บาร์เกมโชว์","/team-game/") + link("BarBew", "/") +
     link("น้องนักอ่าน", "/wat/") +
     (me || admin ? btn("ออกจากระบบ", logout, "warn") : "");
   hub.innerHTML = "";
@@ -304,6 +304,7 @@ function auth(mode = "signin") {
         ...(signup ? {signup:true,name:val("studentName"),room:val("studentRoom"),seat:val("studentSeat"),school:val("studentSchool")} : {}),
       });
       me = member();
+      if(location.hash==="#team"){location.replace("/team-game/");return}
       if (me?.staff && me.adminVerified) {
         admin = password;
         history.replaceState(null, "", "/club/");

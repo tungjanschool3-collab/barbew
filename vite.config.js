@@ -3,8 +3,10 @@ import { resolve } from "node:path";
 export default defineConfig({
   build: {
     rollupOptions: {
-      output: { entryFileNames: chunk => chunk.name === "reports" ? "team-game/reports.js" : chunk.name === "portraits" ? "team-game/portraits.js" : "assets/[name]-[hash].js" },
+      preserveEntrySignatures: "exports-only",
+      output: { entryFileNames: chunk => chunk.name === "teamExcel" ? "team-game/excel.js" : chunk.name === "reports" ? "team-game/reports.js" : chunk.name === "portraits" ? "team-game/portraits.js" : "assets/[name]-[hash].js" },
       input: {
+        teamExcel: resolve(process.cwd(), "src/team-excel.js"),
         reports: resolve(process.cwd(), "src/team-reports.js"),
         portraits: resolve(process.cwd(), "src/team-portraits.js"),
         decimal: resolve(process.cwd(), "decimal/index.html"),

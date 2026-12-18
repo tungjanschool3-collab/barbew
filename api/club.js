@@ -1,3 +1,4 @@
+import {teamStore} from "../server/team-store.js";
 import { validateReading, weights } from "../src/reading-rules.js";
 import { score } from "../src/score.js";
 import { scryptSync, timingSafeEqual } from "node:crypto";
@@ -82,6 +83,7 @@ export default async function handler(req, res) {
       }
     } else if (typeof token !== "string" || !/^[a-f0-9]{32}$/.test(token))
       return denied();
+    if(op==="teamStore")return await teamStore(call,arg,fail,res);
     if (op === "liveWat") {
       const seen = {};
       for (const [login, version] of Object.entries(arg?.seen || {})) {

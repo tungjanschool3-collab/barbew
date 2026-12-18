@@ -27,7 +27,8 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",
     "pdf-lib": "^1.17.1",
-    "three": "^0.186.1"
+    "three": "^0.186.1",
+    "write-excel-file": "^2.3.10"
   },
   "devDependencies": {
     "vite": "^8.3.1"
