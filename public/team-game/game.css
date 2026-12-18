@@ -301,3 +301,20 @@ body:has(#arena:not([hidden])) .cloudBar:not(#archive .cloudBar){display:none}
 @media(min-width:680px){
  #stage-title{font-size:clamp(20px,min(3.7vh,2.55vw),40px);margin:2px 0 6px;padding:5px 18px}
 }
+
+/* Keep selection and error indicators legible on projected tiles. */
+#arena .choice[aria-pressed=true]::after{
+  --badge:clamp(30px,min(3.3vw,4.8dvh),54px);
+  position:absolute;top:3px;right:3px;z-index:2;
+  display:grid;place-items:center;box-sizing:border-box;
+  width:var(--badge);height:var(--badge);border-radius:50%;
+  background:#174336;color:white;border:2px solid white;
+  font:900 calc(var(--badge)*.78)/1 "Segoe UI Symbol",sans-serif;
+  text-shadow:1px 0 currentColor;box-shadow:0 2px 5px #0004;
+  pointer-events:none;
+}
+#arena .choice.miss[aria-pressed=true]::after{content:'✕';background:#a01930}
+@media(max-width:679px){
+  #arena .choice[aria-pressed=true]::after{--badge:29px;top:1px;right:2px}
+  #arena .choice{padding-top:34px}
+}
