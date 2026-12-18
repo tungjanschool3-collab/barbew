@@ -71,6 +71,13 @@ export async function initCloud(){
     if(!navigator.onLine){tell('ออฟไลน์ • เล่นต่อในเครื่องได้');return}
     const list=await request('list')
     teacher=list.teacher
+    // A successful account listing is authoritative for already synchronized matches.
+    const remote=new Set(list.items)
+    for(const key of state.keys()){
+      if(!key.startsWith('match-')||pending.has(key)||remote.has(key))continue
+      state.delete(key)
+      localStorage.removeItem(prefix+key)
+    }
     const keys=['active',...(teacher?['rooms','bank']:[]),...list.items.filter(k=>!read(k))]
     for(let i=0;i<keys.length;i+=5)await Promise.all(keys.slice(i,i+5).map(async k=>{
       if(pending.has(k))return
