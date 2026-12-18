@@ -1,4 +1,4 @@
-import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, shuffle, optionsFor, assess, earnPoint } from './model.mjs?v=facts2';
+import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, shuffle, optionsFor, assess, earnPoint } from './model.mjs?v=spark7';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COLORS = ['#9bded5', '#ffc48b', '#c9b7f5', '#ffacc3'];
@@ -15,8 +15,23 @@ function teamFields() {
   $('team-names').innerHTML = teamDraft.slice(0, Number($('team-count').value)).map((t, i) => `<div><label>ชื่อทีม ${i + 1}<input data-name="${i}" maxlength="24" value="${esc(t.name)}" required></label><label>แต่งมาสคอตทีม ${i + 1}<select data-hat="${i}">${HATS.map((h, n) => `<option value="${n}" ${n === t.hat ? 'selected' : ''}>${h} ${['ต้นอ่อน', 'มงกุฎ', 'โบว์', 'ดาว', 'หมวกบัณฑิต', 'ดอกไม้'][n]}</option>`).join('')}</select></label></div>`).join('');
 }
 function selectedOps() { return [...document.querySelectorAll('[name=op]:checked')].map(el => el.value); }
-function filteredBank() { return bank.filter(q => q.mode === $('mode').value && selectedOps().includes(q.op)); }
-function countBank() { $('bank-count').textContent = `พร้อมเล่น ${filteredBank().length} ข้อ · คลังทั้งหมด ${bank.length} ข้อ`; }
+const basicBank=new Map(makeBank().map(q=>[q.id,q]));
+function fitsClass(q){
+  const values=[q.a,q.b,calculate(q.op,q.a,q.b)];
+  for(const text of [q.problem,...q.givens,q.ask]){
+    for(const n of text.match(/[0-9][0-9,]*(?:\.[0-9]+)?/g)||[]) {
+      if((n.split('.')[1]?.length||0)>1)return false;
+      values.push(Number(n.replaceAll(',','')));
+    }
+  }
+  return values.every(v=>v<100 && Number.isInteger(v*10));
+}
+function filteredBank() {
+  const ops=selectedOps();
+  return bank.map(q=>fitsClass(q)?q:basicBank.get(q.id))
+    .filter(q=>q && q.mode===$('mode').value && ops.includes(q.op));
+}
+function countBank() { $('bank-count').textContent = `พร้อมเล่น ${filteredBank().length} ข้อ · คลังทั้งหมด ${bank.length} ข้อ · เลขต่ำกว่า 100 ทศนิยมไม่เกิน 1 ตำแหน่ง`; }
 function mascot(t, face = '•ᴗ•') { return `<div class="mascot-wrap" style="--team:${t.color}"><span class="hearts" aria-hidden="true">♥ ♥</span><div class="mascot"><span class="hat" aria-hidden="true">${HATS[t.hat]}</span><span class="face" aria-hidden="true">${face}</span></div><div class="pedestal"></div></div>`; }
 function scores(mood = '') {
   queueMicrotask(()=>document.dispatchEvent(new Event('portraits')));
@@ -93,7 +108,7 @@ function advance(){
 let autoTimer;
 function scheduleAdvance(){
   clearTimeout(autoTimer);
-  autoTimer=setTimeout(()=>{if(game && !game.paused && game.locked && !game.finished)advance()},1550);
+  autoTimer=setTimeout(()=>{if(game && !game.paused && game.locked && !game.finished)advance()},game.exchange?2600:1550);
 }
 function finishTurn(ok,reason='ยังไม่ถูก'){
   stopClock();$('arena').classList.remove('rush');game.locked=true;lockChoices(true);
@@ -112,20 +127,77 @@ function finishTurn(ok,reason='ยังไม่ถูก'){
   }
   feedback((ok?'ถูกต้อง ♥ ':reason+' · ')+(point?'ครบ 3 หัวใจ รับ 1 ดาว ★':'สะสม '+game.hits[i]+'/3 หัวใจ')+(game.winner!=null?' 🏆':' · เปลี่ยนตาอัตโนมัติ'),ok?'good':'bad');
   $('submit').textContent=game.winner!=null?'🏆 ชนะแล้ว':'กำลังเปลี่ยนตา…';
-  if(point) game.hits[i]=0;
+  game.exchange=point;
+  if(point){
+    game.hits[i]=0;
+    mergeHearts(i);
+  }
   celebrateTurn(ok);
   scheduleAdvance();
 }
+function mergeHearts(i){
+  const team=$('scoreboard').children[i], star=team.querySelector('.stars');
+  const finalScore=star.textContent;
+  star.textContent='★ '+(game.teams[i].score-1)+'/'+game.target;
+  setTimeout(()=>{star.textContent=finalScore},2280);
+  const box=star.getBoundingClientRect(), x=box.left+box.width/2, y=box.top+box.height/2;
+  const layer=document.createElement('div');
+  layer.className='exchange';
+  layer.setAttribute('aria-hidden','true');
+  document.body.append(layer);
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cx=innerWidth/2,cy=innerHeight*.37;
+  const token=(symbol,left,top)=>{
+    const t=document.createElement('span');
+    t.textContent=symbol;
+    t.style.left=left+'px';t.style.top=top+'px';
+    layer.append(t); return t;
+  };
+  if(!reduced)team.querySelectorAll('.meter b').forEach((heart,j)=>{
+    const r=heart.getBoundingClientRect(),sx=r.left+r.width/2,sy=r.top+r.height/2;
+    const dx=cx-sx,dy=cy-sy;
+    token('♥',sx,sy).animate([
+      {transform:'scale(.48)'},
+      {transform:'translate('+(dx+(j-1)*86)+'px,'+(dy-44)+'px) scale(1.1)',offset:.58},
+      {transform:'translate('+dx+'px,'+dy+'px) scale(.25)',opacity:0}
+    ],{duration:880,delay:730+j*60,fill:'both',easing:'ease-in-out'});
+    heart.style.animation='spend .22s '+(730+j*60)+'ms forwards';
+  });
+  const gold=token('★',cx,cy);
+  gold.className='gold';
+  gold.animate([{opacity:0,transform:'scale(.1)'},{opacity:1,transform:'scale(1.35)',offset:.32},
+    {opacity:1,transform:'scale(1)',offset:.62},
+    {opacity:0,transform:reduced?'none':'translate('+(x-cx)+'px,'+(y-cy)+'px) scale(.3)'}],
+    {delay:1540,duration:900,fill:'both',easing:'ease-in-out'});
+  const round=game;
+  [784,988,1319,1568].forEach((n,j)=>setTimeout(()=>{
+    if(game===round && !game.paused && !document.hidden)tone(n,.38,0,.14);
+  },1260+j*140));
+  setTimeout(()=>layer.remove(),2480);
+}
 function miniBar(q, op) {
-  const a = q.a, b = q.b, color = '#504483', orange = '#c26b26';
-  let shapes = '';
-  const rect = (x, y, w, c) => `<rect x="${x}" y="${y}" width="${Math.max(1, w)}" height="16" rx="2" fill="${c}"/>`;
-  if (op === 'add') { const w = 245 * a / (a + b); shapes = rect(8, 12, w, color) + rect(8 + w, 12, 245 - w, orange) + '<path d="M8 34v7h245v-7" fill="none" stroke="#40335c"/>'; }
-  else if (op === 'sub') { shapes = rect(8, 6, 245, color) + rect(8, 33, 245 * Math.max(.03, Math.min(.97, (a - b) / a)), orange) + '<text x="253" y="51" text-anchor="end" font-size="12" fill="#302743">ส่วนที่เหลือ ?</text>'; }
-  else if (op === 'mul') { if(Number.isInteger(b) && b<=12){for(let i=0;i<b;i++)shapes+=rect(8+i*245/b,12,245/b-2,i%2?orange:color);}else{shapes=rect(8,12,245,color);} shapes+=`<text x="130" y="56" text-anchor="middle" font-size="13" fill="#302743">หนึ่งส่วน × ${fmt(b)}</text>`; }
-  else { const count=a/b; shapes=rect(8,5,245,color); if(Number.isInteger(count)&&count<=100){for(let i=0;i<count;i++)shapes+=rect(8+i*245/count,32,245/count-1,orange);}else{const w=Math.max(4,Math.min(220,245*b/a));shapes+=rect(8,32,w,orange)+'<path d="M45 42h200" stroke="#c26b26" stroke-dasharray="4 5"/>'; } shapes+='<text x="130" y="66" text-anchor="middle" font-size="12" fill="#302743">ทาบส่วนเท่ากัน · จำนวนส่วน = ?</text>'; }
 
-  return `<svg class="mini-bar" viewBox="0 0 263 68" role="img" aria-label="ภาพแนวคิดการ${LABELS[op]}">${shapes}</svg>`;
+  const a=q.a,b=q.b,blue='#143b90',red='#a63812';
+  const block=(x,w,c)=>`<rect x="${x}" y="25" width="${w}" height="27" fill="${c}" stroke="white" stroke-width="1.5"/>`;
+  const label=(x,y,t,c='#16132f')=>`<text x="${x}" y="${y}" text-anchor="middle" font-weight="900" font-size="19" fill="${c}">${t}</text>`;
+  let bar='',top='',bottom='';
+  if(op==='add'||op==='sub'){
+    const add=op==='add', split=260*(add?a/(a+b):1-b/a);
+    const w=Math.max(48,Math.min(212,split));
+    bar=block(5,w,blue)+block(5+w,260-w,red)+label(5+w/2,45,add?fmt(a):'?','white')+label(135+w/2,45,fmt(b),'white');
+    top=add?'รวม = ?':'ทั้งหมด '+fmt(a);
+  }else{
+    const mul=op==='mul',count=mul?b:a/b;
+    top=mul?'รวม = ?':'ทั้งหมด '+fmt(a);
+    bottom=mul?fmt(b)+' ส่วน ส่วนละ '+fmt(a):'ส่วนละ '+fmt(b)+' • กี่ส่วน ?';
+    const parts=Number.isInteger(count)&&count<=10?count:5;
+    for(let i=0;i<parts;i++){
+      const w=260/parts,x=5+i*w;
+      if(parts!==count && i===3)bar+=label(x+w/2,45,'⋯');
+      else bar+=block(x,w,i%2?red:blue);
+    }
+  }
+  return `<svg class="mini-bar" viewBox="0 0 270 80" role="img" aria-label="ภาพการ${LABELS[op]} ${top} ${bottom}">${label(135,19,top)}${bar}${label(135,74,bottom)}</svg>`;
 }
 function renderStage() {
   game.lastBeep=null; game.options = optionsFor(game.q, game.stage); game.selected = []; game.removed = []; game.locked = false;
@@ -232,7 +304,7 @@ function closeTeacher() { $('teacher-dialog').close(); if (game?.paused) $('paus
 $('close-teacher').addEventListener('click', closeTeacher); $('teacher-dialog').addEventListener('cancel', e => { e.preventDefault(); closeTeacher(); });
 $('question-list').addEventListener('change', () => loadEditor(bank.find(q => q.id === $('question-list').value))); $('new-question').addEventListener('click', () => { loadEditor(null); $('library-status').textContent = 'โจทย์ใหม่: กรอกข้อมูลให้ครบแล้วบันทึก'; });
 $('question-form').addEventListener('input', preview);
-$('question-form').addEventListener('submit', e => { e.preventDefault(); const q = editorQuestion(), error = validateQuestion(q); if (error) { $('library-status').textContent = error; return; } const next = editId ? bank.map(old => old.id === editId ? q : old) : [...bank, q]; if (!persist(next)) return; editId = q.id; libraryList(); loadEditor(q); $('library-status').textContent = 'บันทึกแล้ว ✓ ใช้โจทย์ที่แก้ในเกมใหม่ (เกมปัจจุบันใช้คลังเดิม)'; });
+$('question-form').addEventListener('submit', e => { e.preventDefault(); const q = editorQuestion(), error = validateQuestion(q) || (!fitsClass(q) && "ใช้จำนวนและคำตอบต่ำกว่า 100 ทศนิยมไม่เกิน 1 ตำแหน่ง"); if (error) { $('library-status').textContent = error; return; } const next = editId ? bank.map(old => old.id === editId ? q : old) : [...bank, q]; if (!persist(next)) return; editId = q.id; libraryList(); loadEditor(q); $('library-status').textContent = 'บันทึกแล้ว ✓ ใช้โจทย์ที่แก้ในเกมใหม่ (เกมปัจจุบันใช้คลังเดิม)'; });
 $('delete-question').addEventListener('click', () => { if (bank.length <= 1) { $('library-status').textContent = 'ต้องเก็บโจทย์ไว้อย่างน้อย 1 ข้อ'; return; } if (!editId || !confirm('ลบโจทย์นี้จากคลังในเครื่อง? ส่งออกคลังสำรองก่อนได้')) return; if (persist(bank.filter(q => q.id !== editId))) { libraryList(null); loadEditor(bank[0]); $('library-status').textContent = 'ลบโจทย์แล้ว'; } });
 $('export').addEventListener('click', () => { const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, questions: bank }, null, 2)], { type: 'application/json' })); const a = document.createElement('a'); a.href = url; a.download = 'barbew-team-questions.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); $('library-status').textContent = 'ส่งออกคลังแล้ว กรุณาเก็บไฟล์ไว้สำรอง'; });
 $('import').addEventListener('change', async e => { const file = e.target.files[0]; if (!file) return; try { if (file.size > 3000000) throw Error('ไฟล์ต้องไม่เกิน 3 MB'); const data = JSON.parse(await file.text()), questions = data.questions; if (data.version !== 1 || !Array.isArray(questions) || !questions.length || questions.length > 1000 || new Set(questions.map(q => q?.id)).size !== questions.length || questions.some(q => typeof q?.id !== 'string' || !q.id || validateQuestion(q))) throw Error('ไฟล์คลังไม่ถูกต้อง กรุณาใช้ไฟล์ JSON ที่ส่งออกจากเกม'); if (!confirm(`นำเข้า ${questions.length} ข้อแทนคลังในเครื่องนี้? ควรส่งออกคลังเดิมสำรองก่อน`)) return; if (persist(questions)) { libraryList(null); loadEditor(bank[0]); $('library-status').textContent = `นำเข้าสำเร็จ ${bank.length} ข้อ เริ่มเกมใหม่เพื่อใช้คลังนี้`; } } catch (error) { $('library-status').textContent = error.message || 'นำเข้าไฟล์ไม่ได้'; } finally { e.target.value = ''; } });

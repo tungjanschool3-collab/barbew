@@ -10,27 +10,27 @@ export function makeBank() {
     let a, b, unit, problem, givens, ask;
     const k = i % 4;
     if (op === 'add') {
-      a = decimal ? round(154.25 + i * .5) : (k === 0 ? 140 + i : 24 + i * 3); b = decimal ? round(124.3 + i * .2) : (k === 0 ? 120 + i : 13 + i * 2);
+      a = decimal ? 12.5+i : 12+i; b = decimal ? round(6.2+i*.3) : 6+i%9;
       const contexts = [
-        ['เซนติเมตร', `${name}สูง ${fmt(a)} เซนติเมตร ${other}สูง ${fmt(b)} เซนติเมตร ทั้งสองคนมีความสูงรวมกันกี่เซนติเมตร`, `${name}สูง ${fmt(a)} เซนติเมตร`, `${other}สูง ${fmt(b)} เซนติเมตร`, 'ความสูงรวมของทั้งสองคน'],
+        ['เซนติเมตร', `ตุ๊กตา${name}สูง ${fmt(a)} เซนติเมตร ตุ๊กตา${other}สูง ${fmt(b)} เซนติเมตร ทั้งสองตัวมีความสูงรวมกันกี่เซนติเมตร`, `ตุ๊กตา${name}สูง ${fmt(a)} เซนติเมตร`, `ตุ๊กตา${other}สูง ${fmt(b)} เซนติเมตร`, 'ความสูงรวมของทั้งสองตัว'],
         ['กิโลกรัม', `ร้านมีข้าวสาร ${fmt(a)} กิโลกรัม รับมาเพิ่ม ${fmt(b)} กิโลกรัม ร้านมีข้าวสารทั้งหมดกี่กิโลกรัม`, `มีข้าวสารเดิม ${fmt(a)} กิโลกรัม`, `รับข้าวสารเพิ่ม ${fmt(b)} กิโลกรัม`, 'น้ำหนักข้าวสารทั้งหมด'],
         ['เมตร', `${name}มีเชือก ${fmt(a)} เมตร ${other}มีเชือก ${fmt(b)} เมตร นำมาต่อกันโดยไม่ซ้อนทับ เชือกยาวรวมกี่เมตร`, `เชือกเส้นแรกยาว ${fmt(a)} เมตร`, `เชือกเส้นที่สองยาว ${fmt(b)} เมตร`, 'ความยาวเชือกที่ต่อกัน'],
         ['บาท', `${name}ออมเงินวันแรก ${fmt(a)} บาท วันที่สอง ${fmt(b)} บาท สองวันออมเงินรวมกี่บาท`, `วันแรกออม ${fmt(a)} บาท`, `วันที่สองออม ${fmt(b)} บาท`, 'เงินออมรวมสองวัน']
       ][k]; [unit, problem, ...givens] = contexts; ask = givens.pop();
     } else if (op === 'sub') {
-      a = decimal ? round(156.3 + i * .5) : (k === 0 ? 150 + i : 80 + i * 3); b = decimal ? round(15.5 + i * .2) : 12 + i;
+      a = decimal ? 24.5+i : 24+i; b = decimal ? round(8.2+i*.4) : 8+i%9;
       const contexts = [
-        ['เซนติเมตร', `${name}สูง ${fmt(a)} เซนติเมตร ${other}สูงน้อยกว่า${name} ${fmt(b)} เซนติเมตร ${other}สูงกี่เซนติเมตร`, `${name}สูง ${fmt(a)} เซนติเมตร`, `${other}เตี้ยกว่า ${fmt(b)} เซนติเมตร`, `ความสูงของ${other}`],
+        ['เซนติเมตร', `ตุ๊กตา${name}สูง ${fmt(a)} เซนติเมตร ตุ๊กตา${other}สูงน้อยกว่าตุ๊กตา${name} ${fmt(b)} เซนติเมตร ตุ๊กตา${other}สูงกี่เซนติเมตร`, `ตุ๊กตา${name}สูง ${fmt(a)} เซนติเมตร`, `ตุ๊กตา${other}เตี้ยกว่า ${fmt(b)} เซนติเมตร`, `ความสูงของตุ๊กตา${other}`],
         ['กิโลกรัม', `มีข้าวสาร ${fmt(a)} กิโลกรัม ขายไป ${fmt(b)} กิโลกรัม เหลือข้าวสารกี่กิโลกรัม`, `มีข้าวสาร ${fmt(a)} กิโลกรัม`, `ขายข้าวสาร ${fmt(b)} กิโลกรัม`, 'น้ำหนักข้าวสารที่เหลือ'],
         ['เมตร', `เชือกยาว ${fmt(a)} เมตร ตัดไปใช้ ${fmt(b)} เมตร เหลือเชือกยาวกี่เมตร`, `เชือกเดิมยาว ${fmt(a)} เมตร`, `ตัดเชือกไป ${fmt(b)} เมตร`, 'ความยาวเชือกที่เหลือ'],
         ['บาท', `${name}มีเงิน ${fmt(a)} บาท ซื้อสมุด ${fmt(b)} บาท จะเหลือเงินกี่บาท`, `มีเงิน ${fmt(a)} บาท`, `ซื้อสมุดราคา ${fmt(b)} บาท`, 'จำนวนเงินที่เหลือ']
       ][k]; [unit, problem, ...givens] = contexts; ask = givens.pop();
     } else if (op === 'mul') {
-      a = decimal ? round(32.5 + i * .2) : 20 + i; b = 2 + i % 4; unit = 'กิโลกรัม';
+      a = (k===0 ? 26+i/4 : 4+Math.floor(i/2)) + (decimal ? .5 : 0); b = 2 + i % 4; unit = 'กิโลกรัม';
       if (k === 0) { b = 3; problem = `ตัวแทนคนที่ 1 หนัก ${fmt(a)} กิโลกรัม กระสอบข้าวสารหนักเป็น 3 เท่าของน้ำหนักตัวแทนคนที่ 1 กระสอบข้าวสารหนักกี่กิโลกรัม`; givens = [`ตัวแทนคนที่ 1 หนัก ${fmt(a)} กิโลกรัม`, 'กระสอบข้าวสารหนักเป็น 3 เท่าของตัวแทน']; ask = 'น้ำหนักกระสอบข้าวสาร'; }
       else { const item = ['ข้าวสาร', 'ข้าวสาร', 'ผลไม้', 'ปุ๋ย'][k]; problem = `มี${item} ${b} ถุง แต่ละถุงหนัก ${fmt(a)} กิโลกรัม ทั้งหมดหนักกี่กิโลกรัม`; givens = [`มี${item} ${b} ถุง`, `แต่ละถุงหนัก ${fmt(a)} กิโลกรัม`]; ask = `น้ำหนัก${item}ทั้งหมด`; }
     } else {
-      b = decimal ? .5 : 2 + i % 7; const count = 40 + i; a = round(b * count); unit = 'ถุง';
+      b = decimal ? .5 : 2 + i % 7; const count = 3 + i % 8; a = round(b * count); unit = 'ถุง';
       if (decimal) { a = round(32.5 + i * .5); problem = `ตัวแทนคนที่ 1 หนัก ${fmt(a)} กิโลกรัม ถุงทรายแต่ละถุงหนัก 0.5 กิโลกรัม ต้องใช้ถุงทรายกี่ถุง จึงจะมีน้ำหนักรวมเท่ากับตัวแทนคนที่ 1`; givens = [`ตัวแทนคนที่ 1 หนัก ${fmt(a)} กิโลกรัม`, 'ถุงทรายแต่ละถุงหนัก 0.5 กิโลกรัม']; ask = 'จำนวนถุงทรายที่ต้องใช้'; }
       else { problem = `มีข้าวสาร ${fmt(a)} กิโลกรัม แบ่งใส่ถุง ถุงละ ${b} กิโลกรัมเท่า ๆ กัน จะได้กี่ถุง`; givens = [`ข้าวสารทั้งหมด ${fmt(a)} กิโลกรัม`, `แบ่งถุงละ ${b} กิโลกรัม`]; ask = 'จำนวนถุงข้าวสารที่แบ่งได้'; }
     }
@@ -65,7 +65,7 @@ function numberTraps(q) {
     const candidates = [reversed,n+1/scale,n-1/scale,n+1,n+2/scale];
     const alternatives = new Set();
     for (const v of candidates) {
-      if(v<=0 || Math.abs(v-n)>Math.max(1,n*.2) || [fmt(q.a),fmt(q.b),fmt(n)].includes(fmt(v))) continue;
+      if(v>=100 || v<=0 || Math.abs(v-n)>Math.max(1,n*.2) || [fmt(q.a),fmt(q.b),fmt(n)].includes(fmt(v))) continue;
       const text = fact.slice(0,m.index)+fmt(v)+fact.slice(m.index+m[0].length);
       if(!q.givens.includes(text)) alternatives.add(text);
     }
@@ -87,7 +87,7 @@ function closeFacts(q) {
       const i = values.indexOf(fmt(n));
       if (i >= 0 && values[1-i] !== values[i]) swapped.push(replace(values[1-i]));
       const step = Number.isInteger(n) ? 1 : m[0].split('.')[1]?.length === 2 ? .01 : .1;
-      for (const d of [1,-1,2,-2,3,4,5,6,7,8]) if(n+d*step>0) near.push(replace(fmt(n+d*step)));
+      for (const d of [1,-1,2,-2,3,4,5,6,7,8]) if(n+d*step>0 && n+d*step<100) near.push(replace(fmt(n+d*step)));
     }
   }
   const people = q.givens.map(f=>f.match(/^(.+?)(?:สูง|เตี้ยกว่า|มีเชือก)/)?.[1]);
@@ -103,8 +103,8 @@ function closeGoals(q) {
   const [x,y] = q.givens.map(f=>f.split(/สูง|เตี้ยกว่า/)[0]);
   const item = q.problem.includes('ถุงทราย')?'ถุงทราย':q.problem.includes('ผลไม้')?'ผลไม้':q.problem.includes('ปุ๋ย')?'ปุ๋ย':'ข้าวสาร';
   if(q.unit==='เซนติเมตร' && q.problem.includes('สูง')) return [
-    'ความสูงของ'+x, 'ความสูงของ'+y,'ความสูงรวมของทั้งสองคน','ผลต่างของความสูงทั้งสองคน',
-    'ความสูงเฉลี่ยของทั้งสองคน','ความสูงสองเท่าของ'+x,'ความสูงครึ่งหนึ่งของ'+y,'จำนวนเซนติเมตรที่'+y+' ต้องสูงเพิ่มจึงจะเท่ากับ '+x+' สองเท่า'];
+    'ความสูงของ'+x, 'ความสูงของ'+y,'ความสูงรวมของทั้งสองตัว','ผลต่างของความสูงทั้งสองตัว',
+    'ความสูงเฉลี่ยของทั้งสองตัว','ความสูงสองเท่าของ'+x,'ความสูงครึ่งหนึ่งของ'+y,'จำนวนเซนติเมตรที่'+y+' ต้องสูงเพิ่มจึงจะเท่ากับ '+x+' สองเท่า'];
   if(q.unit==='เมตร')return ['ความยาวเชือกเส้นแรก','ความยาวเชือกเส้นที่สอง','ผลต่างความยาวเชือกสองเส้น','ความยาวเฉลี่ยของเชือกสองเส้น','ครึ่งหนึ่งของความยาวเชือกทั้งหมด','ความยาวเชือกที่ตัดไปใช้','ความยาวเชือกก่อนตัด','ความยาวเชือกที่เหลือ','ความยาวเชือกที่ต่อกัน'];
   if(q.unit==='บาท')return q.op==='add'?['เงินออมวันแรก','เงินออมวันที่สอง','ผลต่างของเงินออมสองวัน','เงินออมเฉลี่ยต่อวัน','เงินออมครึ่งหนึ่งของวันแรก','เงินออมสองเท่าของวันที่สอง','เงินที่ต้องออมเพิ่มในวันที่สองให้เท่าวันแรก']:['เงินที่มีก่อนซื้อสมุด','ราคาสมุดที่ซื้อ','เงินที่เหลือครึ่งหนึ่ง','เงินที่ต้องใช้ซื้อสมุดสองเล่มในราคาเดียวกัน','ส่วนต่างระหว่างเงินที่เหลือกับราคาสมุด','เงินเดิมรวมกับราคาสมุด','เงินที่เหลือถ้าซื้อสมุดเพิ่มอีกหนึ่งเล่ม'];
   if(q.problem.includes('ตัวแทน'))return ['น้ำหนักตัวแทนคนที่ 1','น้ำหนักรวมของตัวแทนกับ'+item,'น้ำหนักที่ต่างกันระหว่างตัวแทนกับ'+item+(q.op==='div'?'หนึ่งถุง':''),'ครึ่งหนึ่งของน้ำหนักตัวแทน','น้ำหนักสองเท่าของตัวแทน',...(q.op==='div'?['น้ำหนักถุงทรายหนึ่งถุง','จำนวนถุงทรายที่หนักรวม 1 กิโลกรัม','จำนวนถุงทรายที่หนักเป็นสองเท่าของตัวแทน']:['น้ำหนักกระสอบคิดเป็นกี่เท่าของน้ำหนักตัวแทน','น้ำหนักข้าวสารสองกระสอบที่หนักเท่ากัน','ครึ่งหนึ่งของน้ำหนักกระสอบข้าวสาร'])];
@@ -130,12 +130,12 @@ export function optionsFor(q, stage, random = Math.random) {
   } else {
     correct = [{ text: `${fmt(q.a)} ${OPS[q.op]} ${fmt(q.b)} = ${fmt(answer)} ${q.unit}`, correct: true, op: q.op, value: answer }];
     decoys = [];
-    for (const op of Object.keys(OPS)) if (op !== q.op) { const value = calculate(op, q.a, q.b); if (value >= 0) decoys.push({ text: `${fmt(q.a)} ${OPS[op]} ${fmt(q.b)} = ${fmt(value)} ${q.unit}`, op, value }); }
-    for (const delta of [1, 2, 5, 10, 3, 4, 6, 8]) { const value = round(answer + delta); decoys.push({ text: `${fmt(q.a)} ${OPS[q.op]} ${fmt(q.b)} = ${fmt(value)} ${q.unit}`, op: q.op, value }); }
+    for (const op of Object.keys(OPS)) if (op !== q.op) { const value = calculate(op, q.a, q.b); if (value > 0 && value < 100 && Number.isInteger(value*10) && (q.mode==="decimal" || Number.isInteger(value)) && (op!=="div" || Number.isInteger(q.a/q.b)) && (op!=="mul" || Number.isInteger(q.b) && q.b<=10)) decoys.push({ text: `${fmt(q.a)} ${OPS[op]} ${fmt(q.b)} = ${fmt(value)} ${q.unit}`, op, value }); }
+    for (const delta of [1,-1,2,-2,5,-5,3,-3,4,-4,6,-6,8,-8]) { const value = round(answer + delta); if(value<=0 || value>=100)continue; decoys.push({ text: `${fmt(q.a)} ${OPS[q.op]} ${fmt(q.b)} = ${fmt(value)} ${q.unit}`, op: q.op, value }); }
   }
   const texts = new Set(correct.map(c => c.text));
   decoys = decoys.map(c => typeof c === 'string' ? { text: c } : c).filter(c => { if (texts.has(c.text)) return false; texts.add(c.text); return true; });
-  return shuffle([...correct, ...(stage === 2 ? shuffle(decoys, random) : decoys).slice(0, 8 - correct.length)], random).map((c, i) => ({ ...c, id: `tile-${i}`, correct: !!c.correct }));
+  return shuffle([...correct, ...(decoys).slice(0, 8 - correct.length)], random).map((c, i) => ({ ...c, id: `tile-${i}`, correct: !!c.correct }));
 }
 export function assess(options, selected, removed = []) {
   const picked = new Set(selected), gone = new Set(removed);

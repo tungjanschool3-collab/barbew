@@ -43,10 +43,16 @@ test('teacher input rejects invalid arithmetic and malformed imported records',(
 });
 
 test('rope distractors swap measurements and include nearby decimals',()=>{
- const q=bank.find(q=>q.problem.includes('163.25') && q.problem.includes('127.9'));
+ const q=bank.find(q=>q.id==='decimal-add-3');
  const choices=optionsFor(q,0).map(o=>o.text);
- for(const text of ['เชือกเส้นแรกยาว 127.9 เมตร','เชือกเส้นที่สองยาว 163.25 เมตร','เชือกเส้นแรกยาว 163.52 เมตร'])assert.ok(choices.includes(text),text);
+ for(const text of ['เชือกเส้นแรกยาว 6.8 เมตร','เชือกเส้นที่สองยาว 14.5 เมตร','เชือกเส้นแรกยาว 14.6 เมตร'])assert.ok(choices.includes(text),text);
  for(const item of bank)for(const stage of [0,1]){
   assert.ok(optionsFor(item,stage).filter(o=>!o.correct && /[0-9]/.test(o.text)).length>=2,item.id);
+ }
+});
+
+test('classroom quantities and all visible distractors stay below 100 with at most tenths',()=>{
+ for(const q of bank)for(const text of [q.problem,...[0,1,2].flatMap(stage=>optionsFor(q,stage).map(o=>o.text))]){
+   for(const [v] of text.matchAll(/[0-9]+(?:\.[0-9]+)?/g))assert.ok(+v<100 && Number.isInteger(+v*10),text);
  }
 });
