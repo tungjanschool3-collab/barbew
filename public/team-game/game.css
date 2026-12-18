@@ -364,3 +364,33 @@ body:has(#arena:not([hidden])) .cloudBar:not(#archive .cloudBar){display:none}
   #setup-form .settings-grid :is(select,input){min-height:54px}
 }
 @media(forced-colors:active){#setup-form .settings-grid select{appearance:auto}}
+
+/* One scrollable toolbar keeps account actions next to sound on small screens. */
+header:has(.showTools){padding-inline:1.5vw;gap:10px}
+header .showTools{
+  display:flex;flex-wrap:nowrap;align-items:center;gap:7px;
+  min-width:0;max-width:100%;overflow-x:auto;white-space:nowrap;
+  scrollbar-width:thin;scrollbar-color:#8e92c7 transparent;padding:4px;
+}
+.showTools > *{flex:none}
+.showTools .cloudBar{flex-wrap:nowrap;padding:0;gap:7px;background:none;color:inherit}
+header .showTools :is(a,button){
+  font:700 clamp(14px,1.1vw,18px)/1.4 Sarabun,sans-serif;
+  min-height:42px;padding:8px 12px;border-radius:12px;
+}
+.showTools #syncNote{color:#96f4db;background:#113735;border:1px solid #3b726a}
+.showTools #memberLink,.showTools #archiveOpen{background:#efefff;color:#2e286c}
+.showTools #memberLink{display:inline-flex;align-items:center}
+.showTools #memberLink:hover,.showTools #archiveOpen:hover{background:#ffeb99}
+@media(max-width:1350px){
+  body:not(:has(#arena:not([hidden]))) header:has(.showTools) nav{display:flex}
+  header .showTools :is(a,button){padding-inline:9px}
+}
+@media(max-width:1050px){
+  body:not(:has(#arena:not([hidden]))) header .showTools{flex-basis:100%}
+  body:not(:has(#arena:not([hidden]))) header:has(.showTools) nav{display:flex}
+}
+@media(max-width:550px){
+  body:not(:has(#arena:not([hidden]))) header:has(.showTools) nav{display:flex;font-size:13px}
+  header .showTools :is(a,button){font-size:14px;padding-inline:8px}
+}
