@@ -41,6 +41,23 @@ function originalBank() {
 
 function revised(q,i) {
   const decimal=q.mode==='decimal';
+  const [a,b]=[fmt(q.a),fmt(q.b)];
+  if(q.op==='add'){
+    if(q.unit==='เมตร')return {...q,givens:q.problem.match(/\S+มีเชือก [\d.]+ เมตร/g)};
+    if(q.unit==='บาท'){
+      const name=q.problem.split('ออมเงิน')[0];
+      return {...q,givens:[name+'ออมเงินวันแรก '+a+' บาท',name+'ออมเงินวันที่สอง '+b+' บาท']};
+    }
+    if(q.unit==='กิโลกรัม')return {...q,givens:['ร้านมีข้าวสาร '+a+' กิโลกรัม','ร้านรับข้าวสารเพิ่ม '+b+' กิโลกรัม']};
+  }
+  if(q.op==='sub'){
+    if(q.unit==='เซนติเมตร')return {...q,givens:[q.givens[0],q.problem.split(' เซนติเมตร ')[1]+' เซนติเมตร']};
+    if(q.unit==='บาท'){
+      const name=q.problem.split('มีเงิน')[0];
+      return {...q,givens:[name+'มีเงิน '+a+' บาท',name+'ซื้อสมุด '+b+' บาท']};
+    }
+    if(q.unit==='เมตร')return {...q,givens:['เชือกยาว '+a+' เมตร','ตัดเชือกไปใช้ '+b+' เมตร']};
+  }
   if(q.op==='mul'||q.op==='div'){
     const item=['น้ำตาล','ข้าวสาร','ส้ม','ปุ๋ย','แป้งสาลี'][i%5];
     const groups=3+Math.floor(i/5)+((i%5)%3);
@@ -117,7 +134,7 @@ function closeFacts(q) {
     }
   }
   const people = q.givens.map(f=>f.match(/^(.+?)(?:สูง|เตี้ยกว่า|มีเชือก)/)?.[1]);
-  if(people[0] && people[1] && people[0]!==people[1]){
+  if(q.op==='add' && people[0] && people[1] && people[0]!==people[1]){
     for(let i=0;i<2;i++) swapped.push(q.givens[i].replace(people[i],people[1-i]));
   }
   for(const [a,b] of [['เตี้ยกว่า','สูงกว่า'],['ขาย','ซื้อเพิ่ม'],['รับข้าวสารเพิ่ม','ขายข้าวสาร'],['ตัดเชือกไป','ต่อเชือกเพิ่ม'],['วันแรก','วันที่สอง'],['วันที่สอง','วันแรก'],['เส้นแรก','เส้นที่สอง'],['เส้นที่สอง','เส้นแรก'],['แต่ละถุงหนัก','ทุกถุงหนักรวมกัน'],['หนักเป็น 3 เท่า','หนักกว่า 3 กิโลกรัม']]){
@@ -135,6 +152,10 @@ function closeGoals(q){
     return [mass+'ทั้งหมด',q.op==='mul'?'จำนวนถุง'+item+'ทั้งหมด':'จำนวนถุง'+item+'ที่แบ่งได้',mass+'ต่อถุง',mass+'รวม 2 ถุง',mass+'ครึ่งถุง',mass+'ที่เหลือเมื่อนำออก 1 ถุง',mass+'รวม 1 ถุงครึ่ง','ครึ่งหนึ่งของ'+mass+'ทั้งหมด'].filter(t=>t!==q.ask);
   }
   const add=q.op==='add';
+  if(add&&q.unit==='เมตร'&&q.givens.every(t=>t.includes('มีเชือก'))){
+    const [x,y]=q.givens.map(t=>'ความยาวเชือกของ'+t.split('มีเชือก')[0]);
+    return [x,y,'ผลต่างของความยาวเชือกทั้งสองเส้น','ครึ่งหนึ่งของ'+x,'สองเท่าของ'+y,x+' เมื่อตัดออก 1 เมตร',y+' เมื่อต่อเพิ่ม 2 เมตร'];
+  }
   if(q.unit==='เซนติเมตร'){
     const x=one.split('สูง')[0],y=two.split(/สูง|เตี้ย/)[0];
     return ['ความสูงของ'+x,'ความสูงของ'+y,'ความสูงรวมของทั้งสองตัว','ผลต่างของความสูงทั้งสองตัว','ความสูงเฉลี่ยของทั้งสองตัว','ความสูงของ'+x+' เมื่อต่อฐานสูง 2 เซนติเมตร','ความสูงของ'+y+' เมื่อต่อฐานสูง 3 เซนติเมตร','ครึ่งหนึ่งของความสูงของ'+x].filter(t=>t!==q.ask);
