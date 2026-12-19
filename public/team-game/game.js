@@ -35,7 +35,7 @@ function filteredBank() {
     .filter(q=>q && q.mode===$('mode').value && ops.includes(q.op));
 }
 function countBank() { $('bank-count').textContent = `พร้อมเล่น ${filteredBank().length} ข้อ · คลังทั้งหมด ${bank.length} ข้อ · เลขต่ำกว่า 100 ทศนิยมไม่เกิน 1 ตำแหน่ง`; }
-function mascot(t, face = '•ᴗ•') { return `<div class="mascot-wrap" style="--team:${t.color}"><span class="hearts" aria-hidden="true">♥ ♥</span><div class="mascot"><span class="hat" aria-hidden="true">${HATS[t.hat]}</span><span class="face" aria-hidden="true">${face}</span></div><div class="pedestal"></div></div>`; }
+function mascot(t, face = '•ᴗ•') { return `<div class="mascot-wrap" style="--team:${t.color}"><span class="hearts" aria-hidden="true">♥ ♥</span><div class="mascot"><span class="hat" aria-hidden="true">${HATS[t.hat]}</span><span class="face" aria-hidden="true">${face}</span><i aria-hidden="true"></i><i aria-hidden="true"></i></div><div class="pedestal"></div></div>`; }
 function scores(mood = '') {
   queueMicrotask(()=>document.dispatchEvent(new Event('portraits')));
   $('scoreboard').style.setProperty('--teams', game.teams.length);
@@ -547,7 +547,7 @@ document.addEventListener('click',e=>{
 },true);
 
 $('cast').innerHTML=COLORS.slice(0,3).map((color,hat)=>mascot({color,hat})).join('');
-import('./portraits.js?v=1').catch(()=>{/* Keep CSS faces on devices without WebGL. */});
+import('./portraits.js?v=2').catch(()=>{/* Keep CSS faces on devices without WebGL. */});
 
 // Show a larger replay without changing the size of the answer grid.
 function celebrateTurn(ok){

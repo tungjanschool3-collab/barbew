@@ -444,3 +444,32 @@ header .showTools :is(a,button){
 #deleteGame #deleteYes{background:#c21b3d;color:white}
 #deleteGame #deleteNo{background:#edf1ff;color:#172042}
 #deleteStatus{font-weight:bold}
+.portrait img{position:absolute;inset:0;width:100%;height:100%}
+.mascot-wrap{--beat:1.65s;--phase:0s;--blink:4.1s;--lift:-3%;--wave:22deg;--step:-4%}
+:is(.team,.mascot-wrap):nth-child(2){--offset:-.38s;--period:3.3s}
+:is(.team,.mascot-wrap):nth-child(3){--offset:-.71s;--period:4.8s}
+:is(.team,.mascot-wrap):nth-child(4){--offset:-1.13s;--period:3.7s}
+.mascot-wrap{--phase:var(--offset,0s);--blink:var(--period,4.1s)}
+:is(.team.active,#cast,#winner,.up) .mascot-wrap{--beat:1.08s;--lift:-6%;--wave:45deg;--step:-9%}
+:is(.team.happy,#winner,.up) .mascot-wrap{--beat:.72s;--wave:64deg}
+.portrait .armL{transform-origin:22% 62%;--sign:1}
+.portrait .armR{transform-origin:78% 62%;--sign:-1}
+.portrait .footL{transform-origin:36% 83%;--sign:1}
+.portrait .footR{transform-origin:64% 83%;--sign:-1}
+.portrait .eyes{transform-origin:50% 53%}
+.mascot-wrap:not(.painted) .mascot i{position:absolute;width:21%;height:37%;background:var(--team);border-radius:50%;top:40%;left:-12%;transform-origin:50% 75%;--sign:1;rotate:-40deg}
+.mascot-wrap:not(.painted) .mascot i:last-child{left:91%;--sign:-1;rotate:40deg}
+@media(prefers-reduced-motion:no-preference){
+ .portrait .eyes,.mascot-wrap:not(.painted) .face{animation:dollBlink var(--blink) var(--phase) infinite}
+ .team:not(.happy,.sad) .mascot,#cast .mascot,#winner .mascot{animation:dollDance var(--beat) ease-in-out var(--phase) infinite;transform-origin:50% 80%}
+ :is(.team:not(.sad),#cast,#winner,.up) :is(.armL,.armR,.mascot i){animation:dollWave var(--beat) ease-in-out var(--phase) infinite}
+ :is(.team:not(.sad),#cast,#winner,.up) :is(.footL,.footR,.mascot-wrap:not(.painted) .mascot:before,.mascot-wrap:not(.painted) .mascot:after){animation:dollStep var(--beat) ease-in-out var(--phase) infinite}
+ .mascot-wrap:not(.painted) .mascot:before{--sign:1}
+ .mascot-wrap:not(.painted) .mascot:after{--sign:-1}
+ .mascot-wrap :is(.armR,.footR,.mascot i:last-child),.mascot-wrap:not(.painted) .mascot:after{animation-delay:calc(var(--phase) - var(--beat) / 2)!important}
+}
+@keyframes dollBlink{0%,37%,41%,88%,92%,100%{transform:scaleY(1)}39%,90%{transform:scaleY(.09)}}
+@keyframes dollDance{0%,50%,100%{transform:scale(1.02,.98)}25%{transform:translate(-3%,var(--lift)) rotate(-5deg)}75%{transform:translate(3%,var(--lift)) rotate(5deg)}}
+@keyframes dollWave{0%,50%,100%{transform:rotate(0)}25%{transform:rotate(calc(-1 * var(--sign) * var(--wave)))}75%{transform:rotate(calc(var(--sign) * 18deg))}}
+@keyframes dollStep{0%,50%,100%{transform:none}25%{transform:translate(calc(-3% * var(--sign)),var(--step)) rotate(calc(24deg * var(--sign)))}75%{transform:translateY(3%)}}
+@media(prefers-reduced-motion:reduce){.mascot-wrap .mascot{animation:none!important}}
