@@ -548,3 +548,8 @@ header .showTools :is(a,button){
 #question-form [hidden]{display:none!important}
 #edit-a:read-only{background:#eaf4ff;color:#143877}
 #edit-preview{overflow-wrap:anywhere}
+#setup-form .modeRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:clamp(6px,1.3vw,18px);margin:16px 0;grid-column:1/-1}
+#setup-form .modeRow label{display:grid;grid-template-rows:auto 1fr;margin:0;gap:7px;text-align:center;font-size:clamp(15px,1.4vw,22px);font-weight:700}
+#setup-form .modeRow select{width:100%;min-width:0;min-height:54px;text-align:center;text-align-last:center;font:inherit;padding-inline:5px}
+footer .credit{display:block;text-align:center;font-size:clamp(16px,1.3vw,21px);color:#ffe49b;margin:10px auto 18px}
+@media(max-width:540px){#setup-form .modeRow select{font-size:clamp(12px,3.3vw,16px);padding-inline:1px}}
