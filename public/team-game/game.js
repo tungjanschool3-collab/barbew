@@ -91,11 +91,20 @@ function nextQuestion(){
   const current=game.teams[game.active];
   game.seat=respondent(current);
   game.speaker=game.seat===null?'':current.members[game.seat];
-  $('turn-label').textContent='ตาของ '+current.name;
+  const turn=$('turn-label');
+  $('arena').style.setProperty('--turn-color',current.color);
+  turn.setAttribute('role','status');
+  turn.setAttribute('aria-atomic','true');
+  const heading=document.createElement('span');
+  heading.className='turn-heading';
+  heading.textContent='▶  ตาของทีม '+(game.active+1);
+  const teamName=document.createElement('b');
+  teamName.textContent=current.name;
+  turn.replaceChildren(heading,teamName);
   if(game.speaker){
     const badge=document.createElement('strong');
     badge.textContent=(game.seat+1)+'. '+game.speaker;
-    $('turn-label').append(badge);
+    turn.append(badge);
   }
   game.elapsed=0; scores(); renderStage(); checkpoint();
 }
