@@ -1,6 +1,6 @@
 import {initCloud,isTeacher,installReports,put,read} from './cloud.js?v=4';
 let restoring=false;
-import { OPS, LABELS, fmt, calculate, makeBank, upgradeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, roster, respondent, divideClass, individualRows } from './model.mjs?v=ask13';
+import { OPS, LABELS, fmt, calculate, makeBank, upgradeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, roster, respondent, divideClass, individualRows } from './model.mjs?v=cast14';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COLORS = ['#9bded5', '#ffc48b', '#c9b7f5', '#ffacc3'];
@@ -549,7 +549,7 @@ document.addEventListener('click',e=>{
   }catch{}
 },true);
 
-$('cast').innerHTML=COLORS.slice(0,3).map((color,hat)=>mascot({color,hat})).join('');
+$('cast').innerHTML=COLORS.map((color,hat)=>mascot({color,hat})).join('');
 import('./portraits.js?v=2').catch(()=>{/* Keep CSS faces on devices without WebGL. */});
 
 // Show a larger replay without changing the size of the answer grid.

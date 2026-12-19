@@ -473,3 +473,31 @@ header .showTools :is(a,button){
 @keyframes dollWave{0%,50%,100%{transform:rotate(0)}25%{transform:rotate(calc(-1 * var(--sign) * var(--wave)))}75%{transform:rotate(calc(var(--sign) * 18deg))}}
 @keyframes dollStep{0%,50%,100%{transform:none}25%{transform:translate(calc(-3% * var(--sign)),var(--step)) rotate(calc(24deg * var(--sign)))}75%{transform:translateY(3%)}}
 @media(prefers-reduced-motion:reduce){.mascot-wrap .mascot{animation:none!important}}
+
+/* Opening cast and classroom guide */
+#setup .intro{container-type:inline-size}
+#setup .intro h1,#setup .intro>p{text-align:center}
+#setup .intro h1 b{display:block;font-weight:inherit}
+#setup #cast{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));place-items:center;gap:0;max-width:520px;margin:clamp(28px,9cqi,48px) auto 24px}
+#setup #cast .mascot-wrap{width:100%;height:min(24cqi,118px);transform:none}
+#cast .mascot{width:min(16cqi,80px);height:min(16cqi,80px)}
+#cast .hat,#cast .painted .hat{font-size:min(8cqi,40px);line-height:1;top:-35%;left:50%;translate:-50% 0}
+#cast .pedestal{width:76%;height:11%;bottom:1%}
+#setup .playGuide{margin:18px 0 0;border-radius:18px;background:#101326;border:1px solid #373e63;overflow:hidden}
+#setup #bank-count{font-size:16px;line-height:1.6;color:#a8f9f0;background:#1a2040;padding:12px 16px;margin:0;font-weight:bold}
+#setup .rules{padding:14px 16px;margin:0;font-size:16px;line-height:1.8;background:none;color:#edf0ff}
+#setup .rules br{display:block;content:"";margin-bottom:9px}
+@media(prefers-reduced-motion:no-preference){
+ #setup .intro h1 b{animation:showTitle 3.6s ease-in-out infinite}
+ #setup .intro h1 span{animation:showMotto 3.6s ease-in-out -.9s infinite}
+}
+@keyframes showTitle{0%,100%{transform:translateY(2px)}50%{transform:translateY(-5px);text-shadow:0 4px #8c4b25,0 0 22px #ffcc5544}}
+@keyframes showMotto{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px) scale(1.025)}}
+@media(max-width:480px){
+ body:has(#setup:not([hidden])) header .showTools{flex-wrap:wrap;justify-content:center}
+ body:has(#setup:not([hidden])) .showTools .cloudBar{flex-wrap:wrap;flex-basis:100%}
+ #setup{grid-template-columns:minmax(0,1fr);padding:16px}
+ #setup-form,#setup-form fieldset,#setup-form label{min-width:0}
+ #setup-form .settings-grid,#team-names{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #setup .intro .tag{display:block;text-align:center;white-space:normal}
+}
