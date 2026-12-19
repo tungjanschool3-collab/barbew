@@ -565,6 +565,7 @@ $('end').addEventListener('click', () => { pause(); if (confirm('จบเกม
 $('again').addEventListener('click', () => start()); $('back-setup').addEventListener('click', toSetup);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); syncMusic(); });
 function libraryList(selected = editId) {
+  renderCatalog();
   $('question-list').innerHTML = bank.map((q, i) => `<option value="${esc(q.id)}">${i + 1}. ${q.mode === 'decimal' ? 'ทศนิยม' : 'จำนวนนับ'} · ${LABELS[q.op]} · ${esc(q.problem.slice(0, 85))}</option>`).join('');
   if (bank.some(q => q.id === selected)) $('question-list').value = selected;
 }
@@ -582,8 +583,62 @@ $('question-list').addEventListener('change', () => loadEditor(bank.find(q => q.
 $('question-form').addEventListener('input', preview);
 $('question-form').addEventListener('submit', e => { e.preventDefault(); const q = editorQuestion(), error = validateQuestion(q) || (!fitsClass(q) && "ใช้จำนวนและคำตอบไม่เกิน 50 ทศนิยมไม่เกิน 1 ตำแหน่ง"); if (error) { $('library-status').textContent = error; return; } const next = editId ? bank.map(old => old.id === editId ? q : old) : [...bank, q]; if (!persist(next)) return; editId = q.id; libraryList(); loadEditor(q); $('library-status').textContent = 'บันทึกแล้ว ✓ ใช้โจทย์ที่แก้ในเกมใหม่ (เกมปัจจุบันใช้คลังเดิม)'; });
 $('delete-question').addEventListener('click', () => { if (bank.length <= 1) { $('library-status').textContent = 'ต้องเก็บโจทย์ไว้อย่างน้อย 1 ข้อ'; return; } if (!editId || !confirm('ลบโจทย์นี้จากคลังบัญชีครู? ส่งออกคลังสำรองก่อนได้')) return; if (persist(bank.filter(q => q.id !== editId))) { libraryList(null); loadEditor(bank[0]); $('library-status').textContent = 'ลบโจทย์แล้ว'; } });
-$('export').addEventListener('click', () => { const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, questions: bank }, null, 2)], { type: 'application/json' })); const a = document.createElement('a'); a.href = url; a.download = 'barbew-team-questions.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); $('library-status').textContent = 'ส่งออกคลังแล้ว กรุณาเก็บไฟล์ไว้สำรอง'; });
-$('import').addEventListener('change', async e => { const file = e.target.files[0]; if (!file) return; try { if (file.size > 3000000) throw Error('ไฟล์ต้องไม่เกิน 3 MB'); const data = JSON.parse(await file.text()), questions = data.questions; if (data.version !== 1 || !Array.isArray(questions) || !questions.length || questions.length > 1000 || new Set(questions.map(q => q?.id)).size !== questions.length || questions.some(q => typeof q?.id !== 'string' || !q.id || validateQuestion(q))) throw Error('ไฟล์คลังไม่ถูกต้อง กรุณาใช้ไฟล์ JSON ที่ส่งออกจากเกม'); if (!confirm(`นำเข้า ${questions.length} ข้อแทนคลังบัญชีครู? ควรส่งออกคลังเดิมสำรองก่อน`)) return; if (persist(questions)) { libraryList(null); loadEditor(bank[0]); $('library-status').textContent = `นำเข้าสำเร็จ ${bank.length} ข้อ เริ่มเกมใหม่เพื่อใช้คลังนี้`; } } catch (error) { $('library-status').textContent = error.message || 'นำเข้าไฟล์ไม่ได้'; } finally { e.target.value = ''; } });
+const allQuestions=()=>[...bank,...levelBank(2),...levelBank(3)];
+const depthOf=q=>q.steps?.length||1;
+const answerLine=q=>(q.steps||[q]).map(s=>fmt(s.a)+' '+OPS[s.op]+' '+fmt(s.b)+' = '+fmt(calculate(s.op,s.a,s.b))+' '+s.unit).join(' → ');
+function renderCatalog(){
+ const list=allQuestions(),word=$('findBank').value.trim(),level=Number($('filterBank').value);
+ const rows=list.filter(q=>(!level||depthOf(q)===level)&&[q.problem,q.ask,...q.givens,q.unit].some(t=>t.includes(word)));
+ $('foundBank').textContent='พบ '+rows.length+' จาก '+list.length+' ข้อ • แตะโจทย์เพื่อดูเฉลย';
+ $('allBank').innerHTML=rows.map((q,i)=>'<details><summary>'+(i+1)+'. '+depthOf(q)+' ขั้น • '+(q.mode==='decimal'?'ทศนิยม':'จำนวนนับ')+' • '+esc(q.problem)+'</summary><p>ถาม • '+esc(q.ask)+'</p><p>กำหนด • '+esc(q.givens.join(' / '))+'</p><b>'+esc(answerLine(q))+'</b></details>').join('');
+ $('allBank').scrollTop=0;
+}
+$('findBank').oninput=renderCatalog;
+$('filterBank').onchange=renderCatalog;
+const headersCSV=['รหัส','ขั้นตอน','ชนิดจำนวน','การคำนวณ','จำนวนที่ 1','จำนวนที่ 2','โจทย์','สิ่งที่ถาม','หน่วย','ข้อมูล 1','ข้อมูล 2','ข้อมูล 3','ข้อมูล 4','เฉลยตามลำดับ'];
+const csvRow=q=>[q.id,depthOf(q),q.mode==='decimal'?'ทศนิยม':'จำนวนนับ',LABELS[q.op],q.a,q.b,q.problem,q.ask,q.unit,...Array.from({length:4},(_,i)=>q.givens[i]||''),answerLine(q)];
+function csvCell(v){
+ const t=String(v);
+ return '"'+(/^[\s]*[=+@\-\t\r']/.test(t)?"'":"")+t.replaceAll('"','""')+'"';
+}
+$('export').onclick=()=>{
+ const csv=[headersCSV,...allQuestions().map(csvRow)].map(row=>row.map(csvCell).join(',')).join('\r\n');
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
+ a.download='barbew-questions.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+function importRows(source){
+ const rows=[];let row=[],text='',quoted=false;
+ const invalid=()=>{throw Error('ตรวจหัวตารางและข้อมูล CSV ให้ตรงกับไฟล์ที่ส่งออก')};
+ const data=source.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n')+'\n';
+ for(let i=0;i<data.length;i++){
+   const ch=data[i];
+   if(ch==='"'&&quoted&&data[i+1]==='"'){text+='"';i++;continue}
+   if(ch==='"'){quoted=!quoted;continue}
+   if(!quoted&&(ch===','||ch==='\n')){
+     row.push(text.replace(/^'/,''));text='';
+     if(ch==='\n'){if(row.length>1||row[0])rows.push(row);row=[]}
+   }else text+=ch;
+ }
+ if(quoted)invalid();
+ if(row.length||text)rows.push([...row,text]);
+ if(rows.shift()?.join(',')!==headersCSV.join(','))invalid();
+ const result=[];
+ const fixed=new Map([...levelBank(2),...levelBank(3)].map(q=>[q.id,csvRow(q).map(String)]));
+ for(const r of rows){
+   if(r.length!==headersCSV.length)invalid();
+   const [id,n,type,op,a,b,problem,ask,unit]=r;
+   if(n!=='1'||fixed.has(id)){
+     if(!fixed.has(id)||fixed.get(id).some((x,i)=>x!==r[i]))throw Error('ระดับ 2–3 เป็นโจทย์มาตรฐาน กรุณาคงข้อมูลเดิมไว้');
+     continue;
+   }
+   if(!['ทศนิยม','จำนวนนับ'].includes(type))invalid();
+   result.push({id,mode:type==='ทศนิยม'?'decimal':'integer',op:Object.keys(LABELS).find(k=>LABELS[k]===op),a:Number(a),b:Number(b),problem,ask,unit,givens:r.slice(9,13).filter(Boolean)});
+ }
+ return result;
+}
+
+$('import').addEventListener('change', async e => { const file = e.target.files[0]; if (!file) return; try { if (file.size > 3000000) throw Error('ไฟล์ต้องไม่เกิน 3 MB'); const questions = importRows(await file.text()); if ( !Array.isArray(questions) || !questions.length || questions.length > 1000 || new Set(questions.map(q => q?.id)).size !== questions.length || questions.some(q => typeof q?.id !== 'string' || !q.id || validateQuestion(q))) throw Error('ไฟล์คลังไม่ถูกต้อง กรุณาใช้ไฟล์ CSV ที่ส่งออกจากเกม'); if (!confirm(`นำเข้า ${questions.length} ข้อแทนคลัง 1 ขั้นตอนของครู? ควรส่งออกคลังเดิมสำรองก่อน`)) return; if (persist(questions)) { libraryList(null); loadEditor(bank[0]); $('library-status').textContent = `นำเข้าสำเร็จ ${bank.length} ข้อ เริ่มเกมใหม่เพื่อใช้คลังนี้`; } } catch (error) { $('library-status').textContent = error.message || 'นำเข้าไฟล์ไม่ได้'; } finally { e.target.value = ''; } });
 teamFields(); countBank(); if (storageIssue) $('setup-error').textContent = storageIssue;
 
 document.addEventListener('click',e=>{
