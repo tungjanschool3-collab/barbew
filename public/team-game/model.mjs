@@ -180,10 +180,46 @@ export function optionsFor(q, stage, random = Math.random) {
     correct = [{ text: q.ask, correct: true }];
     decoys = [...shuffle(closeGoals(q),random),...q.givens.map(f=>'ค่าที่กำหนดไว้ · '+f),...['สองเท่าของ','ครึ่งหนึ่งของ','สามเท่าของ','หนึ่งในสี่ของ','หนึ่งในสามของ','ร้อยละ 10 ของ','ร้อยละ 75 ของ','ห้าเท่าของ'].map(prefix=>prefix+q.ask)];
   } else {
-    correct = [{ text: `${fmt(q.a)} ${OPS[q.op]} ${fmt(q.b)} = ${fmt(answer)} ${q.unit}`, correct: true, op: q.op, value: answer }];
-    decoys = [];
-    for (const op of Object.keys(OPS)) if (op !== q.op) { const value = calculate(op, q.a, q.b); if (value > 0 && value <= 50 && Number.isInteger(value*10) && (q.mode==="decimal" || Number.isInteger(value)) && (op!=="div" || Number.isInteger(q.a/q.b)) && (op!=="mul" || Number.isInteger(q.b) && q.b<=10)) decoys.push({ text: `${fmt(q.a)} ${OPS[op]} ${fmt(q.b)} = ${fmt(value)} ${q.unit}`, op, value }); }
-    for (const delta of [1,-1,2,-2,5,-5,3,-3,4,-4,6,-6,8,-8]) { const value = round(answer + delta); if(value<=0 || value>50)continue; decoys.push({ text: `${fmt(q.a)} ${OPS[q.op]} ${fmt(q.b)} = ${fmt(value)} ${q.unit}`, op: q.op, value }); }
+    const tile=(a,b,op,value)=>({a,b,op,value,text:fmt(a)+' '+OPS[op]+' '+fmt(b)+' = '+fmt(value)+' '+q.unit})
+    correct=[{...tile(q.a,q.b,q.op,answer),correct:true}]
+    decoys=[]
+    // Make wrong models by varying the interpretation or a quantity, never
+    // by putting false arithmetic or a different result on an identical bar.
+    const used=new Set([answer])
+    function offer(a,b,op){
+      if(decoys.length>=7)return
+      a=round(a);b=round(b)
+      if(a<=0||b<=0||a>50||b>50)return
+      const value=calculate(op,a,b)
+      if(used.has(value)||value<=0||value>50)return
+      if(![a,b,value].every(n=>Number.isInteger(n*(q.mode==='integer'?1:10))))return
+      if(op==='div'&&(!Number.isInteger(value)||value<2||value>10||round(value*b)!==a))return
+      if(op==='mul'&&(!Number.isInteger(b)||b<2||b>10))return
+      if((op==='sub'||op==='add')&&Math.min(b,op==='add'?a:value)<.09*(op==='add'?value:a))return
+      if(q.unit==='ถุง'&&!Number.isInteger(value))return
+      used.add(value)
+      decoys.push(tile(a,b,op,value))
+    }
+    if(q.op==='add'||q.op==='sub')offer(q.a,q.b,q.op==='add'?'sub':'add')
+    for(let i=1;i<=50&&decoys.length<7;i++)for(const sign of [1,-1]){
+      const delta=i*sign
+      if(q.op==='div'){
+        const count=answer+delta
+        offer(count*q.b,q.b,'div')
+        if(count>=2)offer(q.a,round(q.a/count),'div')
+      }else{
+        const d=delta*(q.mode==='decimal' ? 0.1 : 1)
+        offer(q.a,q.b+(q.op==='mul'?delta:d),q.op)
+        offer(q.a+d,q.b,q.op)
+        if(q.mode==='decimal')offer(q.a+delta,q.b,q.op)
+      }
+    }
+    // A custom teacher question may have quantities outside the standard range.
+    for(let n=2;decoys.length<7&&n<=10;n++){
+      if(q.op==='div')offer(n,1,'div')
+      else if(q.op==='sub')offer(n+2,2,'sub')
+      else offer(1,n,q.op)
+    }
   }
   const texts = new Set(correct.map(c => c.text));
   decoys = decoys.map(c => typeof c === 'string' ? { text: c } : c).filter(c => { if ([...c.text.matchAll(/[0-9]+(?:\.[0-9]+)?/g)].some(m=>Number(m[0])>50)||texts.has(c.text)) return false; texts.add(c.text); return true; });

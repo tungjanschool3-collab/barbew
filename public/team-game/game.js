@@ -1,7 +1,7 @@
-import {levelBank} from './levels.mjs?v=levels15';
+import {levelBank} from './levels.mjs?v=audit17';
 import {initCloud,isTeacher,installReports,put,read} from './cloud.js?v=4';
 let restoring=false;
-import { OPS, LABELS, fmt, calculate, makeBank, upgradeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, roster, respondent, divideClass, individualRows } from './model.mjs?v=levels15';
+import { OPS, LABELS, fmt, calculate, makeBank, upgradeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, roster, respondent, divideClass, individualRows } from './model.mjs?v=audit17';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COLORS = ['#9bded5', '#ffc48b', '#c9b7f5', '#ffacc3'];
@@ -227,7 +227,7 @@ function miniBar(q, op) {
     const add=op==='add', split=260*(add?a/(a+b):1-b/a);
     const w=split;
     bar=block(5,w,blue)+block(5+w,260-w,red)+label(5+w/2,45,add?fmt(a):'?','white',w)+label(135+w/2,45,fmt(b),'white',260-w);
-    top=add?'รวม = ?':'ทั้งหมด '+fmt(a);
+    top=add?fmt(a)+' + '+fmt(b)+' = ?':'ทั้งหมด '+fmt(a)+' ลบ '+fmt(b);
   }else{
     const mul=op==='mul',count=mul?b:calculate('div',a,b);
     top=mul?'รวม = ?':'ทั้งหมด '+fmt(a);
@@ -256,7 +256,7 @@ function renderStage() {
     $('pick-hint').textContent=game.work.length?'ผลก่อนหน้า '+fmt(game.work.at(-1).value)+' '+game.q.steps[game.work.length-1].unit:'เลือกบาร์และคำตอบ';
   }
   document.querySelectorAll('.steps span').forEach((el, i) => { el.textContent=(i+1)+' · '+['โจทย์กำหนดอะไร','โจทย์ถามอะไร','คำตอบ'][order[i]]; el.className = i === step ? 'current' : i < step ? 'done' : ''; });
-  $('choices').innerHTML = game.options.map((o, i) => `<div class="tile-slot" id="slot-${o.id}"><button class="choice" data-id="${o.id}" style="--tile:${TILES[i]}" aria-pressed="false"><span class="tile-number" aria-hidden="true">${i + 1}</span>${game.stage === 2 ? miniBar(part, o.op) : ''}<span>${esc(o.text)}</span></button></div>`).join('');
+  $('choices').innerHTML = game.options.map((o, i) => `<div class="tile-slot" id="slot-${o.id}"><button class="choice" data-id="${o.id}" style="--tile:${TILES[i]}" aria-pressed="false"><span class="tile-number" aria-hidden="true">${i + 1}</span>${game.stage === 2 ? miniBar(o.a==null?part:o, o.op) : ''}<span>${esc(o.text)}</span></button></div>`).join('');
   $('choices').querySelectorAll('.choice').forEach(button => button.addEventListener('click', () => choose(button.dataset.id)));
   $('submit').textContent='ส่งคำตอบและตรวจ ✓'; $('submit').hidden = false; $('submit').disabled = false; $('continue').hidden = true; feedback('คุยกันในทีม แล้วเลือกคำตอบได้เลย'); startClock();
 }
@@ -285,7 +285,7 @@ function lessonBar(q){
   const a=fmt(q.a), b=fmt(q.b);
   const parts=[];
   function part(x,y,w,value,color){
-    const size=Math.min(40,Math.max(18,w/(.6*String(value).length+0.4)));
+    const size=Math.min(40,(w-5)/(.68*String(value).length+0.2));
     parts.push(`<g class="piece" opacity="0">
       <rect x="${40+x}" y="${y}" width="0" data-width="${w}" height="62" rx="8" fill="${color}" stroke="white" stroke-width="3"/>
       <text x="${40+x+w/2}" y="${y+44}" font-size="${size}" fill="white">${value}</text>
@@ -348,11 +348,11 @@ function explain(index=0){
   const more=chain&&index+1<chain.length;
   game.lessonNext=()=>{if(!more)return advance();stopClock();clearLesson();explain(index+1)};
   const a=fmt(q.a), b=fmt(q.b), result=fmt(calculate(q.op,q.a,q.b));
-  const why={
+  const why=q.why?esc(q.why):{
     add:'นำทั้งสองส่วนมาต่อกัน หาผลรวมด้วยการบวก',
     sub:'รู้ทั้งหมดและส่วนหนึ่ง หาส่วนที่เหลือด้วยการลบ',
     mul:'มี '+b+' ส่วนเท่ากัน ส่วนละ '+a+' หาทั้งหมดด้วยการคูณ',
-    div:q.b===.5 && q.unit==='ถุง' && q.problem.includes('กิโลกรัม')?'1 กิโลกรัม ได้ 2 ถุง ดังนั้น '+a+' กิโลกรัม คิดเป็น '+a+' × 2 ถุง':'แบ่ง '+a+' เป็นส่วนละ '+b+' หาจำนวนส่วนด้วยการหาร'
+    div:q.b===.5 && q.unit==='ถุง' && game.q.problem.includes('กิโลกรัม')?'1 กิโลกรัม ได้ 2 ถุง ดังนั้น '+a+' กิโลกรัม คิดเป็น '+a+' × 2 ถุง':'แบ่ง '+a+' เป็นส่วนละ '+b+' หาจำนวนส่วนด้วยการหาร'
   }[q.op];
   const panel=$('lesson');
   panel.innerHTML=`<section>
