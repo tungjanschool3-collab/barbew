@@ -37,6 +37,15 @@ function filteredBank() {
   return bank.map(q=>fitsClass(q)?q:basicBank.get(q.id))
     .filter(q=>q && q.mode===$('mode').value && ops.includes(q.op));
 }
+// An already cached setup page can load the new script during a rollout.
+if(!$('depth')){
+  const label=document.createElement('label'),select=document.createElement('select');
+  label.className='lesson-setting';
+  select.id='depth';
+  for(const n of [1,2,3])select.add(new Option(n+' ขั้นตอน',String(n)));
+  label.append('ระดับโจทย์',select);
+  $('setup-form').prepend(label);
+}
 $('depth').onchange=countBank;
 function countBank() { $('bank-count').textContent = `พร้อมเล่น ${filteredBank().length} ข้อ · คลังระดับนี้ ${$('depth').value==='1'?bank.length:160} ข้อ · เลขไม่เกิน 50 ทศนิยมไม่เกิน 1 ตำแหน่ง`; }
 function mascot(t, face = '•ᴗ•') { return `<div class="mascot-wrap" style="--team:${t.color}"><span class="hearts" aria-hidden="true">♥ ♥</span><div class="mascot"><span class="hat" aria-hidden="true">${HATS[t.hat]}</span><span class="face" aria-hidden="true">${face}</span><i aria-hidden="true"></i><i aria-hidden="true"></i></div><div class="pedestal"></div></div>`; }
