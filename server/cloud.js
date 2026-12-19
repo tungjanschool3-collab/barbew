@@ -5,7 +5,7 @@ export async function requestCloud(op, token, arg = {}, club = false) {
       (club === "studentJoin" ? "barb_student_join" : club === "liveWat" ? "barb_live_wat" : club === "monthly" ? "barb_monthly_time" : club === "attendance" ? "barb_member_time" : club === "reading"
         ? "barb_reading"
         : club
-          ? "barbew_club"
+          ? (op === "teamDelete" ? "barb_delete_match" : "barbew_club")
           : ["roster", "rotate"].includes(op)
             ? "barbew_accounts"
             : "barbew_v1"),

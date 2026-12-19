@@ -9,6 +9,13 @@ export async function teamStore(call,arg,fail,res){
   const who=await call('me',{})
   if(!who?.login)return fail(403,'กรุณาเข้าสู่ระบบสมาชิกอีกครั้ง')
   const {slot,data,rev}=arg
+  if(arg.action!==undefined){
+    if(!who.staff)return fail(403,'เฉพาะครูและ Admin')
+    if(arg.action!=='deleteMatch'||typeof slot!=='string'||!/^match-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(slot)
+      ||data!==undefined||![rev,arg.idTime].every(n=>Number.isSafeInteger(n)&&n>0))return fail(400,'ข้อมูลเกมไม่ถูกต้อง')
+    const deleted=await call('teamDelete',{id:docId(who.login,slot),match:slot.slice(6),ver:rev,idTime:arg.idTime})
+    return deleted===true?res.json({deleted:true}):fail(409,'ไม่พบเกมหรือข้อมูลเปลี่ยนไป กรุณาโหลดหน้าใหม่')
+  }
   const match=/^match-[a-f0-9-]{36}$/.test(slot)
   if(slot==='list'){
     const items=[]

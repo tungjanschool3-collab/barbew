@@ -430,3 +430,17 @@ header .showTools :is(a,button){
  #turn-label b{animation:turnIn .34s ease-out}
  @keyframes turnIn{from{transform:translateY(4px);opacity:.55}to{transform:none;opacity:1}}
 }
+
+#manageGames{margin:12px 0;padding:12px;border:1px solid #818cf880;border-radius:14px}
+#manageGames summary{font-weight:700;cursor:pointer}
+#gameList{max-height:36vh;overflow:auto}
+#gameList>div,#deleteGame>div{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0}
+#gameList>div{border-top:1px solid #818cf850}
+#gameList span,#deleteInfo{overflow-wrap:anywhere}
+#deleteGame{max-width:min(94vw,480px);background:#141934;color:white;padding:24px}
+#deleteInfo{padding:12px;background:#252d54;border-radius:12px}
+#deleteError{color:#ffadb7}
+#gameList button,#deleteGame button{flex:none;font-size:16px;padding:9px 16px;border-radius:12px;background:#ffe3e7;color:#8a102a}
+#deleteGame #deleteYes{background:#c21b3d;color:white}
+#deleteGame #deleteNo{background:#edf1ff;color:#172042}
+#deleteStatus{font-weight:bold}

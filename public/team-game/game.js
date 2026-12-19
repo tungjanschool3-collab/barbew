@@ -1,4 +1,4 @@
-import {initCloud,isTeacher,installReports,put,read} from './cloud.js?v=3';
+import {initCloud,isTeacher,installReports,put,read} from './cloud.js?v=4';
 let restoring=false;
 import { OPS, LABELS, fmt, calculate, makeBank, upgradeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, roster, respondent, divideClass, individualRows } from './model.mjs?v=cloud5';
 const $ = id => document.getElementById(id);

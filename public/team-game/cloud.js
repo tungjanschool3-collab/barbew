@@ -41,6 +41,7 @@ async function flush(){
       current.pendingIds=[]
       if(current===item){pending.delete(k);current.dirty=false}
       store(k)
+      if(k.startsWith('match-'))window.dispatchEvent(new Event('match-synced'))
     }
     tell('✓ บันทึกในคลังแล้ว')
   }catch(e){
@@ -93,8 +94,62 @@ export function installReports(){
   const escape=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
   const table=rows=>'<div class="tableScroll"><table>'+rows.map((r,i)=>'<tr>'+r.map(v=>i?'<td>'+escape(v)+'</td>':'<th>'+escape(v)+'</th>').join('')+'</tr>').join('')+'</table></div>'
   let sheets=[]
+  const panel=el('manageGames'),confirmBox=el('deleteGame'),ok=el('deleteYes'),cancel=el('deleteNo')
+  const describe=g=>[g.room,g.date,g.teams.map(t=>t.name+' ('+t.score+' ดาว)').join(' / '),g.teams.reduce((n,t)=>n+t.turns,0)+' ตา','#'+g.id.slice(0,8)].join(' · ')
+  cancel.onclick=()=>confirmBox.close()
+  confirmBox.oncancel=e=>{if(ok.disabled)e.preventDefault()}
+  function ask(g){
+    const key='match-'+g.id,item=state.get(key)
+    if(!teacher||item?.data!==g||item.dirty)return
+    el('deleteInfo').textContent=describe(g)
+    el('deleteError').textContent=''
+    ok.onclick=async()=>{
+      if(ok.disabled)return
+      ok.disabled=cancel.disabled=true
+      ok.textContent='กำลังลบ…'
+      try{
+        const result=await request(key,{action:'deleteMatch',rev:item.rev,idTime:g.idTime})
+        if(result.deleted!==true)throw Error()
+        state.delete(key)
+        try{localStorage.removeItem(prefix+key)}catch{tell('โปรดโหลดข้อมูลใหม่')}
+        confirmBox.close()
+        rooms()
+        draw()
+        el('deleteStatus').textContent='ลบเกม #'+g.id.slice(0,8)+' แล้ว'
+      }catch(e){
+        el('deleteError').textContent=e.status?e.message:'ยังยืนยันผลไม่ได้ โปรดตรวจการเชื่อมต่อและโหลดใหม่'
+      }finally{
+        ok.disabled=cancel.disabled=false
+        ok.textContent='ลบถาวร'
+      }
+    }
+    confirmBox.showModal()
+    cancel.focus()
+  }
+  function rooms(){
+    const before=filter.value
+    filter.replaceChildren(new Option('ทุกห้อง',''),...[...new Set(historyList().map(g=>g.room))].map(x=>new Option(x,x)))
+    if(before&&historyList().some(g=>g.room===before))filter.value=before
+  }
+  window.addEventListener('match-synced',()=>{if(modal.open)draw()})
   function draw(){
     const games=historyList().filter(g=>!filter.value||g.room===filter.value)
+    panel.hidden=!teacher||!games.length
+    const list=el('gameList')
+    list.replaceChildren()
+    const q=el('whoFilter').value.trim()
+    if(teacher)for(const g of games){
+      if(q&&!g.teams.some(t=>t.members?.some(n=>String(n).includes(q))||t.history?.some(h=>h.player?.includes(q))))continue
+      const row=document.createElement('div'),label=document.createElement('span'),btn=document.createElement('button')
+      label.textContent=describe(g)
+      const item=state.get('match-'+g.id)
+      btn.disabled=item?.data!==g||item.dirty||!item.rev
+      btn.textContent=btn.disabled?'รอซิงก์':'ลบเกม'
+      btn.onclick=()=>ask(g)
+      row.append(label,btn)
+      list.append(row)
+    }
+    if(!list.childElementCount)list.textContent='ไม่พบเกมที่ตรงกับชื่อ'
     const report=summary(games)
     const names=report.students.filter(r=>r.name.includes(el('whoFilter').value.trim()))
     const teams=games.flatMap(g=>g.teams.map(t=>[g.date,g.room,t.name,t.score,t.correct,t.turns,t.correct?Number((t.ms/t.correct/1000).toFixed(3)):'–',g.winners.includes(t.name)?'ชนะ':'']))
@@ -110,7 +165,9 @@ export function installReports(){
   filter.onchange=draw
   el('whoFilter').oninput=draw
   el('archiveOpen').onclick=el('winnerStats').onclick=()=>{
-    filter.replaceChildren(new Option('ทุกห้อง',''),...[...new Set(historyList().map(g=>g.room))].map(x=>new Option(x,x)))
+    filter.value=''
+    rooms()
+    el('deleteStatus').textContent=''
     el('whoFilter').value=''
     draw();modal.showModal()
   }
