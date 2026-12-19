@@ -42,6 +42,12 @@ function originalBank() {
 function revised(q,i,legacy=false) {
   const decimal=q.mode==='decimal';
   const [a,b]=[fmt(q.a),fmt(q.b)];
+  if(q.unit==='เซนติเมตร'&&!legacy){
+    const add=q.op==='add';
+    const givens=['ต้นกล้าสูง '+a+' เซนติเมตร',(add?'มะลิสูง ':'มะลิเตี้ยกว่าต้นกล้า ')+b+' เซนติเมตร'];
+    const problem='ในภาพวาด '+givens.join(' ')+(add?' ต้นกล้ากับมะลิมีความสูงรวมกันกี่เซนติเมตร':' มะลิสูงกี่เซนติเมตร');
+    return {...q,problem,givens,ask:add?'ความสูงรวมของต้นกล้ากับมะลิ':'ความสูงของมะลิ'};
+  }
   if(q.op==='add'){
     if(q.unit==='เมตร')return {...q,givens:q.problem.match(/\S+มีเชือก [\d.]+ เมตร/g)};
     if(q.unit==='บาท'){
@@ -130,7 +136,7 @@ function closeFacts(q) {
       const n = Number(m[0].replaceAll(',',''));
       const replace = v => prefix + v + fact.slice(m.index + m[0].length);
       const i = values.indexOf(fmt(n));
-      if (!fact.includes('สูงน้อยกว่า') && !(fact.endsWith(" ถุง") && !Number.isInteger(Number(values[1-i]))) && i >= 0 && values[1-i] !== values[i]) swapped.push(replace(values[1-i]));
+      if (!/สูงน้อยกว่า|เตี้ยกว่า/.test(fact) && !(fact.endsWith(" ถุง") && !Number.isInteger(Number(values[1-i]))) && i >= 0 && values[1-i] !== values[i]) swapped.push(replace(values[1-i]));
       const step = Number.isInteger(n) ? 1 : m[0].split('.')[1]?.length === 2 ? .01 : .1;
       for (const d of [1,-1,2,-2,3,4,5,6,7,8]) if(n+d*step>0 && n+d*step<100) near.push(replace(fmt(n+d*step)));
     }
@@ -161,6 +167,7 @@ function closeGoals(q){
   }
   if(q.unit==='เซนติเมตร'){
     const x=one.split('สูง')[0],y=two.split(/สูง|เตี้ย/)[0];
+    if(x==='ต้นกล้า'&&y==='มะลิ')return ['ความสูงของต้นกล้า','ความสูงของมะลิ','ความสูงรวมของต้นกล้ากับมะลิ','ผลต่างระหว่างความสูงของต้นกล้ากับมะลิ','ความสูงเฉลี่ยของทั้งสองคน','ครึ่งหนึ่งของความสูงของต้นกล้า','2 เท่าของความสูงของมะลิ','2 เท่าของความสูงของต้นกล้า'].filter(t=>t!==q.ask);
     return ['ความสูงของ'+x,'ความสูงของ'+y,'ความสูงรวมของทั้งสองตัว','ผลต่างของความสูงทั้งสองตัว','ความสูงเฉลี่ยของทั้งสองตัว','ความสูงของ'+x+' เมื่อต่อฐานสูง 2 เซนติเมตร','ความสูงของ'+y+' เมื่อต่อฐานสูง 3 เซนติเมตร','ครึ่งหนึ่งของความสูงของ'+x].filter(t=>t!==q.ask);
   }
   const [first,second,total,unit]=q.unit==='เมตร'?

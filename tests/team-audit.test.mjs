@@ -20,19 +20,23 @@ test('reconstruct all operations from story quantities and check each tile indep
   assert.equal(q.unit,unit)
   const facts=optionsFor(q,0)
   const asks=optionsFor(q,1)
+  if(unit==="เซนติเมตร"){
+    assert.match(text,/ในภาพวาด ต้นกล้าสูง .* มะลิ/)
+    assert.doesNotMatch([text,...facts.map(t=>t.text),...asks.map(t=>t.text)].join(" "),/ตุ๊กตา|ทั้งสองตัว|ปอนด์|ใบบัว|นัท|ก้อน/)
+  }
   assert.deepEqual(asks.filter(o=>o.correct).map(o=>o.text),[q.ask])
   assert.equal(facts.filter(o=>o.correct).length,nums.length)
   assert.deepEqual(q.givens.map(t=>Number(t.match(/\d+(?:\.\d+)?/)[0])),nums)
   for(const t of facts.filter(o=>!o.correct)){
    assert(!q.givens.includes(t.text))
    assert.doesNotMatch(t.text,/ซื้อเพิ่มข้าวสาร|ต่อเชือกเพิ่มใช้/)
-   if(t.text.includes("สูงน้อยกว่า"))assert(Number(t.text.match(/\d+(?:\.\d+)?/)[0])<q.a)
+   if(/สูงน้อยกว่า|เตี้ยกว่า/.test(t.text))assert(Number(t.text.match(/\d+(?:\.\d+)?/)[0])<q.a)
    if(t.text.endsWith(' ถุง'))assert(!/\d\.\d/.test(t.text))
   }
   let ops,units
   if(!many){
    if(text.includes('แต่ละถุงหนัก'))nums.reverse()
-   ops=[unit==='ถุง'?'div':text.includes('แต่ละถุงหนัก')?'mul':/เหลือ|สูงน้อยกว่า/.test(text)?'sub':'add']
+   ops=[unit==='ถุง'?'div':text.includes('แต่ละถุงหนัก')?'mul':/เหลือ|สูงน้อยกว่า|เตี้ยกว่า/.test(text)?'sub':'add']
   }else if(unit==='บาท'){
    ops=text.includes('ค่าห่อ')?['sub','add','mul']:['sub','mul']
    units=ops.map(o=>o==='mul'?'บาท':'บาทต่อถุง')
