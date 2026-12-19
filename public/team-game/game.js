@@ -533,8 +533,61 @@ function tone(freq, seconds, delay = 0, volume = .14) {
   osc.connect(gain); gain.connect(volume===.012 ? audio.destination : effectBus()); osc.start(now); osc.stop(now + seconds + .03);
 }
 function sound(type) { const notes = type === 'wrong' ? [330, 260] : type === 'tap' ? [660] : type === 'win' ? [523, 659, 784, 1046] : [523, 659, 784]; notes.forEach((n, i) => tone(n, .2, i * .12)); }
+let stopRally=null;
+$('track')?.addEventListener('change',syncMusic);
+function playRally(ctx){
+  const mix=ctx.createGain();
+  mix.gain.value=.065;
+  mix.connect(ctx.destination);
+  const drums=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.1),ctx.sampleRate);
+  const noise=drums.getChannelData(0);
+  for(let i=0;i<noise.length;i++)noise[i]=Math.random()*2-1;
+  function note(time,type,hz,level,length){
+    const env=ctx.createGain(),src=type==='hat'?ctx.createBufferSource():ctx.createOscillator();
+    if(type==='hat'){
+      src.buffer=drums;
+      const hp=ctx.createBiquadFilter();
+      hp.type='highpass';hp.frequency.value=5800;src.connect(hp);hp.connect(env);
+    }else{
+      src.type=type==='kick'?'sine':type;
+      src.frequency.setValueAtTime(hz,time);
+      if(type==='kick')src.frequency.exponentialRampToValueAtTime(49,time+.09);
+      src.connect(env);
+    }
+    env.gain.setValueAtTime(0,time);
+    env.gain.linearRampToValueAtTime(level,time+.006);
+    env.gain.exponentialRampToValueAtTime(.0001,time+length);
+    env.connect(mix);src.start(time);src.stop(time+length+.01);
+  }
+  const roots=[48,45,41,43,48,45,41,43];
+  const hook=[[76,0,79,81,0,79,76,0],[72,76,0,81,84,0,81,0],
+    [77,0,81,0,79,77,0,72],[74,0,0,79,0,74,76,0],
+    [76,79,0,84,0,83,79,0],[81,0,76,72,0,76,81,0],
+    [77,81,0,84,0,81,79,77],[74,0,79,0,83,0,0,0]];
+  let next=ctx.currentTime+.02,step=0;
+  const freq=m=>440*2**((m-69)/12);
+  function schedule(){
+    if(ctx.state!=='running')return;
+    if(next<ctx.currentTime)next=ctx.currentTime+.01;
+    while(next<ctx.currentTime+.11){
+      const rush=$('arena').classList.contains('rush')&&!$('arena').hidden;
+      const i=step%8,bar=Math.floor(step/8)%8,pitch=hook[bar][i];
+      if(i%2===0)note(next,'kick',148,.86,.16);
+      if(i%2||rush)note(next,'hat',0,i%2?.24:.12,.055);
+      if([0,3,4,6].includes(i))note(next,'triangle',freq(roots[bar]+(i===6?7:0)),.66,.22);
+      if(pitch)note(next,'triangle',freq(pitch),rush?.2:.38,.27);
+      step++;next+=30/(rush?150:132);
+    }
+  }
+  schedule();
+  const timer=setInterval(schedule,35);
+  return ()=>{clearInterval(timer);mix.gain.setTargetAtTime(0,ctx.currentTime,.012);setTimeout(()=>mix.disconnect(),120)};
+}
+
 function syncMusic() {
+  stopRally?.();stopRally=null;
   clearInterval(melodyTimer); melodyTimer = null; if (!musicOn || game?.finished || game?.paused || document.hidden || $('teacher-dialog').open) return;
+  if($('track')?.value==='rally'){stopRally=playRally(audio);return}
   const melody = [523, 659, 784, 659, 587, 698, 880, 698, 523, 659, 784, 1046, 880, 784, 659, 587];
   melodyTimer = setInterval(() => tone(melody[noteIndex++ % melody.length], .33, 0, .012), 450);
 }
