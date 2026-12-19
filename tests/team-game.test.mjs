@@ -2,6 +2,18 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBank, validateQuestion, optionsFor, assess, earnPoint, calculate } from '../public/team-game/model.mjs';
 const bank = makeBank();
+test('2–3 step games keep 8 prompts and 8 facts, with 6 options per calculation',async()=>{
+  const {levelBank}=await import('../public/team-game/levels.mjs');
+  for(const depth of [2,3]) for(const q of levelBank(depth)){
+    for(const stage of [0,1])assert.equal(optionsFor(q,stage).length,8,q.id);
+    for(const part of q.steps){
+      const tiles=optionsFor(part,2);
+      assert.equal(tiles.length,6,q.id);
+      assert.equal(new Set(tiles.map(t=>t.text)).size,6,q.id);
+      assert.equal(tiles.filter(t=>t.correct).length,1,q.id);
+    }
+  }
+});
 test('160 valid one-step questions: 20 per operation in each number mode', () => {
   assert.equal(bank.length, 160); assert.equal(new Set(bank.map(q => q.id)).size, 160);
   assert.equal(new Set(bank.map(q => q.problem)).size, 160);
@@ -9,10 +21,10 @@ test('160 valid one-step questions: 20 per operation in each number mode', () =>
   for (const q of bank) assert.equal(validateQuestion(q), '', q.id);
   assert.equal(calculate('add',154.25,124.3),278.55);
 });
-test('every question has eight unique answer tiles and exactly the required correct selections', () => {
+test('every question has eight ask/fact tiles and six answer tiles and exactly the required correct selections', () => {
   for (const q of bank) for (let stage=0;stage<3;stage++) {
     const options = optionsFor(q,stage), correct = options.filter(o => o.correct).map(o => o.id);
-    assert.equal(options.length,8,q.id); assert.equal(new Set(options.map(o=>o.text)).size,8);
+    assert.equal(options.length,stage===2?6:8,q.id); assert.equal(new Set(options.map(o=>o.text)).size,options.length);
     assert.equal(correct.length, stage===0?q.givens.length:1);
     assert.equal(assess(options,correct).correct,true);
     assert.equal(assess(options,[]).correct,false);

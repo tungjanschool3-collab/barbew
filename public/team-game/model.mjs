@@ -223,7 +223,7 @@ export function optionsFor(q, stage, random = Math.random) {
   }
   const texts = new Set(correct.map(c => c.text));
   decoys = decoys.map(c => typeof c === 'string' ? { text: c } : c).filter(c => { if ([...c.text.matchAll(/[0-9]+(?:\.[0-9]+)?/g)].some(m=>Number(m[0])>50)||texts.has(c.text)) return false; texts.add(c.text); return true; });
-  return shuffle([...correct, ...(decoys).slice(0, 8 - correct.length)], random).map((c, i) => ({ ...c, id: `tile-${i}`, correct: !!c.correct }));
+  return shuffle([...correct, ...decoys.slice(0, (stage === 2 ? 6 : 8) - correct.length)], random).map((c, i) => ({ ...c, id: `tile-${i}`, correct: !!c.correct }));
 }
 export function assess(options, selected, removed = []) {
   const picked = new Set(selected), gone = new Set(removed);

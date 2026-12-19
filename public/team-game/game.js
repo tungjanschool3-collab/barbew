@@ -1,7 +1,7 @@
-import {levelBank} from './levels.mjs?v=audit17';
+import {levelBank} from './levels.mjs?v=focus18';
 import {initCloud,isTeacher,installReports,put,read} from './cloud.js?v=4';
 let restoring=false;
-import { OPS, LABELS, fmt, calculate, makeBank, upgradeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, roster, respondent, divideClass, individualRows } from './model.mjs?v=audit17';
+import { OPS, LABELS, fmt, calculate, makeBank, upgradeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, roster, respondent, divideClass, individualRows } from './model.mjs?v=focus18';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COLORS = ['#9bded5', '#ffc48b', '#c9b7f5', '#ffacc3'];
@@ -88,7 +88,17 @@ function timeout() {
   finishTurn(false,'หมดเวลา');
 }
 // Keep stage IDs stable across saved games, reports and Excel.
-const stageOrder=()=>game.askFirst?[1,0,2]:[0,1,2];
+const onlyStages = new Map([['ask-only',1],['facts-only',0],['answer-only',2]]);
+const stageOrder=()=>onlyStages.has(game.playOrder)
+  ? [onlyStages.get(game.playOrder)] : game.askFirst?[1,0,2]:[0,1,2];
+function updatePlaySettings(){
+  const single=onlyStages.get($('play-order').value);
+  for(const id of ['draw-mode','lesson-mode']){
+    $(id).closest('label').hidden=single===0||single===1;
+  }
+}
+$('play-order').addEventListener('change',updatePlaySettings);
+updatePlaySettings();
 function dealRound() {
   const dealt=game.deal();
   game.round++;
@@ -132,7 +142,8 @@ function advance(){
   if(result){showWinner(result);return}
   if(++game.active===game.teams.length){
     game.active=0;
-    if(game.stage===2)dealRound();else game.stage=stageOrder()[stageOrder().indexOf(game.stage)+1];
+    const order=stageOrder(), next=order[order.indexOf(game.stage)+1];
+    if(next===undefined) dealRound(); else game.stage=next;
   }
   nextQuestion();
 }
@@ -250,12 +261,12 @@ function renderStage() {
   game.lastBeep=null; game.options = restoring ? game.options : optionsFor(part, game.stage); game.selected = []; game.removed = []; game.locked = false;
   const titles=['โจทย์กำหนดอะไรบ้าง?', 'โจทย์ถามอะไร?', 'คำตอบ · เลือกบาร์และประโยคสัญลักษณ์'];
   const order=stageOrder(),step=order.indexOf(game.stage);
-  $('stage-title').textContent = (step+1)+'. '+titles[game.stage]; $('pick-hint').textContent = game.stage === 0 ? `เลือกให้ครบ ${game.q.givens.length} แผ่น แล้วกดส่ง` : 'เลือก 1 แผ่น แล้วกดส่ง';
+  $('stage-title').textContent = (order.length===1?'':(step+1)+'. ')+titles[game.stage]; $('pick-hint').textContent = game.stage === 0 ? `เลือกให้ครบ ${game.q.givens.length} แผ่น แล้วกดส่ง` : 'เลือก 1 แผ่น แล้วกดส่ง';
   if(game.stage===2&&game.q.steps){
-    $('stage-title').textContent='3. คำนวณ '+(game.work.length+1)+'/'+game.q.steps.length+' · '+part.goal;
+    $('stage-title').textContent=(order.length===1?'':'3. ')+'คำนวณ '+(game.work.length+1)+'/'+game.q.steps.length+' · '+part.goal;
     $('pick-hint').textContent=game.work.length?'ผลก่อนหน้า '+fmt(game.work.at(-1).value)+' '+game.q.steps[game.work.length-1].unit:'เลือกบาร์และคำตอบ';
   }
-  document.querySelectorAll('.steps span').forEach((el, i) => { el.textContent=(i+1)+' · '+['โจทย์กำหนดอะไร','โจทย์ถามอะไร','คำตอบ'][order[i]]; el.className = i === step ? 'current' : i < step ? 'done' : ''; });
+  document.querySelectorAll('.steps span').forEach((el, i) => { el.hidden=i>=order.length; if(el.hidden)return; el.textContent=(i+1)+' · '+['โจทย์กำหนดอะไร','โจทย์ถามอะไร','คำตอบ'][order[i]]; el.className = i === step ? 'current' : i < step ? 'done' : ''; });
   $('choices').innerHTML = game.options.map((o, i) => `<div class="tile-slot" id="slot-${o.id}"><button class="choice" data-id="${o.id}" style="--tile:${TILES[i]}" aria-pressed="false"><span class="tile-number" aria-hidden="true">${i + 1}</span>${game.stage === 2 ? miniBar(o.a==null?part:o, o.op) : ''}<span>${esc(o.text)}</span></button></div>`).join('');
   $('choices').querySelectorAll('.choice').forEach(button => button.addEventListener('click', () => choose(button.dataset.id)));
   $('submit').textContent='ส่งคำตอบและตรวจ ✓'; $('submit').hidden = false; $('submit').disabled = false; $('continue').hidden = true; feedback('คุยกันในทีม แล้วเลือกคำตอบได้เลย'); startClock();
@@ -490,7 +501,7 @@ function start(e) {
   if (!Number.isInteger(target) || target < 1 || target > 20) return;
   if(read('active') && !game?.finished && !confirm('เริ่มใหม่แทนเกมที่ยังไม่จบหรือไม่?'))return;
   $('continueGame').hidden=true;
-  stopClock(); game = { id:crypto.randomUUID(), pool, room:$("room-name").value.trim()||"ไม่ระบุห้อง", teams, target, pace:$('lesson-mode').value, seconds: Number($('seconds').value), deal:createDealer(pool,teams.length), active: 0, askFirst:$('play-order').value==='ask', stage: 0, round: 0, paused: false, locked: false, finished: false };
+  stopClock(); game = { id:crypto.randomUUID(), pool, room:$("room-name").value.trim()||"ไม่ระบุห้อง", teams, target, pace:$('lesson-mode').value, seconds: Number($('seconds').value), deal:createDealer(pool,teams.length), active: 0, playOrder:$('play-order').value, askFirst:$('play-order').value==='ask', stage: 0, round: 0, paused: false, locked: false, finished: false };
   $('setup').hidden = true; $('winner').hidden = true; $('arena').hidden = false; $('setup-error').textContent = ''; nextQuestion(); syncMusic(); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function toSetup() { put("active",null);stopClock(); clearLesson(); game = null; $('setup').hidden = false; $('arena').hidden = true; $('winner').hidden = true; $('pause-overlay').hidden = true; countBank(); syncMusic(); }
@@ -756,7 +767,7 @@ function checkpoint(){
   const {id,teams,target,room,pace,seconds,active,stage,round,hits,questions,options,selected,locked,lastLap,pool}=game
   const elapsed=game.elapsed+(game.paused?0:performance.now()-game.began)
   const remaining=game.paused?game.remaining:Math.max(0,game.deadline-performance.now())
-  put('active',{work:game.work,askFirst:!!game.askFirst,id,teams,target,room,pace,seconds,active,stage,round,hits,questions,options,selected,locked,lastLap,pool,elapsed,remaining,dealer:game.deal.state()})
+  put('active',{work:game.work,playOrder:game.playOrder,askFirst:!!game.askFirst,id,teams,target,room,pace,seconds,active,stage,round,hits,questions,options,selected,locked,lastLap,pool,elapsed,remaining,dealer:game.deal.state()})
 }
 function restoreGame(){
   const saved=read('active')
@@ -766,7 +777,8 @@ function restoreGame(){
     game={...structuredClone(saved),deal:createDealer(saved.pool,saved.teams.length,Math.random,structuredClone(saved.dealer))}
     $('setup').hidden=$('winner').hidden=$('continueGame').hidden=true
     $('arena').hidden=false
-    $('play-order').value=game.askFirst?'ask':'facts'
+    $('play-order').value=game.playOrder || (game.askFirst?'ask':'facts')
+    updatePlaySettings()
     $('team-count').value=game.teams.length
     $('target').value=game.target
     $('seconds').value=game.seconds

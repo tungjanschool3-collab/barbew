@@ -1,4 +1,4 @@
-import {calculate,fmt} from './model.mjs?v=audit17'
+import {calculate,fmt} from './model.mjs?v=focus18'
 
 // The operation filter describes the last calculation. Each preceding result
 // supplies the left operand of the following calculation.
