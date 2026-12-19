@@ -64,9 +64,7 @@ function clockView() {
   $('arena').style.setProperty('--time',game.seconds ? remaining/game.seconds*100+'%' : '100%');
   if(rush && game.lastBeep!==remaining){
     game.lastBeep=remaining;
-    const pitch=660+(5-remaining)*110;
-    tone(pitch,.24,0,.22);
-    if(remaining<=3)tone(pitch*1.25,.16,.21,.18);
+    beep(remaining);
   }
   $('clock').classList.toggle('urgent', !!game.seconds && remaining <= 10);
 }
@@ -526,16 +524,21 @@ document.addEventListener('visibilitychange',()=>{
   if(!document.hidden && audio && audio.state!=='running')audio.resume().catch(()=>{});
 });
 
-function tone(freq, seconds, delay = 0, volume = .14) {
-  if (!$('effects').matches('[aria-pressed=true]') && volume !== .012 || !audio) return;
+function beep(remaining,output){
+  const pitch=660+(5-remaining)*110;
+  tone(pitch,.24,0,.22,output);
+  if(remaining<=3)tone(pitch*1.25,.16,.21,.18,output);
+}
+function tone(freq, seconds, delay = 0, volume = .14, output) {
+  if (!output && !$('effects').matches('[aria-pressed=true]') && volume !== .012 || !audio) return;
   const osc = audio.createOscillator(), gain = audio.createGain(), now = audio.currentTime + delay;
   osc.type = 'sine'; osc.frequency.value = freq; gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(volume, now + .025); gain.gain.exponentialRampToValueAtTime(.001, now + seconds);
-  osc.connect(gain); gain.connect(volume===.012 ? audio.destination : effectBus()); osc.start(now); osc.stop(now + seconds + .03);
+  osc.connect(gain); gain.connect(output || (volume===.012 ? audio.destination : effectBus())); osc.start(now); osc.stop(now + seconds + .03);
 }
-function sound(type) { const notes = type === 'wrong' ? [330, 260] : type === 'tap' ? [660] : type === 'win' ? [523, 659, 784, 1046] : [523, 659, 784]; notes.forEach((n, i) => tone(n, .2, i * .12)); }
+function sound(type,output) { const notes = type === 'wrong' ? [330, 260] : type === 'tap' ? [660] : type === 'win' ? [523, 659, 784, 1046] : [523, 659, 784]; notes.forEach((n, i) => tone(n, .2, i * .12,.14,output)); }
 let stopRally=null;
 $('track')?.addEventListener('change',syncMusic);
-function playRally(ctx){
+function playRally(ctx,preview=false){
   const mix=ctx.createGain();
   mix.gain.value=.065;
   mix.connect(ctx.destination);
@@ -570,7 +573,7 @@ function playRally(ctx){
     if(ctx.state!=='running')return;
     if(next<ctx.currentTime)next=ctx.currentTime+.01;
     while(next<ctx.currentTime+.11){
-      const rush=$('arena').classList.contains('rush')&&!$('arena').hidden;
+      const rush=!preview&&$('arena').classList.contains('rush')&&!$('arena').hidden;
       const i=step%8,bar=Math.floor(step/8)%8,pitch=hook[bar][i];
       if(i%2===0)note(next,'kick',148,.86,.16);
       if(i%2||rush)note(next,'hat',0,i%2?.24:.12,.055);
@@ -586,7 +589,7 @@ function playRally(ctx){
 
 function syncMusic() {
   stopRally?.();stopRally=null;
-  clearInterval(melodyTimer); melodyTimer = null; if (!musicOn || game?.finished || game?.paused || document.hidden || $('teacher-dialog').open) return;
+  clearInterval(melodyTimer); melodyTimer = null; if (!musicOn || $('soundLab').open || $('endCard').open || game?.finished || game?.paused || document.hidden || $('teacher-dialog').open) return;
   if($('track')?.value==='rally'){stopRally=playRally(audio);return}
   const melody = [523, 659, 784, 659, 587, 698, 880, 698, 523, 659, 784, 1046, 880, 784, 659, 587];
   melodyTimer = setInterval(() => tone(melody[noteIndex++ % melody.length], .33, 0, .012), 450);
@@ -613,7 +616,87 @@ $('fullscreen').addEventListener('click',async()=>{
 
 $('setup-form').addEventListener('submit', start); $('team-count').addEventListener('change', teamFields); $('mode').addEventListener('change', countBank); document.querySelectorAll('[name=op]').forEach(el => el.addEventListener('change', countBank));
 $('submit').addEventListener('click', submit); $('pause').addEventListener('click', pause); $('resume').addEventListener('click', resume);
-$('end').addEventListener('click', () => { pause(); if (confirm('จบเกมนี้และกลับไปตั้งค่าใหม่? คะแนนเกมนี้จะเริ่มใหม่')) toSetup(); else resume(); });
+let wasPlaying=false,previewBus,stopSong,labTimer,labId=0;
+function interruptFor(card){
+  wasPlaying=!!game&&!game.finished&&!game.paused;
+  if(wasPlaying)pause();
+  card.showModal();
+  syncMusic();
+}
+function returnToPlay(){
+  if(wasPlaying && !document.hidden)resume();else syncMusic();
+  wasPlaying=false;
+}
+$('end').onclick=()=>interruptFor($('endCard'));
+$('keepGame').onclick=()=>$('endCard').close();
+$('leaveGame').onclick=()=>$('endCard').close('end');
+$('endCard').onclose=()=>{
+  if($('endCard').returnValue==='end'){
+    $('endCard').returnValue='';
+    wasPlaying=false;toSetup();
+  }else returnToPlay();
+};
+function stopSample(message='หยุดเสียงแล้ว'){
+  labId++;
+  clearTimeout(labTimer);
+  stopSong?.();stopSong=null;
+  previewBus?.disconnect();previewBus=null;
+  $('labStop').disabled=true;
+  $('labStatus').textContent=message;
+  for(const b of document.querySelectorAll('[data-sample]'))b.setAttribute('aria-pressed','false');
+}
+function openLab(){
+  unlockSound();
+  interruptFor($('soundLab'));
+  stopSample('ทดสอบได้แม้ปิดเสียงในเกม');
+}
+$('testSound').onclick=openLab;
+$('labClose').onclick=()=>$('soundLab').close();
+$('labStop').onclick=()=>stopSample();
+$('soundLab').onclose=()=>{stopSample();returnToPlay()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('soundLab').open)stopSample()});
+for(const b of document.querySelectorAll('[data-sample]')){
+  b.onclick=async()=>{
+    stopSample('กำลังเปิดเสียง…');
+    const id=labId,type=b.dataset.sample;
+    $('labStop').disabled=false;
+    b.setAttribute('aria-pressed','true');
+    try{
+      unlockSound();
+      if(!audio)throw Error();
+      if(audio.state!=='running'){
+        labTimer=setTimeout(()=>{if(id===labId)stopSample('แตะอีกครั้งเพื่อเปิดเสียงใน Safari')},2500);
+        await audio.resume();
+        if(id!==labId)return;
+        clearTimeout(labTimer);
+      }
+      if(audio.state!=='running')throw Error();
+      const done=()=>stopSample('เล่นจบแล้ว • แตะเพื่อฟังอีกครั้ง');
+      if(type==='music'){
+        $('labStatus').textContent='♫ ลุ้นดาว • ตัวอย่าง 15 วินาที';
+        stopSong=playRally(audio,true);
+        labTimer=setTimeout(done,15000);
+      }else{
+        previewBus=audio.createGain();previewBus.connect(effectBus());
+        if(type==='clock'){
+          let n=5;
+          const tick=()=>{
+            if(!n)return done();
+            $('labStatus').textContent='⏱ '+n+' วินาที';
+            beep(n--,previewBus);
+            labTimer=setTimeout(tick,1000);
+          };
+          tick();
+        }else{
+          $('labStatus').textContent=type==='correct'?'✓ ตอบถูก':'× ตอบผิด';
+          sound(type,previewBus);
+          labTimer=setTimeout(done,750);
+        }
+      }
+    }catch{if(id===labId)stopSample('เปิดเสียงไม่ได้ ลองเปิดเกมใน Safari แล้วแตะใหม่')}
+  };
+}
+
 $('again').addEventListener('click', () => start()); $('back-setup').addEventListener('click', toSetup);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); syncMusic(); });
 function libraryList(selected = editId) {
@@ -699,7 +782,7 @@ $('import').addEventListener('change', async e => { const file = e.target.files[
 teamFields(); countBank(); if (storageIssue) $('setup-error').textContent = storageIssue;
 
 document.addEventListener('click',e=>{
-  if(!e.target.closest('button,input,select,label'))return;
+  if(e.target.closest('.popCard,#testSound')||!e.target.closest('button,input,select,label'))return;
   const toggle=$('effects');
   if(e.target.closest('#effects')){
     const on=toggle.getAttribute('aria-pressed')!=='true';
