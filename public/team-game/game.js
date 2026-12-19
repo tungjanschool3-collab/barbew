@@ -1,14 +1,14 @@
-import {levelBank} from './levels.mjs?v=focus18';
+import {defaults,restoreBank,check,compose,depthOf,answerLine,exportRows,importRows} from './library.mjs?v=22';
 import {initCloud,isTeacher,installReports,put,read} from './cloud.js?v=4';
 let restoring=false;
-import { OPS, LABELS, fmt, calculate, makeBank, upgradeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, roster, respondent, divideClass, individualRows } from './model.mjs?v=focus18';
+import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, roster, respondent, divideClass, individualRows } from './model.mjs?v=focus18';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COLORS = ['#9bded5', '#ffc48b', '#c9b7f5', '#ffacc3'];
 const TILES = ['#cdeee5', '#ffe3aa', '#dfd2fa', '#ffd4df', '#cce8ff', '#f9d6bc', '#dbeeb4', '#f4ddfa'];
 const HATS = ['🌱', '👑', '🎀', '⭐', '🎓', '🌸'];
 const BANK_KEY = 'barbew-team-bank-v1';
-let bank = makeBank(), storageIssue = '';
+let bank = defaults(), storageIssue = '';
 
 let game = null, timer = null, editId = null, musicOn = false, audio = null, melodyTimer = null, noteIndex = 0;
 let teamDraft = Array.from({ length: 4 }, (_, i) => ({ name: ['ทีมใบไม้', 'ทีมแสงดาว', 'ทีมสายรุ้ง', 'ทีมฟองฟ้า'][i], hat: i }));
@@ -33,8 +33,7 @@ function fitsClass(q){
 function filteredBank() {
   const ops=selectedOps();
   const depth=Number($('depth').value);
-  if(depth>1)return levelBank(depth).filter(q=>q.mode===$('mode').value&&ops.includes(q.op));
-  return bank.map(q=>fitsClass(q)?q:basicBank.get(q.id))
+  return bank.filter(q=>depthOf(q)===depth).map(q=>fitsClass(q)?q:basicBank.get(q.id))
     .filter(q=>q && q.mode===$('mode').value && ops.includes(q.op));
 }
 // An already cached setup page can load the new script during a rollout.
@@ -47,7 +46,7 @@ if(!$('depth')){
   $('setup-form').prepend(label);
 }
 $('depth').onchange=countBank;
-function countBank() { $('bank-count').textContent = `พร้อมเล่น ${filteredBank().length} ข้อ · คลังระดับนี้ ${$('depth').value==='1'?bank.length:160} ข้อ · เลขไม่เกิน 50 ทศนิยมไม่เกิน 1 ตำแหน่ง`; }
+function countBank() { $('bank-count').textContent = `พร้อมเล่น ${filteredBank().length} ข้อ · คลังระดับนี้ ${bank.filter(q=>depthOf(q)===Number($('depth').value)).length} ข้อ · เลขไม่เกิน 50 ทศนิยมไม่เกิน 1 ตำแหน่ง`; }
 function mascot(t, face = '•ᴗ•') { return `<div class="mascot-wrap" style="--team:${t.color}"><span class="hearts" aria-hidden="true">♥ ♥</span><div class="mascot"><span class="hat" aria-hidden="true">${HATS[t.hat]}</span><span class="face" aria-hidden="true">${face}</span><i aria-hidden="true"></i><i aria-hidden="true"></i></div><div class="pedestal"></div></div>`; }
 function scores(mood = '') {
   queueMicrotask(()=>document.dispatchEvent(new Event('portraits')));
@@ -566,79 +565,84 @@ $('again').addEventListener('click', () => start()); $('back-setup').addEventLis
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); syncMusic(); });
 function libraryList(selected = editId) {
   renderCatalog();
-  $('question-list').innerHTML = bank.map((q, i) => `<option value="${esc(q.id)}">${i + 1}. ${q.mode === 'decimal' ? 'ทศนิยม' : 'จำนวนนับ'} · ${LABELS[q.op]} · ${esc(q.problem.slice(0, 85))}</option>`).join('');
+  $('question-list').innerHTML = bank.map((q, i) => `<option value="${esc(q.id)}">${i + 1}. ${depthOf(q)} ขั้น • ${q.mode === 'decimal' ? 'ทศนิยม' : 'จำนวนนับ'} · ${LABELS[q.op]} · ${esc(q.problem.slice(0, 85))}</option>`).join('');
   if (bank.some(q => q.id === selected)) $('question-list').value = selected;
 }
+$('prior').innerHTML='<label>จำนวนเริ่มต้น<input id="initialA" type="number" min="0.1" max="50" step="0.1" required></label>'+
+ [1,2].map(i=>`<fieldset id="prior${i}"><legend>ขั้นที่ ${i}</legend><div class="settings-grid"><label>การคำนวณ<select id="op${i}">${$('edit-op').innerHTML}</select></label><label>จำนวนถัดไป<input id="b${i}" type="number" min="0.1" max="50" step="0.1" required></label><label>หาอะไร<input id="goal${i}" maxlength="200" required></label><label>หน่วย<input id="unit${i}" maxlength="50" required></label></div><label>เหตุผล<input id="why${i}" maxlength="700"></label></fieldset>`).join('');
+function setDepth(){
+ const n=Number($('edit-depth').value);
+ $('prior').hidden=$('initialA').disabled=$('whyBox').hidden=n===1;
+ for(let i=1;i<=2;i++)$('prior'+i).hidden=$('prior'+i).disabled=n<=i;
+ $('edit-a').readOnly=n>1;
+ $('lastStep').textContent=n>1?'ขั้นที่ '+n+' • จำนวนที่ 1 มาจากผลขั้นก่อนหน้า':'ขั้นที่ 1';
+}
+$('edit-depth').onchange=()=>{setDepth();preview()};
+function fillSteps(q){
+ $('edit-depth').value=q?depthOf(q):$('filterBank').value||$('depth').value;
+ $('initialA').value=q?.steps?.[0].a??q?.a??12;
+ $('finalWhy').value=q?.why||'';
+ for(let i=1;i<=2;i++){
+   const s=q?.steps?.slice(0,-1)[i-1];
+   for(const key of ['op','b','goal','unit','why'])$(key+i).value=s?.[key]??(key==='op'?'add':'');
+ }
+ setDepth();
+}
+
+
 function loadEditor(q) {
+  fillSteps(q);
   editId = q?.id || null; q ||= { mode: 'integer', op: 'add', a: 12, b: 8, problem: '', givens: [], ask: '', unit: '' };
   for (const key of ['mode', 'op', 'a', 'b', 'problem', 'ask', 'unit']) $(`edit-${key}`).value = q[key]; $('edit-givens').value = q.givens.join('\n'); $('delete-question').disabled = !editId; preview();
 }
-function editorQuestion() { return { id: editId || `custom-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, mode: $('edit-mode').value, op: $('edit-op').value, a: Number($('edit-a').value), b: Number($('edit-b').value), problem: $('edit-problem').value.trim(), givens: $('edit-givens').value.split('\n').map(v => v.trim()).filter(Boolean), ask: $('edit-ask').value.trim(), unit: $('edit-unit').value.trim() }; }
-function preview() { const q = editorQuestion(); $('edit-preview').textContent = `ตรวจประโยคสัญลักษณ์: ${fmt(q.a)} ${OPS[q.op]} ${fmt(q.b)} = ${fmt(calculate(q.op, q.a, q.b))} ${q.unit}`; }
-function persist(next) { if(!isTeacher())return false; try { put("bank",next); bank = next; countBank(); return true; } catch { $('library-status').textContent = 'บันทึกไม่ได้: พื้นที่จัดเก็บเต็มหรือถูกปิด กรุณาส่งออกคลังสำรองก่อน'; return false; } }
+function editorQuestion() { const base={ id: editId || `custom-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, mode: $('edit-mode').value, op: $('edit-op').value, a: Number($('edit-a').value), b: Number($('edit-b').value), problem: $('edit-problem').value.trim(), givens: $('edit-givens').value.split('\n').map(v => v.trim()).filter(Boolean), ask: $('edit-ask').value.trim(), unit: $('edit-unit').value.trim() };
+ const parts=[];
+ const n=Number($('edit-depth').value);
+ if(n>1)base.a=Number($('initialA').value);
+ for(let i=1;i<n;i++)parts.push({op:$('op'+i).value,b:Number($('b'+i).value),unit:$('unit'+i).value.trim(),goal:$('goal'+i).value.trim(),why:$('why'+i).value.trim()});
+ parts.push({op:base.op,b:base.b,why:$('finalWhy').value.trim()});
+ const old=bank.find(q=>q.id===editId);
+ return compose(base,parts,old?.problem===base.problem&&old.ask===base.ask?old.goals:[]);
+}
+function preview(){
+ const q=editorQuestion();
+ if(q.steps)$('edit-a').value=Number.isFinite(q.a)?q.a:'';
+ $('edit-preview').textContent=check(q)||answerLine(q);
+}
+function persist(next) { if(!isTeacher())return false; try { if(!put("bank",{version:2,questions:next}))return false; bank = next; countBank(); return true; } catch { $('library-status').textContent = 'บันทึกไม่ได้: พื้นที่จัดเก็บเต็มหรือถูกปิด กรุณาส่งออกคลังสำรองก่อน'; return false; } }
 $('teacher').addEventListener('click', () => { if(!isTeacher()){alert('กรุณาเข้าสู่ระบบด้วยบัญชีครูเพื่อแก้คลังโจทย์');return} pause(); $('pause-overlay').hidden = true; libraryList(); loadEditor(bank.find(q => q.id === editId) || bank[0]); $('library-status').textContent = storageIssue; $('teacher-dialog').showModal(); syncMusic(); });
 function closeTeacher() { $('teacher-dialog').close(); if (game?.paused) $('pause-overlay').hidden = false; syncMusic(); }
 $('close-teacher').addEventListener('click', closeTeacher); $('teacher-dialog').addEventListener('cancel', e => { e.preventDefault(); closeTeacher(); });
 $('question-list').addEventListener('change', () => loadEditor(bank.find(q => q.id === $('question-list').value))); $('new-question').addEventListener('click', () => { loadEditor(null); $('library-status').textContent = 'โจทย์ใหม่: กรอกข้อมูลให้ครบแล้วบันทึก'; });
 $('question-form').addEventListener('input', preview);
-$('question-form').addEventListener('submit', e => { e.preventDefault(); const q = editorQuestion(), error = validateQuestion(q) || (!fitsClass(q) && "ใช้จำนวนและคำตอบไม่เกิน 50 ทศนิยมไม่เกิน 1 ตำแหน่ง"); if (error) { $('library-status').textContent = error; return; } const next = editId ? bank.map(old => old.id === editId ? q : old) : [...bank, q]; if (!persist(next)) return; editId = q.id; libraryList(); loadEditor(q); $('library-status').textContent = 'บันทึกแล้ว ✓ ใช้โจทย์ที่แก้ในเกมใหม่ (เกมปัจจุบันใช้คลังเดิม)'; });
-$('delete-question').addEventListener('click', () => { if (bank.length <= 1) { $('library-status').textContent = 'ต้องเก็บโจทย์ไว้อย่างน้อย 1 ข้อ'; return; } if (!editId || !confirm('ลบโจทย์นี้จากคลังบัญชีครู? ส่งออกคลังสำรองก่อนได้')) return; if (persist(bank.filter(q => q.id !== editId))) { libraryList(null); loadEditor(bank[0]); $('library-status').textContent = 'ลบโจทย์แล้ว'; } });
-const allQuestions=()=>[...bank,...levelBank(2),...levelBank(3)];
-const depthOf=q=>q.steps?.length||1;
-const answerLine=q=>(q.steps||[q]).map(s=>fmt(s.a)+' '+OPS[s.op]+' '+fmt(s.b)+' = '+fmt(calculate(s.op,s.a,s.b))+' '+s.unit).join(' → ');
+$('question-form').addEventListener('submit', e => { e.preventDefault(); const q = editorQuestion(), error = check(q) || (!fitsClass(q) && "ใช้จำนวนและคำตอบไม่เกิน 50 ทศนิยมไม่เกิน 1 ตำแหน่ง"); if (error) { $('library-status').textContent = error; return; } const prev=bank.find(v=>v.id===editId); if(prev&&depthOf(prev)!==depthOf(q)&&bank.filter(t=>depthOf(t)===depthOf(prev)).length===1){$("library-status").textContent='ต้องเก็บอย่างน้อย 1 ข้อต่อระดับ';return} if(!editId&&bank.length>=1000){$('library-status').textContent='คลังเต็ม 1,000 ข้อ';return} const next = editId ? bank.map(old => old.id === editId ? q : old) : [...bank, q]; if (!persist(next)) return; editId = q.id; libraryList(); loadEditor(q); $('library-status').textContent = 'บันทึกแล้ว ✓ ใช้โจทย์ที่แก้ในเกมใหม่ (เกมปัจจุบันใช้คลังเดิม)'; });
+$('delete-question').addEventListener('click', () => { const selected=bank.find(q=>q.id===editId); if(!selected)return; if (bank.filter(q=>depthOf(q)===depthOf(selected)).length<=1) { $('library-status').textContent = 'ต้องเก็บอย่างน้อย 1 ข้อต่อระดับ'; return; } if (!editId || !confirm('ลบโจทย์นี้จากคลังบัญชีครู? ส่งออกคลังสำรองก่อนได้')) return; if (persist(bank.filter(q => q.id !== editId))) { libraryList(null); loadEditor(bank[0]); $('library-status').textContent = 'ลบโจทย์แล้ว'; } });
+$('allBank').onclick=e=>{
+ const button=e.target.closest('[data-edit-id]');
+ if(!button)return;
+ const q=bank.find(item=>item.id===button.dataset.editId);
+ $('question-list').value=q.id;
+ loadEditor(q);
+ $('edit-depth').focus();
+ $('question-form').scrollIntoView({block:'start'});
+};
+const allQuestions=()=>bank;
 function renderCatalog(){
  const list=allQuestions(),word=$('findBank').value.trim(),level=Number($('filterBank').value);
  const rows=list.filter(q=>(!level||depthOf(q)===level)&&[q.problem,q.ask,...q.givens,q.unit].some(t=>t.includes(word)));
  $('foundBank').textContent='พบ '+rows.length+' จาก '+list.length+' ข้อ • แตะโจทย์เพื่อดูเฉลย';
- $('allBank').innerHTML=rows.map((q,i)=>'<details><summary>'+(i+1)+'. '+depthOf(q)+' ขั้น • '+(q.mode==='decimal'?'ทศนิยม':'จำนวนนับ')+' • '+esc(q.problem)+'</summary><p>ถาม • '+esc(q.ask)+'</p><p>กำหนด • '+esc(q.givens.join(' / '))+'</p><b>'+esc(answerLine(q))+'</b></details>').join('');
+ $('allBank').innerHTML=rows.map((q,i)=>'<details><summary>'+(i+1)+'. '+depthOf(q)+' ขั้น • '+(q.mode==='decimal'?'ทศนิยม':'จำนวนนับ')+' • '+esc(q.problem)+'</summary><p>ถาม • '+esc(q.ask)+'</p><p>กำหนด • '+esc(q.givens.join(' / '))+'</p><b>'+esc(answerLine(q))+'</b><p><button type="button" data-edit-id="'+esc(q.id)+'">แก้ไขข้อนี้</button></p></details>').join('');
  $('allBank').scrollTop=0;
 }
 $('findBank').oninput=renderCatalog;
 $('filterBank').onchange=renderCatalog;
-const headersCSV=['รหัส','ขั้นตอน','ชนิดจำนวน','การคำนวณ','จำนวนที่ 1','จำนวนที่ 2','โจทย์','สิ่งที่ถาม','หน่วย','ข้อมูล 1','ข้อมูล 2','ข้อมูล 3','ข้อมูล 4','เฉลยตามลำดับ'];
-const csvRow=q=>[q.id,depthOf(q),q.mode==='decimal'?'ทศนิยม':'จำนวนนับ',LABELS[q.op],q.a,q.b,q.problem,q.ask,q.unit,...Array.from({length:4},(_,i)=>q.givens[i]||''),answerLine(q)];
-function csvCell(v){
- const t=String(v);
- return '"'+(/^[\s]*[=+@\-\t\r']/.test(t)?"'":"")+t.replaceAll('"','""')+'"';
-}
 $('export').onclick=()=>{
- const csv=[headersCSV,...allQuestions().map(csvRow)].map(row=>row.map(csvCell).join(',')).join('\r\n');
+ const csv=exportRows(bank);
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
  a.download='barbew-questions.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 };
-function importRows(source){
- const rows=[];let row=[],text='',quoted=false;
- const invalid=()=>{throw Error('ตรวจหัวตารางและข้อมูล CSV ให้ตรงกับไฟล์ที่ส่งออก')};
- const data=source.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n')+'\n';
- for(let i=0;i<data.length;i++){
-   const ch=data[i];
-   if(ch==='"'&&quoted&&data[i+1]==='"'){text+='"';i++;continue}
-   if(ch==='"'){quoted=!quoted;continue}
-   if(!quoted&&(ch===','||ch==='\n')){
-     row.push(text.replace(/^'/,''));text='';
-     if(ch==='\n'){if(row.length>1||row[0])rows.push(row);row=[]}
-   }else text+=ch;
- }
- if(quoted)invalid();
- if(row.length||text)rows.push([...row,text]);
- if(rows.shift()?.join(',')!==headersCSV.join(','))invalid();
- const result=[];
- const fixed=new Map([...levelBank(2),...levelBank(3)].map(q=>[q.id,csvRow(q).map(String)]));
- for(const r of rows){
-   if(r.length!==headersCSV.length)invalid();
-   const [id,n,type,op,a,b,problem,ask,unit]=r;
-   if(n!=='1'||fixed.has(id)){
-     if(!fixed.has(id)||fixed.get(id).some((x,i)=>x!==r[i]))throw Error('ระดับ 2–3 เป็นโจทย์มาตรฐาน กรุณาคงข้อมูลเดิมไว้');
-     continue;
-   }
-   if(!['ทศนิยม','จำนวนนับ'].includes(type))invalid();
-   result.push({id,mode:type==='ทศนิยม'?'decimal':'integer',op:Object.keys(LABELS).find(k=>LABELS[k]===op),a:Number(a),b:Number(b),problem,ask,unit,givens:r.slice(9,13).filter(Boolean)});
- }
- return result;
-}
-
-$('import').addEventListener('change', async e => { const file = e.target.files[0]; if (!file) return; try { if (file.size > 3000000) throw Error('ไฟล์ต้องไม่เกิน 3 MB'); const questions = importRows(await file.text()); if ( !Array.isArray(questions) || !questions.length || questions.length > 1000 || new Set(questions.map(q => q?.id)).size !== questions.length || questions.some(q => typeof q?.id !== 'string' || !q.id || validateQuestion(q))) throw Error('ไฟล์คลังไม่ถูกต้อง กรุณาใช้ไฟล์ CSV ที่ส่งออกจากเกม'); if (!confirm(`นำเข้า ${questions.length} ข้อแทนคลัง 1 ขั้นตอนของครู? ควรส่งออกคลังเดิมสำรองก่อน`)) return; if (persist(questions)) { libraryList(null); loadEditor(bank[0]); $('library-status').textContent = `นำเข้าสำเร็จ ${bank.length} ข้อ เริ่มเกมใหม่เพื่อใช้คลังนี้`; } } catch (error) { $('library-status').textContent = error.message || 'นำเข้าไฟล์ไม่ได้'; } finally { e.target.value = ''; } });
+$('import').addEventListener('change', async e => { const file = e.target.files[0]; if (!file) return; try { if (file.size > 3000000) throw Error('ไฟล์ต้องไม่เกิน 3 MB'); const incoming=importRows(await file.text()); const levels=[...new Set(incoming.map(depthOf))];const questions=[...bank.filter(q=>!levels.includes(depthOf(q))),...incoming]; if ( !Array.isArray(questions) || !questions.length || questions.length > 1000 || new Set(questions.map(q => q?.id)).size !== questions.length || questions.some(q => typeof q?.id !== 'string' || !q.id || validateQuestion(q))) throw Error('ไฟล์คลังไม่ถูกต้อง กรุณาใช้ไฟล์ CSV ที่ส่งออกจากเกม'); if (!confirm(`นำเข้า ${incoming.length} ข้อแทนคลังระดับ ${levels.join(", ")} ขั้นตอนทั้งหมด (ระดับอื่นคงเดิม)? ควรส่งออกคลังเดิมสำรองก่อน`)) return; if(incoming.some(q=>!fitsClass(q)))throw Error('ตรวจจำนวนในโจทย์และป้าย ไม่เกิน 50 และทศนิยม 1 ตำแหน่ง'); if (persist(questions)) { libraryList(null); loadEditor(bank[0]); $('library-status').textContent = `นำเข้าสำเร็จ ${incoming.length} ข้อ เริ่มเกมใหม่เพื่อใช้คลังนี้`; } } catch (error) { $('library-status').textContent = error.message || 'นำเข้าไฟล์ไม่ได้'; } finally { e.target.value = ''; } });
 teamFields(); countBank(); if (storageIssue) $('setup-error').textContent = storageIssue;
 
 document.addEventListener('click',e=>{
@@ -873,10 +877,10 @@ initCloud().then(()=>{
   const member=!!sessionStorage.getItem('bb.account')
   if(isTeacher()){
     const saved=read('bank')
-    if(saved?.length && !saved.some(q=>validateQuestion(q)))bank=upgradeBank(saved)
+    if(saved?.version===2&&Array.isArray(saved.questions)||Array.isArray(saved)&&saved.length)bank=restoreBank(saved)
     if(!saved && localStorage.getItem(BANK_KEY) && confirm('นำคลังโจทย์เดิมบนเครื่องนี้เข้าบัญชีครูหรือไม่?')){
       const old=JSON.parse(localStorage.getItem(BANK_KEY))
-      if(old?.length&&!old.some(q=>validateQuestion(q)))persist(old)
+      if(old?.length&&!old.some(q=>validateQuestion(q)))persist(restoreBank(old))
     }
   }else $('teacher').textContent='🔒 คลังโจทย์ครู'
   if(!member||isTeacher())rooms=read('rooms')||[]

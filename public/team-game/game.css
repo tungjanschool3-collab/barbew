@@ -543,3 +543,8 @@ header .showTools :is(a,button){
 #catalog details{padding:12px;background:white;border-bottom:1px solid #cbd5e1;line-height:1.55}
 #catalog summary{cursor:pointer;font-weight:700}
 #catalog b{color:#00644d}
+#prior fieldset{border:1px solid #afc6e8;border-radius:14px;padding:14px;margin:14px 0;min-width:0}
+#prior legend,#lastStep{color:#183d85;font-weight:800}
+#question-form [hidden]{display:none!important}
+#edit-a:read-only{background:#eaf4ff;color:#143877}
+#edit-preview{overflow-wrap:anywhere}
