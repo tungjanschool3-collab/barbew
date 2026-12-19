@@ -576,3 +576,8 @@ dialog.popCard{position:fixed;inset:0;margin:auto;width:min(430px,92vw);max-heig
  @keyframes popIn{0%{opacity:0;transform:scale(.82) translateY(15px)}65%{transform:scale(1.035)}100%{opacity:1;transform:scale(1)}}
 }
 @media(max-height:580px){.popCard .popIcon{display:none}dialog.popCard{padding:12px 18px}.popCard h2{margin:0}.popCard .samples{margin:8px 0}.popCard p{margin:4px 0 8px}}
+.popCard .soundPath{display:grid;gap:4px;margin:10px 0;color:#413575}
+.popCard #soundPath{width:100%;min-height:48px;background:#f6f4ff;color:#31255a;border:2px solid #d9d2ff;border-radius:12px;text-align:center;font-size:16px}
+.directSound{margin-top:18px;color:#43366e}
+.directSound summary{cursor:pointer;font-weight:700}
+.directSound a{display:inline-block;padding:12px 8px;color:#42319b}
