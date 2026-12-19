@@ -56,7 +56,8 @@ function revised(q,i,legacy=false) {
       const name=q.problem.split('มีเงิน')[0];
       return {...q,givens:[name+'มีเงิน '+a+' บาท',name+'ซื้อสมุด '+b+' บาท']};
     }
-    if(q.unit==='เมตร')return {...q,givens:['เชือกยาว '+a+' เมตร','ตัดเชือกไปใช้ '+b+' เมตร']};
+    if(q.unit==='เมตร')return {...q,problem:'ปอนด์มีเชือกยาว '+a+' เมตร ตัดไปใช้ '+b+' เมตร ปอนด์เหลือเชือกยาวกี่เมตร',givens:['ปอนด์มีเชือกยาว '+a+' เมตร','ปอนด์ตัดเชือกไปใช้ '+b+' เมตร']};
+    if(q.unit==='กิโลกรัม')return {...q,problem:'ร้านมีข้าวสาร '+a+' กิโลกรัม ขายไป '+b+' กิโลกรัม ร้านเหลือข้าวสารกี่กิโลกรัม',givens:['ร้านมีข้าวสาร '+a+' กิโลกรัม','ร้านขายข้าวสาร '+b+' กิโลกรัม']};
   }
   if(q.op==='mul'||q.op==='div'){
     const item=['น้ำตาล','ข้าวสาร','ส้ม','ปุ๋ย','แป้งสาลี'][i%5];
@@ -129,7 +130,7 @@ function closeFacts(q) {
       const n = Number(m[0].replaceAll(',',''));
       const replace = v => prefix + v + fact.slice(m.index + m[0].length);
       const i = values.indexOf(fmt(n));
-      if (!(fact.endsWith(" ถุง") && !Number.isInteger(Number(values[1-i]))) && i >= 0 && values[1-i] !== values[i]) swapped.push(replace(values[1-i]));
+      if (!fact.includes('สูงน้อยกว่า') && !(fact.endsWith(" ถุง") && !Number.isInteger(Number(values[1-i]))) && i >= 0 && values[1-i] !== values[i]) swapped.push(replace(values[1-i]));
       const step = Number.isInteger(n) ? 1 : m[0].split('.')[1]?.length === 2 ? .01 : .1;
       for (const d of [1,-1,2,-2,3,4,5,6,7,8]) if(n+d*step>0 && n+d*step<100) near.push(replace(fmt(n+d*step)));
     }
@@ -138,7 +139,7 @@ function closeFacts(q) {
   if(q.op==='add' && people[0] && people[1] && people[0]!==people[1]){
     for(let i=0;i<2;i++) swapped.push(q.givens[i].replace(people[i],people[1-i]));
   }
-  for(const [a,b] of [['เตี้ยกว่า','สูงกว่า'],['ขาย','ซื้อเพิ่ม'],['รับข้าวสารเพิ่ม','ขายข้าวสาร'],['ตัดเชือกไป','ต่อเชือกเพิ่ม'],['วันแรก','วันที่สอง'],['วันที่สอง','วันแรก'],['เส้นแรก','เส้นที่สอง'],['เส้นที่สอง','เส้นแรก'],['แต่ละถุงหนัก','ทุกถุงหนักรวมกัน'],['หนักเป็น 3 เท่า','หนักกว่า 3 กิโลกรัม']]){
+  for(const [a,b] of [['เตี้ยกว่า','สูงกว่า'],['ขายข้าวสาร','ซื้อข้าวสารเพิ่ม'],['รับข้าวสารเพิ่ม','ขายข้าวสาร'],['ตัดเชือกไปใช้','นำเชือกมาต่อเพิ่ม'],['วันแรก','วันที่สอง'],['วันที่สอง','วันแรก'],['เส้นแรก','เส้นที่สอง'],['เส้นที่สอง','เส้นแรก'],['แต่ละถุงหนัก','ทุกถุงหนักรวมกัน'],['หนักเป็น 3 เท่า','หนักกว่า 3 กิโลกรัม']]){
     for(const f of q.givens) if(f.includes(a)) swapped.push(f.replace(a,b));
   }
   return [swapped,near];

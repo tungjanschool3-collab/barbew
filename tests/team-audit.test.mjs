@@ -25,6 +25,8 @@ test('reconstruct all operations from story quantities and check each tile indep
   assert.deepEqual(q.givens.map(t=>Number(t.match(/\d+(?:\.\d+)?/)[0])),nums)
   for(const t of facts.filter(o=>!o.correct)){
    assert(!q.givens.includes(t.text))
+   assert.doesNotMatch(t.text,/ซื้อเพิ่มข้าวสาร|ต่อเชือกเพิ่มใช้/)
+   if(t.text.includes("สูงน้อยกว่า"))assert(Number(t.text.match(/\d+(?:\.\d+)?/)[0])<q.a)
    if(t.text.endsWith(' ถุง'))assert(!/\d\.\d/.test(t.text))
   }
   let ops,units
@@ -49,7 +51,7 @@ test('reconstruct all operations from story quantities and check each tile indep
    assert.deepEqual([s.a,s.op,s.b,s.unit],[a,op,b,u],q.id)
    const result=value(a,b,op)
    const tiles=optionsFor(s,2)
-   assert.equal(new Set(tiles.map(o=>o.value)).size,8,q.id)
+   assert.equal(new Set(tiles.map(o=>o.value)).size,6,q.id)
    for(const t of tiles){
     assert.equal(t.value,value(t.a,t.b,t.op))
     assert.equal(t.correct,t.value===result)

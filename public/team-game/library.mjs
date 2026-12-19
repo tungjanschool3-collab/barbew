@@ -1,5 +1,5 @@
-import {LABELS,OPS,validateQuestion,calculate,fmt,makeBank,upgradeBank} from './model.mjs?v=focus18'
-import {levelBank} from './levels.mjs?v=focus18'
+import {LABELS,OPS,validateQuestion,calculate,fmt,makeBank,upgradeBank} from './model.mjs?v=read28'
+import {levelBank} from './levels.mjs?v=read28'
 export const depthOf=q=>q.steps?.length||1
 export const defaults=()=>[...makeBank(),...levelBank(2),...levelBank(3)]
 export const restoreBank=saved=>Array.isArray(saved)?[...upgradeBank(saved),...levelBank(2),...levelBank(3)]:saved.questions

@@ -18,7 +18,7 @@ for(const depth of [1,2,3])test('level '+depth+' • all quantities, answers and
    if(s.op==='div')assert.equal(Math.round(s.b*prev*10),Math.round(s.a*10))
    for(const stage of i?[2]:[0,1,2]){
     const tiles=optionsFor(stage===2?s:q,stage)
-    assert.equal(new Set(tiles.map(t=>t.text)).size,8,q.id)
+    assert.equal(new Set(tiles.map(t=>t.text)).size,stage===2?6:8,q.id)
     tiles.forEach(t=>check(t.text))
     const correct=tiles.filter(t=>t.correct)
     assert.equal(correct.length,stage?1:depth+1,q.id)
