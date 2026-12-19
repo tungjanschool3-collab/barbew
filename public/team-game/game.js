@@ -129,6 +129,10 @@ function nextQuestion(){
   const teamName=document.createElement('b');
   teamName.textContent=current.name;
   turn.replaceChildren(heading,teamName);
+  if(game.solo){
+    turn.textContent='ฝึกคนเดียว • ข้อ '+game.round+'/'+game.solo;
+    $('goal-label').textContent='ถูก '+current.correct+' จาก '+current.turns+' ครั้ง';
+  }
   if(game.speaker){
     const badge=document.createElement('strong');
     badge.textContent=(game.seat+1)+'. '+game.speaker;
@@ -138,7 +142,8 @@ function nextQuestion(){
 }
 function advance(){
   stopClock(); clearLesson();
-  const result=standings(game.teams,game.target);
+  if(game.solo && game.round>=game.solo && game.stage===stageOrder().at(-1))return finishPractice();
+  const result=!game.solo && standings(game.teams,game.target);
   if(result){showWinner(result);return}
   if(++game.active===game.teams.length){
     game.active=0;
@@ -168,7 +173,7 @@ function finishTurn(ok,reason='ยังไม่ถูก'){
   }
   const point=game.hits[i]===3;
   if(point){
-    const earned=earnPoint(game.teams,i,game.target);
+    const earned=earnPoint(game.teams,i,game.solo?99:game.target);
     game.teams=earned.teams;if(earned.winner!=null)game.lastLap=true;
   }
   scores(ok?'happy':'sad');sound(ok?'correct':'wrong');
@@ -177,8 +182,8 @@ function finishTurn(ok,reason='ยังไม่ถูก'){
     button.classList.toggle('solution-tile',option.correct);
     if(!option.correct && game.selected.includes(option.id))button.classList.add('miss');
   }
-  feedback((ok?'ถูกต้อง ♥ ':reason+' · ')+(point?'ครบ 3 หัวใจ รับ 1 ดาว ★':'สะสม '+game.hits[i]+'/3 หัวใจ')+(game.lastLap?' · รอให้ครบทุกทีม':' · เปลี่ยนตาอัตโนมัติ'),ok?'good':'bad');
-  $('submit').textContent=game.stage===2?'กำลังเฉลย…':'กำลังเปลี่ยนตา…';
+  feedback((ok?'ถูกต้อง ♥ ':reason+' · ')+(point?'ครบ 3 หัวใจ รับ 1 ดาว ★':'สะสม '+game.hits[i]+'/3 หัวใจ')+(game.solo?'':game.lastLap?' · รอให้ครบทุกทีม':' · เปลี่ยนตาอัตโนมัติ'),ok?'good':'bad');
+  $('submit').textContent=game.stage===2?'กำลังเฉลย…':game.solo?'กำลังไปต่อ…':'กำลังเปลี่ยนตา…';
   game.exchange=point;
   if(point){
     game.hits[i]=0;
@@ -269,7 +274,7 @@ function renderStage() {
   document.querySelectorAll('.steps span').forEach((el, i) => { el.hidden=i>=order.length; if(el.hidden)return; el.textContent=(i+1)+' · '+['โจทย์กำหนดอะไร','โจทย์ถามอะไร','คำตอบ'][order[i]]; el.className = i === step ? 'current' : i < step ? 'done' : ''; });
   $('choices').innerHTML = game.options.map((o, i) => `<div class="tile-slot" id="slot-${o.id}"><button class="choice" data-id="${o.id}" style="--tile:${TILES[i]}" aria-pressed="false"><span class="tile-number" aria-hidden="true">${i + 1}</span>${game.stage === 2 ? miniBar(o.a==null?part:o, o.op) : ''}<span>${esc(o.text)}</span></button></div>`).join('');
   $('choices').querySelectorAll('.choice').forEach(button => button.addEventListener('click', () => choose(button.dataset.id)));
-  $('submit').textContent='ส่งคำตอบและตรวจ ✓'; $('submit').hidden = false; $('submit').disabled = false; $('continue').hidden = true; feedback('คุยกันในทีม แล้วเลือกคำตอบได้เลย'); startClock();
+  $('submit').textContent='ส่งคำตอบและตรวจ ✓'; $('submit').hidden = false; $('submit').disabled = false; $('continue').hidden = true; feedback(game.solo?'เลือกคำตอบแล้วกดส่ง': 'คุยกันในทีม แล้วเลือกคำตอบได้เลย'); startClock();
 }
 function choose(id) {
   if (game.locked || game.paused) return;
@@ -367,13 +372,13 @@ function explain(index=0){
   }[q.op];
   const panel=$('lesson');
   panel.innerHTML=`<section>
-    <div class="lesson-head"><strong>เฉลย${chain?" ลำดับ "+(index+1)+"/"+chain.length:"ข้อ 3"} · ${esc(game.speaker||teams[active].name)}</strong><select id="pace" aria-label="เปลี่ยนทีมหลังเฉลย"><option value="auto">อัตโนมัติ</option><option value="manual">ครูกดเอง</option></select><button id="hold">Ⅱ พักเฉลย</button></div>
+    <div class="lesson-head"><strong>เฉลย${chain?" ลำดับ "+(index+1)+"/"+chain.length:"ข้อ "+game.round} · ${esc(game.speaker||teams[active].name)}</strong><select id="pace" aria-label="เปลี่ยนทีมหลังเฉลย"><option value="auto">อัตโนมัติ</option><option value="manual">ครูกดเอง</option></select><button id="hold">Ⅱ พักเฉลย</button></div>
     <p>${chain?esc(game.q.problem):markedProblem(q)}</p>
     ${lessonBar(q)}
     <div class="why">${chain?esc(q.goal)+" · ":""}${why}</div>
     <div class="sum">${a} ${OPS[q.op]} ${b} = <strong>?</strong></div>
     <div class="answer">${more?"ได้":"ตอบ"} ${result} ${esc(q.unit)}</div>
-    <div class="draw-controls"><button id="prev-step">← ย้อนกลับ</button><button id="step">วาดทีละขั้น →</button><button id="again-lesson">↻ เล่นซ้ำ</button></div><div class="lesson-bottom"><span>${more?"ต่อไป · "+esc(chain[index+1].goal):game.lastLap && active===teams.length-1?'สรุปคะแนน':'ทีมถัดไป · '+esc(teams[(active+1)%teams.length].name)}</span><button id="skip">ไปต่อ →</button></div>
+    <div class="draw-controls"><button id="prev-step">← ย้อนกลับ</button><button id="step">วาดทีละขั้น →</button><button id="again-lesson">↻ เล่นซ้ำ</button></div><div class="lesson-bottom"><span>${more?"ต่อไป · "+esc(chain[index+1].goal):game.solo?(game.round===game.solo?'สรุปคะแนน':'ข้อถัดไป →'):game.lastLap && active===teams.length-1?'สรุปคะแนน':'ทีมถัดไป · '+esc(teams[(active+1)%teams.length].name)}</span><button id="skip">ไปต่อ →</button></div>
     <progress max="1" value="0"></progress>
   </section>`;
   panel.hidden=false;
@@ -483,28 +488,30 @@ function showWinner({rows,champions}) {
   sound('win');fireworks();crowd(); syncMusic(); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function start(e) {
-  try{audio ||= new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch{}
-  e?.preventDefault(); teamFields(); const pool = filteredBank(), target = Number($('target').value);
+  unlockSound()
+  e?.preventDefault(); teamFields(); practiceSettings(); const pool = filteredBank(), target = Number($('target').value);
   if (!pool.length) { $('setup-error').textContent = 'เลือกการคำนวณที่มีโจทย์อย่างน้อย 1 แบบ'; return; }
-  if(roomNames().length){
+  const solo=$("solo").checked?Number($("practiceLength").value):0;
+  if(!solo && roomNames().length){
     const assigned=[...document.querySelectorAll('[data-roster]')].flatMap(el=>roster(el.value));
     if(!assigned.length){$('room-shuffle').click();if(!document.querySelector('[data-roster]').value){$('setup-error').textContent='กรุณาตรวจจำนวนสมาชิกในห้อง';return}}
     else if(JSON.stringify(assigned.sort())!==JSON.stringify(roomNames().sort())&&!confirm('รายชื่อในทีมต่างจากรายชื่อห้อง ต้องการเล่นตามทีมที่กรอกไว้หรือไม่?'))return;
   }
   const teams = teamDraft.slice(0, Number($('team-count').value)).map((t, i) => ({ ...t, members:roster(t.raw), name: t.name.trim(), color: COLORS[i], score: 0, history:[], turns:0, correct:0, ms:0 }));
+  if(solo) teams.splice(0,teams.length,{...teams[0],name:"ฝึกคนเดียว",members:[],raw:""});
   const names=teams.flatMap(t=>t.members)
   if(new Set(names).size!==names.length){$('setup-error').textContent='ชื่อผู้ตอบซ้ำ กรุณาเพิ่มเลขที่ต่อท้ายชื่อเพื่อแยกรายงาน';return}
   if(teams.some(t=>t.members.some(name=>name.length>60))){
     $('setup-error').textContent='ชื่อแต่ละคนยาวได้ไม่เกิน 60 ตัวอักษร กรุณาแยกชื่อละบรรทัด';return;
   }
   if (teams.some(t => !t.name) || new Set(teams.map(t => t.name)).size !== teams.length) { $('setup-error').textContent = 'ตั้งชื่อทีมให้ครบ และไม่ซ้ำกัน'; return; }
-  if (!Number.isInteger(target) || target < 1 || target > 20) return;
-  if(read('active') && !game?.finished && !confirm('เริ่มใหม่แทนเกมที่ยังไม่จบหรือไม่?'))return;
+  if (!solo && (!Number.isInteger(target) || target < 1 || target > 20)) return;
+  if(!solo && read('active') && !game?.finished && !confirm('เริ่มใหม่แทนเกมที่ยังไม่จบหรือไม่?'))return;
   $('continueGame').hidden=true;
-  stopClock(); game = { id:crypto.randomUUID(), pool, room:$("room-name").value.trim()||"ไม่ระบุห้อง", teams, target, pace:$('lesson-mode').value, seconds: Number($('seconds').value), deal:createDealer(pool,teams.length), active: 0, playOrder:$('play-order').value, askFirst:$('play-order').value==='ask', stage: 0, round: 0, paused: false, locked: false, finished: false };
+  stopClock(); game = { solo,id:crypto.randomUUID(), pool, room:$("room-name").value.trim()||"ไม่ระบุห้อง", teams, target:solo?Math.ceil(solo*(onlyStages.has($('play-order').value)?1:3)/3):target, pace:solo?'auto':$('lesson-mode').value, seconds: Number($('seconds').value), deal:createDealer(pool,teams.length), active: 0, playOrder:$('play-order').value, askFirst:$('play-order').value==='ask', stage: 0, round: 0, paused: false, locked: false, finished: false };
   $('setup').hidden = true; $('winner').hidden = true; $('arena').hidden = false; $('setup-error').textContent = ''; nextQuestion(); syncMusic(); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-function toSetup() { put("active",null);stopClock(); clearLesson(); game = null; $('setup').hidden = false; $('arena').hidden = true; $('winner').hidden = true; $('pause-overlay').hidden = true; countBank(); syncMusic(); }
+function toSetup() { $('practiceReview').hidden=true;if(!game?.solo)put("active",null);$('continueGame').hidden=!read('active');stopClock(); clearLesson(); game = null; $('setup').hidden = false; $('arena').hidden = true; $('winner').hidden = true; $('pause-overlay').hidden = true; countBank(); syncMusic(); }
 
 let bus;
 function effectBus(){
@@ -588,7 +595,7 @@ document.addEventListener('click',e=>{
   }
   if(toggle.getAttribute('aria-pressed')!=='true')return;
   try{
-    audio ||= new (window.AudioContext||window.webkitAudioContext)();
+    unlockSound();
     if(audio.state!=='running')audio.resume();
     tone(880,.12);tone(1318,.18,.055);
   }catch{}
@@ -763,13 +770,14 @@ $('room-shuffle').onclick=()=>{
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
 function checkpoint(){
-  if(!game||game.finished||restoring)return
+  if(!game||game.solo||game.finished||restoring)return
   const {id,teams,target,room,pace,seconds,active,stage,round,hits,questions,options,selected,locked,lastLap,pool}=game
   const elapsed=game.elapsed+(game.paused?0:performance.now()-game.began)
   const remaining=game.paused?game.remaining:Math.max(0,game.deadline-performance.now())
   put('active',{work:game.work,playOrder:game.playOrder,askFirst:!!game.askFirst,id,teams,target,room,pace,seconds,active,stage,round,hits,questions,options,selected,locked,lastLap,pool,elapsed,remaining,dealer:game.deal.state()})
 }
 function restoreGame(){
+  $('solo').checked=false;practiceSettings();
   const saved=read('active')
   if(!saved||game&&!game.finished)return
   restoring=true
@@ -826,3 +834,77 @@ initCloud().then(()=>{
   countBank()
   $('continueGame').hidden=!read('active')
 }).finally(()=>{$('setup-form').inert=false})
+function unlockSound(){
+  try{
+    if(navigator.audioSession && navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';
+  }catch{}
+  try{
+    if(!audio || audio.state==='closed'){
+      bus=null;
+      audio=new (window.AudioContext||window.webkitAudioContext)();
+    }else if(audio.state==='running')return;
+    audio.resume().catch(()=>{});
+    const warm=audio.createBufferSource();
+    warm.buffer=audio.createBuffer(1,1,audio.sampleRate);
+    warm.connect(audio.destination);
+    warm.start();
+  }catch{}
+}
+document.addEventListener('touchend',()=>{
+  if(musicOn || $('effects').getAttribute('aria-pressed')==='true')unlockSound();
+},{capture:true,passive:true});
+window.addEventListener('pageshow',()=>{if(audio && (musicOn || $('effects').getAttribute('aria-pressed')==='true'))unlockSound()});
+
+const practiceAccount=JSON.parse(sessionStorage.getItem('bb.account')||'null');
+function practiceSettings(){
+  const solo=$('solo').checked;
+  $('setup').classList.toggle('practising',solo);
+  $('practiceCount').hidden=!solo;
+  $('soloHint').textContent=practiceAccount?.token?'จบแล้วส่งคะแนนให้ครูได้':'เข้าสู่ระบบก่อนเริ่มหากต้องการส่งคะแนน';
+  for(const id of ['team-count','target','lesson-mode']){
+    $(id).closest('label').classList.toggle('teamOnly',solo);
+    $(id).disabled=solo;
+  }
+  $('team-names').querySelectorAll('input,select,textarea').forEach(x=>x.disabled=solo);
+  $('setup-form').querySelector('[type=submit]').textContent=solo?'เริ่มฝึก ✨':'เริ่มแข่งขัน ✨';
+}
+$('solo').onchange=practiceSettings;
+practiceSettings();
+
+function finishPractice(){
+  game.finished=true;
+  syncMusic();
+  $('arena').hidden=true;
+  const view=$('practiceReview'),id=game.id;
+  const attempts=game.teams[0].history.map(a=>({...a,label:['โจทย์กำหนดอะไร','โจทย์ถามอะไร','หาคำตอบ'][a.stage]}));
+  const score=attempts.filter(a=>a.ok).length+'/'+attempts.length;
+  const lesson=['mode','depth','play-order'].map(k=>$(k).selectedOptions[0].textContent).join(' • ');
+  view.innerHTML='<h2>ผลฝึกของฉัน • '+score+' คะแนน</h2><p>'+esc(lesson)+'</p><p>คิดคะแนนขั้นละ 1 คะแนน</p>'+
+    (practiceAccount?.token?'<button class="primary" id="sendPractice">ส่งคะแนนให้ครู</button>':'<a href="/club/">เข้าสู่ระบบเพื่อส่งคะแนนในการฝึกครั้งถัดไป</a>')+
+    ' <button id="retryPractice">กลับไปเลือกบทเรียน</button><p role="status" id="practiceStatus"></p>'+
+    attempts.map(a=>'<article><b>ข้อ '+a.round+' • '+a.label+' • '+esc(a.status)+'</b><p>'+esc(a.problem)+'</p>เลือก '+esc(a.picked)+'<br>เฉลย '+esc(a.answer)+'</article>').join('');
+  view.hidden=false;
+  window.scrollTo(0,0);
+  $('retryPractice').onclick=toSetup;
+  if(!$('sendPractice'))return;
+  $('sendPractice').onclick=async function(){
+    this.disabled=$('retryPractice').disabled=true;
+    $('practiceStatus').textContent='กำลังส่ง…';
+    try{
+      const arg={id,kind:'bar',ver:0,send:true,title:'ฝึกบาร์บิ้วชวนคิด '+score+' • '+lesson,body:{tool:'practice',score,lesson,attempts,finished:true}};
+      const call=async(op,arg)=>{
+        const response=await fetch('/api/club',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,token:practiceAccount.token,arg}),signal:AbortSignal.timeout(20000)});
+        if(response.status===409 && op==='write')return null;
+        if(!response.ok)throw Error();
+        return response.json();
+      };
+      const result=await call('write',arg);
+      if(!result?.ver && !(await call('read',{id}))?.sent)throw Error();
+      $('practiceStatus').textContent='ส่งคะแนนให้ครูแล้ว • ดูย้อนหลังได้ในคลังงาน';
+      this.textContent='ส่งแล้ว ✓';
+    }catch{
+      $('practiceStatus').textContent='ยังยืนยันการส่งไม่ได้ โปรดตรวจการเชื่อมต่อและการเข้าสู่ระบบ แล้วลองอีกครั้ง';
+      this.disabled=false;
+    }finally{$('retryPractice').disabled=false}
+  };
+}

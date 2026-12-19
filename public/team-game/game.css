@@ -520,3 +520,20 @@ header .showTools :is(a,button){
   50%{transform:translateY(-7px) rotate(.45deg) scale(1.012)}
  }
 }
+#setup.practising :is(.teamOnly,.roomDrawer,.rules,.roster-note,#team-names),#practiceCount[hidden]{display:none!important}
+#setup-form .soloSwitch{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;background:#26204e;border:2px solid #82eddd;border-radius:16px;padding:12px;color:white;cursor:pointer;font-size:1.3rem}
+#setup-form #solo{width:26px;height:26px;accent-color:#0f937a}
+#practiceReview{max-width:900px;margin:auto;line-height:1.6}
+#practiceReview article{padding:15px;margin:14px 0;background:#172240;color:white;border-radius:16px;text-align:left;overflow-wrap:anywhere}
+#practiceReview article b,#practiceReview a{color:#88efe4}
+#arena #choices button.choice{--mark:clamp(24px,min(3.1vw,4.6dvh),52px);padding-inline:calc(var(--mark) + 6px)!important;box-sizing:border-box;min-width:0}
+#arena #choices button.choice .tile-number,#arena #choices button.choice[aria-pressed=true]::after{
+  display:grid;place-items:center;position:absolute;top:3px;width:var(--mark);height:var(--mark);border-radius:50%;font:bold calc(var(--mark)*.72)/1 Arial,sans-serif;color:white;box-shadow:0 1px 3px #0005;z-index:2
+}
+#arena #choices button.choice .tile-number{left:3px;background:#21255a}
+#arena #choices button.choice[aria-pressed=true]::after{right:3px;background:#006442;font-size:calc(var(--mark)*.82)}
+#arena #choices button.choice.miss[aria-pressed=true]::after{background:#a01930}
+#arena #choices button.choice[aria-pressed=true]{outline:3px solid #fff;outline-offset:-3px;box-shadow:inset 0 0 0 6px #008574,0 0 13px 3px #4cffe9}
+#arena #choices button.choice.miss{box-shadow:inset 0 0 0 6px #be2949,0 0 12px #ff5577}
+#arena #choices button.choice svg{max-width:100%}
+@media(max-width:680px){#arena #choices button.choice{--mark:23px}}

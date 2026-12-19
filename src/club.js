@@ -1053,6 +1053,10 @@ async function openDoc(d) {
           ),
         ) + content;
   } else if (b.kind === "game") content = reviewGame(v);
+  else if (b.kind === "bar" && v.tool==="practice" && Array.isArray(v.attempts)) {
+    content=wrap("<h3>ผลฝึกด้วยตนเอง • "+v.attempts.filter(a=>a.ok).length+"/"+v.attempts.length+"</h3>"+E(v.lesson))+
+      v.attempts.map(a=>wrap("<b>ข้อ "+E(String(a.round))+" • "+E(a.label)+" • "+E(a.status)+"</b><p>"+E(a.problem)+"</p><p>เลือก "+E(a.picked)+"</p><p>เฉลย "+E(a.answer)+"</p>")).join("");
+  }
   else if (b.kind === "bar")
     content = wrap(
       (staff() ? link("เปิดดูทุกข้อในชุด", "/?copy=" + b.id) : "") +
