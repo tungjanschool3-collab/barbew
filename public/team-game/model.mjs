@@ -39,7 +39,7 @@ function originalBank() {
   return bank;
 }
 
-function revised(q,i) {
+function revised(q,i,legacy=false) {
   const decimal=q.mode==='decimal';
   const [a,b]=[fmt(q.a),fmt(q.b)];
   if(q.op==='add'){
@@ -61,7 +61,7 @@ function revised(q,i) {
   if(q.op==='mul'||q.op==='div'){
     const item=['น้ำตาล','ข้าวสาร','ส้ม','ปุ๋ย','แป้งสาลี'][i%5];
     const groups=3+Math.floor(i/5)+((i%5)%3);
-    const weight=decimal?[1.5,2.5,0.5,3.5,1.2][i%5]:9+i%3;
+    const weight=decimal?[1.5,2.5,0.5,3.5,1.2][i%5]:legacy?9+i%3:[3,4,5,6].filter(n=>n!==groups)[i%3];
     const perBag=item+'แต่ละถุงหนัก '+fmt(weight)+' กิโลกรัม';
     if(q.op==='mul'){
       const bags='มี'+item+' '+groups+' ถุง';
@@ -77,6 +77,7 @@ const updated=originals.map((q,i)=>revised(q,i%20));
 export function makeBank(){return structuredClone(updated)}
 const signature=q=>JSON.stringify([q.id,q.mode,q.op,q.a,q.b,q.problem,q.givens,q.ask,q.unit]);
 const replacements=new Map(originals.map((q,i)=>[signature(q),updated[i]]));
+originals.forEach((q,i)=>replacements.set(signature(revised(q,i%20,true)),updated[i]));
 export function upgradeBank(saved){
   return saved.map(q=>structuredClone(replacements.get(signature(q))??q));
 }
@@ -144,6 +145,7 @@ function closeFacts(q) {
 }
 
 function closeGoals(q){
+  if(q.steps)return q.goals;
   const [one,two]=q.givens;
   if(q.op==='mul'||q.op==='div'){
     const item=two.split('แต่ละถุง')[0];
@@ -173,18 +175,18 @@ export function optionsFor(q, stage, random = Math.random) {
     correct = q.givens.map(text => ({ text, correct: true }));
     const [swaps,near] = closeFacts(q);
     const numbers = numberTraps(q);
-    decoys = [...numbers.slice(0,2),...swaps,...numbers.slice(2),...shuffle(near,random),...q.givens.flatMap(f=>['สองเท่าของข้อมูลนี้ · ','ครึ่งหนึ่งของข้อมูลนี้ · ','สามเท่าของข้อมูลนี้ · ','หนึ่งในสี่ของข้อมูลนี้ · '].map(prefix=>prefix+f))];
+    decoys = [...numbers.slice(0,2),...(q.steps?[]:swaps),...numbers.slice(2),...shuffle(near,random),...q.givens.flatMap(f=>['สองเท่าของข้อมูลนี้ · ','ครึ่งหนึ่งของข้อมูลนี้ · ','สามเท่าของข้อมูลนี้ · ','หนึ่งในสี่ของข้อมูลนี้ · '].map(prefix=>prefix+f))];
   } else if (stage === 1) {
     correct = [{ text: q.ask, correct: true }];
     decoys = [...shuffle(closeGoals(q),random),...q.givens.map(f=>'ค่าที่กำหนดไว้ · '+f),...['สองเท่าของ','ครึ่งหนึ่งของ','สามเท่าของ','หนึ่งในสี่ของ','หนึ่งในสามของ','ร้อยละ 10 ของ','ร้อยละ 75 ของ','ห้าเท่าของ'].map(prefix=>prefix+q.ask)];
   } else {
     correct = [{ text: `${fmt(q.a)} ${OPS[q.op]} ${fmt(q.b)} = ${fmt(answer)} ${q.unit}`, correct: true, op: q.op, value: answer }];
     decoys = [];
-    for (const op of Object.keys(OPS)) if (op !== q.op) { const value = calculate(op, q.a, q.b); if (value > 0 && value < 100 && Number.isInteger(value*10) && (q.mode==="decimal" || Number.isInteger(value)) && (op!=="div" || Number.isInteger(q.a/q.b)) && (op!=="mul" || Number.isInteger(q.b) && q.b<=10)) decoys.push({ text: `${fmt(q.a)} ${OPS[op]} ${fmt(q.b)} = ${fmt(value)} ${q.unit}`, op, value }); }
-    for (const delta of [1,-1,2,-2,5,-5,3,-3,4,-4,6,-6,8,-8]) { const value = round(answer + delta); if(value<=0 || value>=100)continue; decoys.push({ text: `${fmt(q.a)} ${OPS[q.op]} ${fmt(q.b)} = ${fmt(value)} ${q.unit}`, op: q.op, value }); }
+    for (const op of Object.keys(OPS)) if (op !== q.op) { const value = calculate(op, q.a, q.b); if (value > 0 && value <= 50 && Number.isInteger(value*10) && (q.mode==="decimal" || Number.isInteger(value)) && (op!=="div" || Number.isInteger(q.a/q.b)) && (op!=="mul" || Number.isInteger(q.b) && q.b<=10)) decoys.push({ text: `${fmt(q.a)} ${OPS[op]} ${fmt(q.b)} = ${fmt(value)} ${q.unit}`, op, value }); }
+    for (const delta of [1,-1,2,-2,5,-5,3,-3,4,-4,6,-6,8,-8]) { const value = round(answer + delta); if(value<=0 || value>50)continue; decoys.push({ text: `${fmt(q.a)} ${OPS[q.op]} ${fmt(q.b)} = ${fmt(value)} ${q.unit}`, op: q.op, value }); }
   }
   const texts = new Set(correct.map(c => c.text));
-  decoys = decoys.map(c => typeof c === 'string' ? { text: c } : c).filter(c => { if (texts.has(c.text)) return false; texts.add(c.text); return true; });
+  decoys = decoys.map(c => typeof c === 'string' ? { text: c } : c).filter(c => { if ([...c.text.matchAll(/[0-9]+(?:\.[0-9]+)?/g)].some(m=>Number(m[0])>50)||texts.has(c.text)) return false; texts.add(c.text); return true; });
   return shuffle([...correct, ...(decoys).slice(0, 8 - correct.length)], random).map((c, i) => ({ ...c, id: `tile-${i}`, correct: !!c.correct }));
 }
 export function assess(options, selected, removed = []) {
