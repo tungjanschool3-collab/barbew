@@ -511,3 +511,12 @@ header .showTools :is(a,button){
 @media(min-width:680px) and (orientation:portrait){
   #arena.bar-stage .choices:has(> :nth-child(6):last-child){grid-template-rows:repeat(3,minmax(0,1fr))}
 }
+#setup .intro .game-brand{margin:8px auto 14px;width:min(100%,560px);line-height:0}
+.game-brand img{display:block;width:100%;height:auto;transform-origin:50% 72%}
+@media(prefers-reduced-motion:no-preference){
+ .game-brand img{animation:brandFloat 4.6s ease-in-out infinite}
+ @keyframes brandFloat{
+  0%,100%{transform:translateY(0) rotate(-.45deg)}
+  50%{transform:translateY(-7px) rotate(.45deg) scale(1.012)}
+ }
+}
