@@ -1,4 +1,4 @@
-import { PDFDocument } from "pdf-lib";
+import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
 const label = document.querySelector(".problem-label");
 const launch = document.createElement("button");
@@ -15,65 +15,316 @@ const dialog = document.createElement("dialog");
 dialog.id = "pdfShow";
 dialog.setAttribute("aria-label", "นำเสนอ PDF");
 dialog.innerHTML = `
-  <section>
-    <nav>
-      <strong></strong>
-      <button type="button">เปลี่ยนไฟล์</button>
-      <button type="button">เต็มจอ</button>
-      <a target="_blank" rel="noopener noreferrer">เปิดแท็บใหม่ ↗</a>
-      <button type="button">ปิด</button>
-    </nav>
-    <iframe title="เอกสาร PDF"></iframe>
-  </section>`;
+<section>
+  <nav>
+    <strong></strong>
+    <button id="pdfFile">เปลี่ยนไฟล์</button>
+    <button id="pdfFull">เต็มจอ</button>
+    <a target="_blank" rel="noopener noreferrer">แท็บใหม่ ↗</a>
+    <button id="pdfSave" title="บันทึกภาพหน้านี้พร้อมรอยเขียน">บันทึกภาพ</button>
+    <button id="pdfClose">ปิด</button>
+  </nav>
+  <div class="pdfTools" role="group" aria-label="เครื่องมือเขียนบน PDF">
+    <button data-mode="pen">✎ ปากกา</button>
+    <button data-mode="line">╱ เส้นตรง</button>
+    <button data-mode="box">▭ กรอบ</button>
+    <button data-mode="text">T ข้อความ</button>
+    <button data-mode="move">✥ ย้าย</button>
+    <button data-mode="erase">ยางลบ</button>
+    <button id="pdfUndo">↶ ย้อนกลับ</button>
+    <button id="pdfRedo">↷ ทำซ้ำ</button>
+    <button id="pdfClear">ล้างหน้านี้</button>
+    <label>สี <input type="color" value="#db174c" aria-label="สีปากกาและข้อความ"></label>
+    <select aria-label="ขนาดเส้นและข้อความ"><option value="0">เล็ก</option><option value="1" selected>กลาง</option><option value="2">ใหญ่</option><option value="3">ใหญ่มาก</option></select>
+  </div>
+  <div class="pdfView">
+    <div class="pdfPaper" hidden><canvas></canvas><canvas aria-label="พื้นที่เขียนบน PDF"></canvas></div>
+    <span role="status"></span>
+  </div>
+  <div class="pdfPages">
+    <button id="pdfPrev">◀ ก่อนหน้า</button>
+    <label>หน้า <input type="number" min="1" aria-label="ไปหน้าที่"> / <span></span></label>
+    <button id="pdfNext">ถัดไป ▶</button>
+    <button id="pdfOut">− ย่อ</button>
+    <button id="pdfFit" title="พอดีหน้า">พอดีหน้า</button>
+    <button id="pdfIn">+ ขยาย</button>
+  </div>
+  <dialog aria-label="พิมพ์ข้อความ">
+    <form method="dialog">
+      <textarea aria-label="ข้อความบน PDF" placeholder="พิมพ์ข้อความที่นี่" rows="3" autofocus></textarea>
+      <button value="cancel">ยกเลิก</button><button value="ok">วางข้อความ</button>
+    </form>
+  </dialog>
+</section>`;
 document.body.append(dialog);
-const [change, full, close] = dialog.querySelectorAll("button");
-const stage = dialog.querySelector("section");
-const frame = stage.querySelector("iframe");
-const link = stage.querySelector("a");
-const title = stage.querySelector("strong");
-let url;
-let revision = 0;
-launch.onclick = change.onclick = () => picker.click();
-dialog.onkeydown = event => event.stopPropagation();
+const $ = s => dialog.querySelector(s);
+const stage = $("section"), view = $(".pdfView"), paper = $(".pdfPaper");
+const [base, ink] = paper.querySelectorAll("canvas");
+const ctx = ink.getContext("2d"), pageInput = $('input[type="number"]');
+const color = $('input[type="color"]'), size = $("select");
+const editor = $("dialog"), words = $("textarea"), status = $('[role="status"]');
+let pdf, url, sequence = 0, render, current, number, zoom, action, mode;
+const pages = new Map();
+const clamp = (v, max) => Math.min(max, Math.max(0,v));
+const dirty = () => [...pages.values()].some(p => p.items.length && p.saved !== p.items);
+const discard = () => !dirty() || confirm("รอยเขียนที่ยังไม่ได้บันทึกจะหายไป ต้องการดำเนินการต่อหรือไม่");
+launch.onclick = $("#pdfFile").onclick = () => picker.click();
+const full = $("#pdfFull");
 full.hidden = !document.fullscreenEnabled;
 full.onclick = async () => {
   try {
     if (document.fullscreenElement === stage) await document.exitFullscreen();
     else await stage.requestFullscreen();
-  } catch {
-    alert("เปิดเต็มจอไม่ได้ กรุณาเลือกเปิดแท็บใหม่");
-  }
+  } catch { alert("เบราว์เซอร์นี้เปิดเต็มจอไม่ได้"); }
 };
 document.addEventListener("fullscreenchange", () => {
-  full.textContent = document.fullscreenElement === stage ? "ออกจากเต็มจอ" : "เต็มจอ";
+  full.textContent = document.fullscreenElement === stage ? "ออกเต็มจอ" : "เต็มจอ";
 });
-close.onclick = () => dialog.close();
-dialog.onclose = () => {
-  revision++;
-  if (document.fullscreenElement === stage) document.exitFullscreen().catch(() => {});
-  frame.removeAttribute("src");
-  link.removeAttribute("href");
+dialog.oncancel = e => { if (e.target === dialog && !discard()) e.preventDefault(); };
+$("#pdfClose").onclick = () => { if (discard()) dialog.close(); };
+function release() {
+  render?.cancel();
+  pdf?.destroy();
   URL.revokeObjectURL(url);
-  url = null;
+  pages.clear();
+  pdf = current = action = render = null;
+  ink.width = base.width = 1;
+  paper.hidden = true;
+}
+dialog.onclose = () => {
+  sequence++;
+  if (document.fullscreenElement === stage) document.exitFullscreen().catch(() => {});
+  release();
+  $("a").removeAttribute("href");
 };
-
 picker.onchange = async () => {
   const file = picker.files[0];
   picker.value = "";
   if (!file) return;
-  const current = ++revision;
+  const revision = ++sequence;
+  launch.disabled = $("#pdfFile").disabled = true;
+  launch.textContent = "กำลังเปิด PDF…";
   try {
-    const pdf = await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false });
-    if (!pdf.getPageCount()) throw Error("Empty PDF");
-    if (revision !== current) return;
-    const previous = url;
-    url = URL.createObjectURL(file.slice(0, file.size, "application/pdf"));
-    title.textContent = title.title = file.name;
-    link.href = url;
-    frame.src = url + "#view=Fit&navpanes=0";
+    const lib = await import("pdfjs-dist");
+    lib.GlobalWorkerOptions.workerSrc = worker;
+    const next = await lib.getDocument({data: await file.arrayBuffer(), isEvalSupported:false}).promise;
+    if (revision !== sequence || !next.numPages || !discard()) { next.destroy(); return; }
+    release();
+    pdf = next;
+    url = URL.createObjectURL(file.slice(0,file.size,"application/pdf"));
+    $("strong").textContent = $("strong").title = file.name;
+    $("a").href = url;
+    pageInput.max = $(".pdfPages span").textContent = pdf.numPages;
     if (!dialog.open) dialog.showModal();
-    if (previous) URL.revokeObjectURL(previous);
+    choose("pen");
+    show(1);
   } catch {
-    if (current === revision) alert("เปิดไฟล์ไม่ได้ กรุณาเลือก PDF ที่สมบูรณ์และไม่มีรหัสผ่าน");
+    if (revision === sequence) alert("เปิดไฟล์ไม่ได้ กรุณาเลือก PDF ที่สมบูรณ์และไม่มีรหัสผ่าน");
+  } finally {
+    launch.disabled = $("#pdfFile").disabled = false;
+    launch.textContent = "▶ นำเสนอ PDF";
   }
+};
+function fit() {
+  if (paper.hidden) return;
+  const scale = zoom * Math.min((view.clientWidth-12)/base.width,(view.clientHeight-12)/base.height);
+  paper.style.width = base.width * scale + "px";
+  paper.style.height = base.height * scale + "px";
+  $("#pdfOut").disabled = zoom <= 1;
+  $("#pdfIn").disabled = zoom >= 4;
+}
+new ResizeObserver(fit).observe(view);
+$("#pdfIn").onclick = () => { zoom = Math.min(4,zoom*1.4); fit(); };
+$("#pdfOut").onclick = () => { zoom = Math.max(1,zoom/1.4); fit(); };
+$("#pdfFit").onclick = () => { zoom = 1; fit(); };
+$("#pdfNext").onclick = () => show(number+1);
+$("#pdfPrev").onclick = () => show(number-1);
+pageInput.onchange = () => show(Math.max(1,clamp(Math.round(+pageInput.value),pdf.numPages)));
+let drawId = 0;
+async function show(n) {
+  if (!pdf || n < 1 || n > pdf.numPages) return;
+  const id = ++drawId;
+  render?.cancel();
+  action = current = null;
+  number = n;
+  zoom = 1;
+  pageInput.value = n;
+  $("#pdfPrev").disabled = n === 1;
+  $("#pdfNext").disabled = n === pdf.numPages;
+  paper.hidden = true;
+  status.textContent = "กำลังแสดงหน้า " + n;
+  controls();
+  try {
+    const page = await pdf.getPage(n);
+    if (id !== drawId || !pdf) return;
+    const {width,height} = page.getViewport({scale:1});
+    const viewport = page.getViewport({scale:2400/Math.max(width,height)});
+    const buffer = document.createElement("canvas");
+    buffer.width = Math.max(1,Math.round(viewport.width));
+    buffer.height = Math.max(1,Math.round(viewport.height));
+    render = page.render({canvas:buffer,viewport});
+    await render.promise;
+    if (id !== drawId || !pdf) return;
+    render = null;
+    ink.width = base.width = buffer.width;
+    ink.height = base.height = buffer.height;
+    base.getContext("2d").drawImage(buffer,0,0);
+    page.cleanup();
+    if (!pages.has(n)) pages.set(n,{items:[],undo:[],redo:[]});
+    current = pages.get(n);
+    status.textContent = "";
+    paper.hidden = false;
+    fit();
+    view.scrollTo(0,0);
+    paint();
+  } catch {
+    if (id === drawId && pdf) status.textContent = "แสดงหน้านี้ไม่ได้ ลองเปิดในแท็บใหม่";
+  }
+}
+function controls() {
+  $("#pdfUndo").disabled = !current?.undo.length;
+  $("#pdfRedo").disabled = !current?.redo.length;
+  $("#pdfClear").disabled = !current?.items.length;
+  $("#pdfSave").disabled = !current;
+}
+function choose(value) {
+  mode = value;
+  for (const key of dialog.querySelectorAll("[data-mode]"))
+    key.setAttribute("aria-pressed",String(key.dataset.mode === mode));
+  ink.style.cursor = ({text:"text",move:"move",erase:"pointer"})[mode] || "crosshair";
+}
+for (const key of dialog.querySelectorAll("[data-mode]")) key.onclick = () => choose(key.dataset.mode);
+function change(items) {
+  current.undo.push(current.items);
+  if (current.undo.length > 80) current.undo.shift();
+  current.items = items;
+  current.redo = [];
+  paint();
+}
+function step(from,to) {
+  if (!current?.[from].length || action) return;
+  current[to].push(current.items);
+  current.items = current[from].pop();
+  paint();
+}
+$("#pdfUndo").onclick = () => step("undo","redo");
+$("#pdfRedo").onclick = () => step("redo","undo");
+$("#pdfClear").onclick = () => change([]);
+function path(o) {
+  const p = new Path2D();
+  if (o.kind === "box") p.rect(o.x,o.y,o.w,o.h);
+  else {
+    p.moveTo(o.x,o.y);
+    for (const [x,y] of o.points) p.lineTo(o.x+x,o.y+y);
+  }
+  return p;
+}
+function paint(items=current.items) {
+  ctx.clearRect(0,0,ink.width,ink.height);
+  ctx.lineJoin = ctx.lineCap = "round";
+  for (const o of items) {
+    ctx.strokeStyle = ctx.fillStyle = o.color;
+    if (o.kind === "text") {
+      ctx.font = "bold "+o.size+"px Tahoma,sans-serif";
+      o.lines.forEach((s,i)=>ctx.fillText(s,o.x,o.y+o.size*(1+1.4*i),o.w));
+    } else {
+      ctx.lineWidth = o.size;
+      ctx.stroke(path(o));
+    }
+  }
+  controls();
+}
+function hit(items,x,y) {
+  return items.findLast(o=>{
+    if (o.kind === "text") return x>=o.x && x<=o.x+o.w && y>=o.y && y<=o.y+o.h;
+    ctx.lineWidth = o.size + 32;
+    return ctx.isPointInStroke(path(o),x,y);
+  });
+}
+function position(e) {
+  const r = ink.getBoundingClientRect();
+  return [clamp((e.clientX-r.left)*ink.width/r.width,ink.width),clamp((e.clientY-r.top)*ink.height/r.height,ink.height)];
+}
+function typeAt(x,y,old) {
+  if (old?.kind !== "text") old = null;
+  const sizes = [46,68,92,124];
+  words.value = old ? old.lines.join("\n") : "";
+  if (old) { color.value = old.color; size.value = sizes.indexOf(old.size); }
+  editor.returnValue = "";
+  editor.onclose = () => {
+    if (editor.returnValue !== "ok" || !words.value.trim()) return;
+    const lines = words.value.trim().split("\n");
+    const font = sizes[size.value];
+    ctx.font = "bold "+font+"px Tahoma,sans-serif";
+    const w = Math.min(ink.width,Math.ceil(Math.max(...lines.map(s=>ctx.measureText(s).width)))+2);
+    const h = font*1.4*lines.length;
+    if (h>ink.height) { alert("ข้อความยาวเกินหน้า กรุณาลดจำนวนบรรทัด"); editor.returnValue=""; editor.showModal(); return; }
+    const item = {kind:"text",x:clamp(old?.x??x,ink.width-w),y:clamp(old?.y??(y-font),ink.height-h),lines,w,h,size:font,color:color.value};
+    change([...current.items.filter(o=>o!==old),item]);
+  };
+  editor.showModal();
+  words.focus();
+}
+ink.onpointerdown = e => {
+  if (!current || action || !e.isPrimary || e.button !== 0) return;
+  e.preventDefault();
+  const [x,y] = position(e), old = hit(current.items,x,y);
+  if (mode==="text") return typeAt(x,y,old);
+  if (mode==="move" && !old) return;
+  ink.setPointerCapture(e.pointerId);
+  const obj = mode==="move" ? {...old} : {kind:mode,x,y,w:0,h:0,points:[[.1,.1]],color:color.value,size:[5,10,18,32][size.value]};
+  action = {id:e.pointerId,kind:mode,x,y,obj,old,items:mode==="erase" ? current.items : [...current.items.filter(o=>mode!=="move"||o!==old),obj]};
+  update(e);
+};
+function update(e) {
+  const a = action;
+  if (!a || a.id !== e.pointerId) return;
+  const [x,y] = position(e), dx=x-a.x, dy=y-a.y, o=a.obj;
+  if (a.kind==="erase") {
+    const target = hit(a.items,x,y);
+    if (target) a.items = a.items.filter(item=>item!==target);
+  } else if (a.kind==="move") {
+    o.x = a.old.x+dx;
+    o.y = a.old.y+dy;
+    if (o.kind==="text") {o.x=clamp(o.x,ink.width-o.w);o.y=clamp(o.y,ink.height-o.h);}
+  } else if (a.kind==="box") { o.w=dx; o.h=dy; }
+  else if (a.kind==="line") o.points=[[dx,dy]];
+  else o.points.push([dx,dy]);
+  paint(a.items);
+}
+ink.onpointermove = update;
+ink.onpointerup = e => {
+  if (action?.id!==e.pointerId) return;
+  if (action.kind !== "erase") update(e);
+  const items = action.items;
+  action = null;
+  if (items!==current.items) change(items);
+};
+ink.onlostpointercapture = ink.onpointercancel = e => {
+  if (action?.id===e.pointerId) { action=null; paint(); }
+};
+dialog.onkeydown = e => {
+  e.stopPropagation();
+  if (editor.open || e.target.matches("input,select,textarea") || action) return;
+  if (e.ctrlKey || e.metaKey) {
+    if (e.key.toLowerCase()==="z") {e.preventDefault(); $(e.shiftKey?"#pdfRedo":"#pdfUndo").click();}
+    return;
+  }
+  if (["ArrowRight","PageDown","ArrowLeft","PageUp"].includes(e.key)) {
+    e.preventDefault();
+    $(["ArrowRight","PageDown"].includes(e.key)?"#pdfNext":"#pdfPrev").click();
+  }
+};
+$("#pdfSave").onclick = () => {
+  const output = document.createElement("canvas");
+  output.width = ink.width;
+  output.height = ink.height;
+  const c = output.getContext("2d");
+  c.drawImage(base,0,0);
+  c.drawImage(ink,0,0);
+  const link = document.createElement("a");
+  link.download = $("strong").textContent.replace(/\.pdf$/i,"")+"-หน้า-"+number+".png";
+  link.href = output.toDataURL();
+  link.click();
+  current.saved = current.items;
 };
