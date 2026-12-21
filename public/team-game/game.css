@@ -723,3 +723,30 @@ dialog#soundLab{width:min(620px,96vw);max-height:94dvh;overflow:auto;padding:20p
  #arena .answer-toolbar p{font-size:min(2.8dvh,1.7vw);margin:0;line-height:1.25}
  #arena .answer-toolbar button{height:100%;min-height:0;flex:none;padding:0 4vw;font-size:min(4dvh,2.5vw)}
 }
+
+/* Desktop solution: keep the diagram, calculation and navigation together. */
+@media(min-width:900px) and (min-height:400px) and (orientation:landscape){
+ #lesson{padding:1.2dvh 1vw;background:#06091c}
+ #lesson section{
+  width:min(100%,1800px);height:min(97.6dvh,1050px);padding:1.6dvh 1.6vw;
+  display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);
+  grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto;
+  gap:1.4dvh 1.5vw;align-items:center;font-size:min(3.8dvh,2vw)
+ }
+ #lesson section>*{min-width:0;margin:0}
+ #lesson :is(.lesson-head,p,.lesson-bottom,progress){grid-column:1/-1}
+ #lesson .lesson-head{flex-wrap:nowrap;gap:1vw}
+ #lesson .lesson-head strong{text-align:left;margin-right:auto}
+ #lesson :is(button,#pace){font-size:clamp(14px,min(3dvh,1.6vw),26px);line-height:1.35;min-height:0;padding:.75dvh 1.2vw;margin:0;white-space:nowrap}
+ #lesson p{font-size:min(4.2dvh,2.1vw);line-height:1.38;background:#202954;padding:1.3dvh 1vw;border-radius:15px;text-align:left}
+ #lesson .mini-bar{grid-area:3/1/5/2;height:100%;min-height:0;padding:.6vw}
+ #lesson .why{grid-area:3/2;font-size:min(3.7dvh,1.78vw);line-height:1.45;align-self:center}
+ #lesson .sum{grid-area:4/2;color:#ffe47d;font-size:min(5.6dvh,3vw);white-space:nowrap}
+ #lesson .sum strong{font-size:inherit}
+ #lesson .answer{grid-area:5/2;font-size:min(5dvh,2.55vw);background:#0a3944;border:1px solid #3edcc4;border-radius:14px;padding:.8dvh .4vw}
+ #lesson .draw-controls{grid-area:5/1;gap:.8vw}
+ #lesson .draw-controls button{padding:.9dvh 1.2vw}
+ #lesson .lesson-bottom{grid-row:6;border-top:1px solid #454e84;padding-top:1.2dvh;font-size:min(3.4dvh,1.85vw);text-align:left}
+ #lesson #skip{font-size:min(4dvh,2.25vw);font-weight:900;padding:1dvh 2vw;min-width:24%;border-radius:16px}
+ #lesson progress{grid-row:7;height:6px}
+}
