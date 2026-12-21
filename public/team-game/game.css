@@ -788,3 +788,29 @@ dialog#soundLab{width:min(620px,96vw);max-height:94dvh;overflow:auto;padding:20p
  #winner .downloads{grid-area:5/2;gap:.7vw}
  #winner :is(.downloads button,#back-setup){padding:1dvh .9vw;font-size:clamp(12px,min(2.85dvh,1.46vw),24px);min-height:0}
 }
+
+/* Match archive */
+#archive{max-width:1280px;width:96vw;padding:clamp(10px,1.6dvh,24px) 1.5vw;max-height:96dvh}
+#archive .dialog-top h2{font-size:clamp(21px,4dvh,32px);margin:0}
+#archive .cloudBar{margin:1.3dvh 0 0;border-radius:14px;justify-content:flex-start}
+#archive .cloudBar :is(select,input){width:0;min-width:130px;flex:1;margin:0}
+#archive .cloudBar #matchFilter,#archive .cloudBar #whoFilter{flex:2}
+#archive #xlsx{background:#087851;color:white;font-size:clamp(16px,2.8dvh,23px);font-weight:bold;padding:.8dvh 1.5vw;margin-left:auto}
+#archive #xlsx:disabled{opacity:.55}
+#archive>p{margin:1dvh 0;font-size:clamp(13px,2.3dvh,18px);line-height:1.4;color:#525576}
+#archive #manageGames{padding:.7dvh 1vw;margin:1dvh 0}
+#archiveBody .tableScroll{max-height:48dvh;border-radius:13px}
+#archive .matchView .tableScroll{max-height:none}
+#archive .matchView table{font-size:clamp(15px,min(3.3dvh,1.75vw),25px);line-height:1.32;table-layout:fixed}
+#archive .matchView :is(th,td){min-width:0;text-align:center;padding:1.25dvh .5vw;overflow-wrap:anywhere}
+#archive .matchView :is(th,td):first-child{width:31%;text-align:left;padding-left:1.3vw;font-weight:bold}
+#archive .matchView :is(th,td):nth-child(5){width:18%}
+#archive .matchView th{background:#4933a3}
+#archive .matchView tr:nth-child(odd){background:#f2f4ff}
+#archive .matchView tr.won{background:#d4faee;color:#065744;font-weight:bold}
+#archive .matchView td:nth-child(2){font-weight:bold;color:#925000}
+#archive .matchView td:nth-child(2):before{content:'★ ';color:#de8500}
+@media(max-width:760px){
+ #archive .matchView table{min-width:640px}
+ #archive .cloudBar #matchFilter{flex-basis:100%}
+}
