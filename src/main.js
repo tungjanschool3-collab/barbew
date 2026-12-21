@@ -24,7 +24,7 @@ worksheetLogo.src = `${import.meta.env.BASE_URL}worksheet-logo.png`;
 const worksheetLogoReady = worksheetLogo.decode().catch(() => {});
 
 // ---- editor ----
-const editor = createPageBuilder(document.getElementById("pageBlocks"), updateZoomLabel, document.getElementById("toolbar"));
+const editor = createPageBuilder(document.getElementById("pageBlocks"), updateZoomLabel);
 document.getElementById("addEquationBlock").addEventListener("click", editor.addEquation);
 document.getElementById("btnTextBorder").addEventListener("click", () => {
   if (!editor.toggleTextBorder()) flashSaveStatus("เลือกข้อความที่ต้องการเปิดหรือปิดกรอบก่อน");
