@@ -34,7 +34,7 @@ function addResizeHandle(block, content, resize, drawing = false) {
   block.node.append(handle);
 }
 
-export function createPageBuilder(root, onActivate, toolbar) {
+export function createPageBuilder(root, onActivate) {
   const blocks = [];
   let active;
   let clipboard = null;
@@ -157,25 +157,6 @@ export function createPageBuilder(root, onActivate, toolbar) {
       block.editor.setPendingSymbol(symbol);
       block.editor.setColor(color);
       block.editor.onZoomChange = onActivate;
-      if (toolbar) {
-        controls.classList.add("bar-tools");
-        const tools = document.createDocumentFragment();
-        for (const name of ["select", "bar", "line", "text", "ink", "rubber"]) {
-          const source = toolbar.querySelector('[data-tool="' + name + '"]');
-          const key = document.createElement("button");
-          key.type = "button";
-          key.dataset.draw = name;
-          key.textContent = source.querySelector("span").textContent;
-          key.title = source.title;
-          key.setAttribute("aria-pressed", String(tool === name));
-          key.onclick = () => {
-            canvas.focus({ preventScroll: true });
-            source.click();
-          };
-          tools.append(key);
-        }
-        controls.prepend(tools);
-      }
       addResizeHandle(block, canvas, () => block.editor.setMinimumHeight(block.height), true);
       if (focus) canvas.focus();
     }
@@ -209,8 +190,6 @@ export function createPageBuilder(root, onActivate, toolbar) {
     get scale() { return (active?.editor.scale ?? 1) * (active?.editor.view?.scale ?? 1); },
     setTool(value) {
       tool = value;
-      root.querySelectorAll("[data-draw]").forEach(key =>
-        key.setAttribute("aria-pressed", String(key.dataset.draw === value)));
       for (const block of blocks) block.editor?.setTool(value);
     },
     setPendingSymbol(value) {
