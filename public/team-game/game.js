@@ -636,7 +636,8 @@ const mediaNode=()=>{
 };
 const bg=mediaNode(),fx=mediaNode(),sample=mediaNode(),tapPlayer=mediaNode();
 const volumeKey='bb.game.volumes.v1';
-const levels={tap:100,music:100,clock:100,win:100};
+const classroomLevels=Object.freeze({tap:90,music:30,clock:100,win:100});
+const levels={...classroomLevels};
 try{
   const saved=JSON.parse(localStorage.getItem(volumeKey));
   for(const k of Object.keys(levels))if(Number.isFinite(saved?.[k]))levels[k]=Math.min(100,Math.max(0,saved[k]));
@@ -683,7 +684,7 @@ for(const k of Object.keys(levels)){
 }
 $('class-levels').onclick=()=>{
   stopSample('ตั้งเสียงห้องเรียนแล้ว • กด 90% · ดนตรี 30% · เตือน 100% · เชียร์ 100%');
-  for(const [key,value] of Object.entries({tap:90,music:30,clock:100,win:100}))adjust(key,value);
+  for(const [key,value] of Object.entries(classroomLevels))adjust(key,value);
   rememberLevels();
 };
 $('reset-levels').onclick=()=>{stopSample("คืนค่าทุกเสียงเป็น 100% แล้ว");for(const k of Object.keys(levels))adjust(k,100);rememberLevels()};
