@@ -22,6 +22,8 @@ dialog.innerHTML = `
     <button id="pdfFull">เต็มจอ</button>
     <a target="_blank" rel="noopener noreferrer">แท็บใหม่ ↗</a>
     <button id="pdfSave" title="บันทึกภาพหน้านี้พร้อมรอยเขียน">บันทึกภาพ</button>
+    <button id="pdfDownload">ดาวน์โหลด PDF</button>
+    <button id="pdfPrint">พิมพ์ PDF</button>
     <button id="pdfClose">ปิด</button>
   </nav>
   <div class="pdfTools" role="group" aria-label="เครื่องมือเขียนบน PDF">
@@ -54,6 +56,13 @@ dialog.innerHTML = `
       <textarea aria-label="ข้อความบน PDF" placeholder="พิมพ์ข้อความที่นี่" rows="3" autofocus></textarea>
       <button value="cancel">ยกเลิก</button><button value="ok">วางข้อความ</button>
     </form>
+  </dialog>
+  <dialog id="pdfOutput" aria-labelledby="pdfOutputHeading">
+    <h2 id="pdfOutputHeading"></h2>
+    <p role="status"></p>
+    <button id="outputOne"></button>
+    <button id="outputAll"></button>
+    <button id="outputCancel">ยกเลิก</button>
   </dialog>
 </section>`;
 document.body.append(dialog);
@@ -157,8 +166,7 @@ async function show(n) {
   try {
     const page = await pdf.getPage(n);
     if (id !== drawId || !pdf) return;
-    const {width,height} = page.getViewport({scale:1});
-    const viewport = page.getViewport({scale:2400/Math.max(width,height)});
+    const viewport = pageViewport(page);
     const buffer = document.createElement("canvas");
     buffer.width = Math.max(1,Math.round(viewport.width));
     buffer.height = Math.max(1,Math.round(viewport.height));
@@ -185,7 +193,7 @@ function controls() {
   $("#pdfUndo").disabled = !current?.undo.length;
   $("#pdfRedo").disabled = !current?.redo.length;
   $("#pdfClear").disabled = !current?.items.length;
-  $("#pdfSave").disabled = !current;
+  $("#pdfSave").disabled = $("#pdfPrint").disabled = $("#pdfDownload").disabled = !current;
 }
 function choose(value) {
   mode = value;
@@ -221,6 +229,10 @@ function path(o) {
 }
 function paint(items=current.items) {
   ctx.clearRect(0,0,ink.width,ink.height);
+  drawNotes(ctx,items);
+  controls();
+}
+function drawNotes(ctx,items) {
   ctx.lineJoin = ctx.lineCap = "round";
   for (const o of items) {
     ctx.strokeStyle = ctx.fillStyle = o.color;
@@ -232,7 +244,6 @@ function paint(items=current.items) {
       ctx.stroke(path(o));
     }
   }
-  controls();
 }
 function hit(items,x,y) {
   return items.findLast(o=>{
@@ -305,7 +316,12 @@ ink.onlostpointercapture = ink.onpointercancel = e => {
 };
 dialog.onkeydown = e => {
   e.stopPropagation();
-  if (editor.open || e.target.matches("input,select,textarea") || action) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="p") {
+    e.preventDefault();
+    if (!editor.open && !output.open && current && !action) $("#pdfPrint").click();
+    return;
+  }
+  if (output.open || editor.open || e.target.matches("input,select,textarea") || action) return;
   if (e.ctrlKey || e.metaKey) {
     if (e.key.toLowerCase()==="z") {e.preventDefault(); $(e.shiftKey?"#pdfRedo":"#pdfUndo").click();}
     return;
@@ -328,3 +344,117 @@ $("#pdfSave").onclick = () => {
   link.click();
   current.saved = current.items;
 };
+
+function pageViewport(page) {
+  const {width,height} = page.getViewport({scale:1});
+  return page.getViewport({scale:2400/Math.max(width,height)});
+}
+
+const output = $("#pdfOutput");
+const info = $("#pdfOutput p");
+const one = $("#outputOne"), all = $("#outputAll"), cancel = $("#outputCancel");
+let printing = false, busy = false;
+function openOutput(print) {
+  if (!current || action || output.open) return;
+  printing = print;
+  $("#pdfOutputHeading").textContent = print ? "พิมพ์ PDF" : "ดาวน์โหลด PDF";
+  info.textContent = "รวมรอยเขียนและข้อความที่เพิ่มไว้";
+  one.textContent = "หน้าปัจจุบัน (หน้า " + number + ")";
+  all.textContent = "ทุกหน้า (" + pdf.numPages + " หน้า)";
+  output.showModal();
+}
+$("#pdfDownload").onclick = () => openOutput(false);
+$("#pdfPrint").onclick = () => openOutput(true);
+cancel.onclick = () => output.close();
+output.oncancel = e => { if (busy) e.preventDefault(); };
+one.onclick = () => generate(false);
+all.onclick = () => generate(true);
+
+function progress(i,total) {
+  info.textContent = "กำลังเตรียมหน้า " + (i+1) + " / " + total;
+}
+async function downloadPages(indices,whole) {
+  const {PDFDocument,degrees} = await import("pdf-lib");
+  const original = await PDFDocument.load(await pdf.getData(),{updateMetadata:false});
+  const result = whole ? original : await PDFDocument.create();
+  if (!whole) result.addPage((await result.copyPages(original,[number-1]))[0]);
+  const layer = document.createElement("canvas");
+  for (const [i,n] of indices.entries()) {
+    const items = pages.get(n)?.items;
+    if (!items?.length) continue;
+    progress(i,indices.length);
+    const page = await pdf.getPage(n);
+    const viewport = pageViewport(page);
+    layer.width = Math.max(1,Math.round(viewport.width));
+    layer.height = Math.max(1,Math.round(viewport.height));
+    drawNotes(layer.getContext("2d"),items);
+    const blob = await new Promise(resolve=>layer.toBlob(resolve,"image/png"));
+    const image = await result.embedPng(await blob.arrayBuffer());
+    // Map the lower-left corner of the displayed overlay back into PDF coordinates.
+    const [x,y] = viewport.convertToPdfPoint(0,viewport.height);
+    const natural = page.getViewport({scale:1/page.userUnit});
+    result.getPage(i).drawImage(image,{x,y,width:natural.width,height:natural.height,rotate:degrees(viewport.rotation)});
+  }
+  info.textContent = "กำลังสร้างไฟล์ PDF…";
+  const bytes = await result.save();
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));
+  link.download = $("strong").textContent.replace(/\.pdf$/i,"") + (whole ? "-ทุกหน้า" : "-หน้า-"+number) + ".pdf";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+  for (const n of indices) {
+    const state = pages.get(n);
+    if (state) state.saved = state.items;
+  }
+}
+
+const sheets = document.createElement("div");
+sheets.id = "pdfPrintSheets";
+document.body.append(sheets);
+function clearSheets() {
+  for (const img of sheets.children) URL.revokeObjectURL(img.src);
+  sheets.replaceChildren();
+}
+window.addEventListener("afterprint",clearSheets);
+dialog.addEventListener("close",clearSheets);
+async function printPages(indices) {
+  clearSheets();
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d");
+  for (const [i,n] of indices.entries()) {
+    progress(i,indices.length);
+    const page = await pdf.getPage(n);
+    const viewport = pageViewport(page);
+    canvas.width = Math.max(1,Math.round(viewport.width));
+    canvas.height = Math.max(1,Math.round(viewport.height));
+    await page.render({canvas,viewport}).promise;
+    drawNotes(context,pages.get(n)?.items || []);
+    const blob = await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.96));
+    const img = new Image();
+    img.className = canvas.width > canvas.height ? "landscape" : "portrait";
+    img.src = URL.createObjectURL(blob);
+    sheets.append(img);
+    await img.decode();
+    page.cleanup();
+  }
+  window.print();
+}
+async function generate(whole) {
+  if (busy || !current) return;
+  busy = one.disabled = all.disabled = cancel.disabled = true;
+  const indices = whole ? Array.from({length:pdf.numPages},(_,i)=>i+1) : [number];
+  try {
+    await document.fonts.ready;
+    if (printing) await printPages(indices);
+    else await downloadPages(indices,whole);
+    output.close();
+  } catch (error) {
+    console.error(error);
+    clearSheets();
+    info.textContent = printing ? "เตรียมพิมพ์ไม่ได้ ลองดาวน์โหลด PDF" : "สร้างไฟล์ไม่ได้ ลองพิมพ์ PDF แล้วเลือกบันทึกเป็น PDF";
+  } finally {
+    busy = one.disabled = all.disabled = cancel.disabled = false;
+  }
+}
