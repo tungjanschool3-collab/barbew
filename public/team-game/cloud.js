@@ -93,6 +93,18 @@ export function installReports(){
   const modal=el('archive'),out=el('archiveBody'),filter=el('roomFilter')
   const escape=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
   const table=rows=>'<div class="tableScroll"><table>'+rows.map((r,i)=>'<tr>'+r.map(v=>i?'<td>'+escape(v)+'</td>':'<th>'+escape(v)+'</th>').join('')+'</tr>').join('')+'</table></div>'
+  const reportType=document.createElement('select'),match=document.createElement('select')
+  reportType.id='reportType'
+  reportType.setAttribute('aria-label','ประเภทรายงาน')
+  match.id='matchFilter'
+  match.setAttribute('aria-label','เลือกการแข่งขัน')
+  for(const [label,value] of [['คะแนนทุกทีม','2'],['รายห้อง','0'],['รายบุคคล','1'],['รายข้อ','3']])reportType.add(new Option(label,value))
+  filter.before(reportType)
+  filter.after(match)
+  modal.querySelector('h2').textContent='ประวัติและคะแนน'
+  modal.querySelector('p').textContent='Excel รวมทุกเกมในห้องที่เลือก • ค้นหาชื่อเพื่อกรองรายบุคคลและรายข้อ'
+  reportType.onchange=()=>{if(!['1','3'].includes(reportType.value))el('whoFilter').value='';draw()}
+  match.onchange=draw
   let sheets=[]
   const panel=el('manageGames'),confirmBox=el('deleteGame'),ok=el('deleteYes'),cancel=el('deleteNo')
   const describe=g=>[g.room,g.date,g.teams.map(t=>t.name+' ('+t.score+' ดาว)').join(' / '),g.teams.reduce((n,t)=>n+t.turns,0)+' ตา','#'+g.id.slice(0,8)].join(' · ')
@@ -160,16 +172,34 @@ export function installReports(){
       {title:'รายข้อ',rows:[['วันเวลา','ห้อง','ทีม','ผู้ตอบ','รอบ','ขั้น','โจทย์','คำตอบ','เฉลย','ผล'],...report.answers.filter(r=>r[3].includes(el('whoFilter').value.trim()))]}
     ]
     el('xlsx').disabled=!games.length
-    out.innerHTML=games.length?sheets.map(({title,rows},i)=>'<details '+(i<2?'open':'')+'><summary>'+title+' · '+(rows.length-1)+'</summary>'+(rows.length>1?table(rows):'ไม่มีรายชื่อผู้ตอบ')+'</details>').join(''):'ยังไม่มีการแข่งขันที่จบแล้ว'
+    const teamView=reportType.value==='2'
+    const previous=match.value
+    match.replaceChildren(...games.map((g,i)=>new Option((i?'เกมที่ '+(games.length-i):'ล่าสุด')+' · '+g.date+' · '+g.room,g.id)),new Option('ทุกการแข่งขัน','all'))
+    if(previous==='all'||games.some(g=>g.id===previous))match.value=previous
+    match.hidden=!teamView||!games.length
+    el('whoFilter').hidden=!['1','3'].includes(reportType.value)
+    const selected=teamView&&games.find(g=>g.id===match.value)
+    out.classList.toggle('matchView',!!selected)
+    if(selected){
+      const rows=selected.teams.map(t=>[t.name,t.score,t.correct,t.turns,t.correct?(t.ms/t.correct/1000).toFixed(3):'–',selected.winners.includes(t.name)?'🏆 ชนะ':'–'])
+      out.innerHTML=table([['ทีม','ดาว','ตอบถูก','จำนวนตา','เฉลี่ย (วินาที)','ผล'],...rows])
+      out.querySelectorAll('tr').forEach((row,i)=>{if(i&&selected.winners.includes(selected.teams[i-1].name))row.classList.add('won')})
+    }else{
+      const rows=sheets[Number(reportType.value)].rows
+      out.innerHTML=!games.length?'ยังไม่มีการแข่งขันที่จบแล้ว':rows.length>1?table(rows):'ไม่พบข้อมูลตามตัวกรอง'
+    }
   }
-  filter.onchange=draw
+  filter.onchange=()=>{match.value='';draw()}
   el('whoFilter').oninput=draw
   el('archiveOpen').onclick=el('winnerStats').onclick=()=>{
+    reportType.value='2'
+    match.value=''
+    panel.open=false
     filter.value=''
     rooms()
     el('deleteStatus').textContent=''
     el('whoFilter').value=''
-    draw();modal.showModal()
+    draw();modal.showModal();modal.scrollTop=0
   }
   el('xlsx').onclick=async()=>{
     el('xlsx').disabled=true
