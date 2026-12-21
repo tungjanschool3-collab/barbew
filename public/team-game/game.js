@@ -865,7 +865,7 @@ document.addEventListener('click',e=>{
     unlockSound();
     if(filesOn)return;
     if(audio.state!=='running')audio.resume();
-    tone(880,.12);tone(1318,.18,.055);
+    tone(880,.16,0,.30);tone(1318,.22,.055,.28);
   }catch{}
 },true);
 
