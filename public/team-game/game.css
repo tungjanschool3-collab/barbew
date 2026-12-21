@@ -647,3 +647,48 @@ dialog#soundLab{width:min(620px,96vw);max-height:94dvh;overflow:auto;padding:20p
  #setup-form .lesson-setting select{width:100%}
  #setup-form .op-filters label{padding:6px 2px;gap:4px;font-size:18px}
 }
+
+/* Desktop classroom layout */
+@media(min-width:1000px) and (orientation:landscape){
+ body:has(#setup:not([hidden])) header{padding:5px 1vw;gap:6px;flex-wrap:nowrap}
+ body:has(#setup:not([hidden])) header nav strong{display:none!important}
+ body:has(#setup:not([hidden])) header :is(button,.cloudBar a){padding:4px 5px;font-size:clamp(12px,1.05vw,15px);min-height:32px}
+ body:has(#setup:not([hidden])) main{max-width:1800px;padding:6px 1vw}
+ #setup{grid-template-columns:24% minmax(0,1fr);padding:1vw;gap:1.3vw;align-items:start}
+ #setup .intro .game-brand{margin:0 auto}
+ #setup .intro>p{font-size:clamp(15px,1.2vw,21px);margin:6px 0;line-height:1.45}
+ #setup #cast{margin:12px auto}
+ #setup .playGuide{margin:8px 0}
+ #setup :is(#bank-count,.rules){font-size:16px;padding:8px 12px;line-height:1.5}
+ #setup .rules{max-height:max(80px,calc(85dvh - 30vw - 50px));overflow:auto}
+ #setup-form{--sz:clamp(16px,min(1.48vw,3dvh),25px);--h:clamp(35px,6.6dvh,58px);display:grid;grid-template-columns:1.18fr 1fr;gap:clamp(4px,.95dvh,14px) 1.5vw;align-items:center}
+ #setup-form>*{grid-column:1;min-width:0;margin:0}
+ #setup-form .soloSwitch{grid-column:1;padding:4px;font-size:var(--sz);min-height:var(--h)}
+ #setup-form .modeRow,#setup-form .settings-grid{grid-column:1;margin:0;gap:6px 10px}
+ #setup-form .modeRow{grid-template-columns:1fr 2fr}
+ #setup-form :is(.modeRow,.settings-grid,#team-names) label,#setup-form>label.lesson-setting,#setup-form .groupTools label,#setup-form legend,#setup-form #practiceCount{font-size:var(--sz);line-height:1.35;margin:0;gap:3px}
+ #setup-form :is(select,input:not([type=checkbox])),#setup-form .settings-grid :is(select,input),#setup-form .modeRow select,#setup-form .modeRow #play-order{min-height:var(--h);height:var(--h);font-size:var(--sz);margin:0;padding-block:1px;border-radius:12px}
+ #setup-form .modeRow #play-order{font-size:min(1.32vw,var(--sz))}
+ #setup-form>label.lesson-setting{justify-content:space-between;gap:6px}
+ #setup-form>label:has(#draw-mode){justify-content:start}
+ #setup-form>label.lesson-setting select{padding-inline:6px;font-size:min(1.43vw,var(--sz))}
+ #setup-form fieldset{padding:5px 8px 8px}
+ #setup-form .op-filters{grid-template-columns:repeat(4,1fr);gap:6px}
+ #setup-form .op-filters label{font-size:var(--sz);gap:4px;padding:5px 0}
+ #setup-form .groupTools{grid-area:1/2/3/3;display:grid;gap:8px;align-self:start}
+ #setup-form .groupTools label{display:flex;align-items:center;justify-content:space-between}
+ #setup-form #room-name{width:52%}
+ #setup-form #team-names{grid-area:3/2/7/3;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-self:stretch}
+ #setup-form #team-names>div{padding:4px 6px;gap:2px;align-content:space-evenly}
+ #setup-form #team-names label{display:grid;grid-template-columns:minmax(0,1fr);font-size:clamp(15px,2.65dvh,22px);gap:0}
+ #setup-form #team-names :is(select,input){min-height:32px;height:clamp(32px,6dvh,56px)}
+ #setup-form #team-names select{font-size:var(--sz)}
+ #setup-form #setup-error{grid-area:7/2;align-self:start}
+ #setup-form #setup-error:empty{display:none}
+ #setup-form button[type=submit]{grid-area:7/2;align-self:center}
+ #setup-form #setup-error:not(:empty)+button{grid-row:8}
+ #setup-form #random-groups,#setup-form button[type=submit]{min-height:clamp(44px,8dvh,72px);padding:4px;font-size:clamp(22px,3.7dvh,32px)}
+ #setup.practising #setup-form button[type=submit]{grid-area:3/2}
+ #setup.practising #practiceCount{grid-area:1/2/3/3}
+}
+
