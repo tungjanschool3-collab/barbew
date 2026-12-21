@@ -1015,3 +1015,65 @@ body.compact-header .problem-panel {
  .app-header .title-block h1{font-size:14px}
 }
 
+
+/* Worksheet actions */
+@media screen {
+ .problem-panel-row{
+  --size:clamp(44px,3.6vw,56px);--cols:7;
+  display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));
+  gap:8px 10px;position:relative;margin:0 0 6px
+ }
+ .problem-panel-row>[hidden]{display:none!important}
+ .problem-panel-row #btnPrevProblem{--tone:#a5c8ff}
+ .problem-panel-row #btnNextProblem{--tone:#7fe4ff}
+ .problem-panel-row #lessonClock{--tone:#bcb2ff}
+ .problem-panel-row a[href*="natural"]{--tone:#98ebce}
+ .problem-panel-row a[href*="decimal"]{--tone:#ffe288}
+ .problem-panel-row #btnNewProblem{--tone:#c7ee80}
+ .problem-panel-row a[href="/club/#books"]{--tone:#efb8ff}
+ .problem-panel-row #sendBook{--tone:#99e6a2}
+ .problem-panel-row #btnSaveProblem{--tone:#ffb9db}
+ .problem-panel-row .upload-btn{--tone:#6ce1dd}
+ .problem-panel-row #btnPrintPdf{--tone:#c6ccff}
+ .problem-panel-row #btnSaveImage{--tone:#c6edb9}
+ .problem-panel-row #btnExportPdf{--tone:#ffa6a1}
+ .problem-panel-row .append-pdf-btn{--tone:#ffc186}
+ .problem-panel-row>.pill-btn,.problem-panel-row #lessonClock .toggleClock,.problem-panel-row .problem-index{
+  display:flex;justify-content:center;align-items:center;text-align:center;
+  height:var(--size);min-width:0;width:100%;padding:0 4px;
+  background:var(--tone,#fff);color:#17264a;border:1px solid #17264a14;border-radius:13px;
+  font:600 clamp(13px,1.09vw,19px)/1.23 Kanit,Sarabun,sans-serif;
+  box-shadow:inset 0 -3px #14264917,0 2px 3px #13275012;
+  text-decoration:none;transition:filter .15s,transform .15s
+ }
+ .problem-panel-row .problem-index{color:#523096;border:2px solid #cfc0f6;box-shadow:none;font-size:clamp(15px,1.25vw,22px)}
+ .problem-panel-row>.pill-btn:hover,.problem-panel-row #lessonClock .toggleClock:hover{transform:translateY(-1px);filter:brightness(1.05)}
+ .problem-panel-row :is(.pill-btn,.toggleClock):focus-visible{outline:3px solid #234db3;outline-offset:1px}
+ .problem-panel-row #lessonClock:has(#clockFace[hidden]){width:100%;padding:0;background:transparent;overflow:visible}
+ .problem-panel-row #lessonClock:has(#clockFace:not([hidden])){grid-column:1/-1;order:-1}
+ .problem-panel-row:has(#clockFace:not([hidden])) .problem-index{grid-column:span 2}
+ .problem-panel-row #bookTitle{order:1;grid-column:span 2;width:100%!important;min-width:0;height:var(--size)}
+ .problem-panel-row #sendBook{order:2}
+ .problem-panel-row .save-status{order:3;grid-column:1/-1;color:#146644;text-align:center}
+ .problem-panel-row .save-status:is(:empty,.hidden){display:none}
+ .problem-panel-row .fontsize-label{position:absolute;right:0;top:calc(100% + 5px);height:28px;font:500 14px Kanit,sans-serif;color:#293566}
+ .problem-panel-row #fontSizeRange{width:clamp(80px,13vw,230px);accent-color:#5145c4}
+ .problem-panel .problem-label{line-height:28px;margin:5px 0}
+}
+@media screen and (max-width:1100px){
+ .problem-panel{padding-inline:10px}
+ .problem-panel-row{--cols:4;gap:7px}
+ .problem-panel-row .fontsize-label{position:static;grid-column:span 2;order:3;justify-content:center;margin:0}
+}
+@media screen and (min-width:1101px){
+ .problem-panel-row:has(#bookTitle:not([hidden])) .fontsize-label{position:static;grid-column:5/-1;justify-self:end;order:2}
+}
+@media screen and (max-width:740px){
+ .problem-panel-row{--cols:2;--size:46px}
+ .problem-panel-row #btnPrevProblem,.problem-panel-row #btnNextProblem{order:-2}
+ .problem-panel-row #bookTitle{grid-column:span 1}
+ .problem-panel-row .fontsize-label{grid-column:1/-1;justify-content:flex-end}
+ .problem-panel-row #fontSizeRange{width:36vw}
+ .problem-panel-row .save-status{order:4}
+}
+
