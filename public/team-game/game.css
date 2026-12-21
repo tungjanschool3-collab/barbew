@@ -594,3 +594,5 @@ dialog#soundLab{width:min(620px,96vw);max-height:94dvh;overflow:auto;padding:20p
 #soundLab .samples button{min-height:44px;padding:6px}
 #soundLab .samples button b{display:inline;margin-right:6px;font-size:18px}
 @media(max-width:500px){.mixer>div{grid-template-columns:1fr auto auto}.mixer input[type=range]{grid-row:2;grid-column:1/-1}.mixer label{font-size:15px}}
+
+#soundLab #class-levels{background:#4931ba;color:white;min-height:46px;font-size:17px;font-weight:800;padding:8px 14px;border-radius:14px;margin:4px}

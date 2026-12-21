@@ -681,7 +681,12 @@ for(const k of Object.keys(levels)){
   adjust(k,levels[k]);
   $('vol-'+k).oninput=e=>{adjust(k,e.target.value);rememberLevels()};
 }
-$('reset-levels').onclick=()=>{for(const k of Object.keys(levels))adjust(k,100);rememberLevels()};
+$('class-levels').onclick=()=>{
+  stopSample('ตั้งเสียงห้องเรียนแล้ว • กด 90% · ดนตรี 30% · เตือน 100% · เชียร์ 100%');
+  for(const [key,value] of Object.entries({tap:90,music:30,clock:100,win:100}))adjust(key,value);
+  rememberLevels();
+};
+$('reset-levels').onclick=()=>{stopSample("คืนค่าทุกเสียงเป็น 100% แล้ว");for(const k of Object.keys(levels))adjust(k,100);rememberLevels()};
 
 const mediaURL=name=>'./sounds/'+name+'.wav';
 function useMedia(el,name){
