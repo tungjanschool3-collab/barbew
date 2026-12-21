@@ -1,4 +1,4 @@
-import { member } from "./member.js";
+import { api, member } from "./member.js";
 import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
 const label = document.querySelector(".problem-label");
@@ -7,6 +7,7 @@ launch.id = "presentPdf";
 launch.type = "button";
 launch.textContent = "▶ นำเสนอ PDF";
 const picker = document.createElement("input");
+picker.id = "pdfPicker";
 picker.type = "file";
 picker.accept = ".pdf,application/pdf";
 picker.hidden = true;
@@ -52,6 +53,7 @@ dialog.innerHTML = `
     <button id="pdfOut">− ย่อ</button>
     <button id="pdfFit" title="พอดีหน้า">พอดีหน้า</button>
     <button id="pdfIn">+ ขยาย</button>
+    <button id="pdfLibrary" hidden>บันทึกเข้าคลัง</button>
   </div>
   <dialog aria-label="พิมพ์ข้อความ">
     <form method="dialog">
@@ -130,6 +132,7 @@ async function restore(key,count) {
 // Start a transaction immediately on each completed edit. Page zero stores the reading position.
 function persist(notes=false) {
   const book = notebook;
+  if (!syncing) queueCloud();
   if (!book?.db) return;
   const n = number, row = notes ? n : 0;
   const items = notes ? current.items : null;
@@ -173,13 +176,19 @@ document.addEventListener("fullscreenchange", () => {
 });
 let switching = false;
 async function closePresentation() {
-  if (!switching && await canLeave()) dialog.close();
+  if (switching) return;
+  switching = stage.inert = true;
+  try {
+    if (await finishCloud() && await canLeave()) dialog.close();
+  } finally { switching = stage.inert = false; }
 }
 dialog.oncancel = e => {
   if (e.target === dialog) { e.preventDefault(); closePresentation(); }
 };
 $("#pdfClose").onclick = closePresentation;
 function release() {
+  clearTimeout(syncTimer);
+  sourceFile = cloud = null;
   drawId++;
   notebook?.db?.close();
   notebook = null;
@@ -193,6 +202,7 @@ function release() {
 }
 dialog.onclose = () => {
   sequence++;
+  if (new URLSearchParams(location.search).has("pdfBook")) history.replaceState(null,"","/");
   if (document.fullscreenElement === stage) document.exitFullscreen().catch(() => {});
   release();
   $("a").removeAttribute("href");
@@ -200,7 +210,9 @@ dialog.onclose = () => {
 picker.onchange = async () => {
   const file = picker.files[0];
   picker.value = "";
-  if (!file) return;
+  if (file) await openPdf(file);
+};
+async function openPdf(file,record=null) {
   const revision = ++sequence;
   launch.disabled = $("#pdfFile").disabled = true;
   launch.textContent = "กำลังเปิด PDF…";
@@ -208,14 +220,29 @@ picker.onchange = async () => {
     const lib = await import("pdfjs-dist");
     lib.GlobalWorkerOptions.workerSrc = worker;
     const data = await file.arrayBuffer();
-    const key = await identify(data);
+    const key = record ? JSON.stringify(["pdfBook",login,record.id]) : await identify(data);
     const next = await lib.getDocument({data, isEvalSupported:false}).promise;
     if (revision !== sequence || !next.numPages) { next.destroy(); return; }
     switching = stage.inert = true;
-    if (!await canLeave() || revision !== sequence) { next.destroy(); return; }
+    if (!await finishCloud() || !await canLeave() || revision !== sequence) { next.destroy(); return; }
     const book = await restore(key,next.numPages);
     if (revision !== sequence) { book.db?.close(); next.destroy(); return; }
     release();
+    if (!record && libraryId) history.replaceState(null,"","/");
+    resetCloud(file,record);
+    if (record) {
+      const previous = book.notes;
+      book.notes = record.notes;
+      book.last = Math.max(1,Math.min(record.last,next.numPages));
+      delete record.notes;
+      if (book.db) {
+        const tx = book.db.transaction("pages","readwrite");
+        const store = tx.objectStore("pages");
+        for (const {page} of previous) store.delete([key,page]);
+        for (const row of book.notes) store.put(row,[key,row.page]);
+        tx.onabort = () => { book.errors.add(-1); if (book===notebook) reportSave(); };
+      }
+    }
     notebook = book;
     for (const {page,items} of book.notes) pages.set(page,{items,undo:[],redo:[]});
     book.notes = [];
@@ -227,7 +254,9 @@ picker.onchange = async () => {
     pageInput.max = $(".pdfPages span").textContent = pdf.numPages;
     if (!dialog.open) dialog.showModal();
     choose("pen");
+    syncing = true;
     show(book.last);
+    syncing = false;
   } catch {
     if (revision === sequence) alert("เปิดไฟล์ไม่ได้ กรุณาเลือก PDF ที่สมบูรณ์และไม่มีรหัสผ่าน");
   } finally {
@@ -296,6 +325,7 @@ function controls() {
   $("#pdfUndo").disabled = !current?.undo.length;
   $("#pdfRedo").disabled = !current?.redo.length;
   $("#pdfClear").disabled = !current?.items.length;
+  cloudButton.disabled = !!writing || !current;
   $("#pdfSave").disabled = $("#pdfPrint").disabled = $("#pdfDownload").disabled = !current;
 }
 function choose(value) {
@@ -657,3 +687,142 @@ $("#pdfGrid").onclick = () => {
   for (const tile of tiles.children) observer.observe(tile);
 };
 $("#pdfGridClose").onclick = () => gallery.close();
+
+// The library stores an editable presentation record and immutable PDF parts.
+// Only a deliberate first save uploads a local file. Later edits reuse those parts.
+const cloudButton = $("#pdfLibrary");
+const login = member()?.login;
+let sourceFile, cloud, writing, syncTimer, syncing = false;
+const partBytes = 1500000;
+function base64(blob) {
+  return new Promise((resolve,reject)=>{
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(",")[1]);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+function bytes(text) {
+  return Uint8Array.from(atob(text),ch=>ch.charCodeAt(0));
+}
+function cloudStatus(label,detail=label) {
+  cloudButton.textContent = label;
+  cloudButton.title = detail;
+  cloudButton.disabled = !!writing || !current;
+}
+function resetCloud(file,record) {
+  clearTimeout(syncTimer);
+  sourceFile = file;
+  cloud = record;
+  cloudButton.hidden = !login;
+  cloudStatus(record ? "✓ ในคลัง" : "บันทึกเข้าคลัง",
+    record ? "บันทึกการแก้ไขเข้าคลังอัตโนมัติ" : "เก็บไฟล์ PDF และบันทึกในบัญชีสมาชิกเพื่อเปิดต่อจากเครื่องอื่น");
+}
+function queueCloud() {
+  if (!cloud) return;
+  cloud.dirty = true;
+  if (writing || cloud.conflict || cloud.failed) return;
+  cloudStatus("รอบันทึก");
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(sync,1300);
+}
+async function store(c) {
+  if (member()?.login !== login) throw Error("กรุณาเข้าสู่ระบบด้วยบัญชีเดิม");
+  const count = Math.ceil(sourceFile.size/partBytes);
+  while (c.parts.length < count) {
+    const i = c.parts.length;
+    cloudStatus("อัปโหลด "+(i+1)+"/"+count);
+    const id = crypto.randomUUID();
+    const data = await base64(sourceFile.slice(i*partBytes,(i+1)*partBytes));
+    await api("write",{id,ver:0,kind:"bar",title:"[PDFPart] "+id,send:false,
+      body:{tool:"pdf-part",owner:login,index:i,data}});
+    c.parts.push(id);
+  }
+  cloudStatus("กำลังบันทึก…");
+  const notes = [];
+  for (const [page,state] of pages) {
+    if (state.items.length) notes.push({page,items:state.items});
+  }
+  const last = number;
+  c.dirty = false;
+  const raw = new Blob([JSON.stringify(notes)]);
+  const gzip = typeof CompressionStream !== "undefined";
+  const payload = gzip ? await new Response(raw.stream().pipeThrough(new CompressionStream("gzip"))).blob() : raw;
+  if (payload.size > 2850000) throw Error("รอยเขียนมีขนาดเกินพื้นที่ต่องาน กรุณาดาวน์โหลด PDF สำรอง");
+  const body = {tool:"pdf",owner:login,name:sourceFile.name,parts:c.parts,
+    size:sourceFile.size,last,gzip,notes:await base64(payload)};
+  const result = await api("write",{id:c.id,ver:c.ver,kind:"bar",send:false,
+    title:("PDF • "+(c.copy?"สำเนา • ":"")+sourceFile.name).slice(0,120),body});
+  c.ver = result.ver;
+  if (libraryId && new URLSearchParams(location.search).has("pdfBook")) history.replaceState(null,"","/?pdfBook="+c.id);
+}
+function sync() {
+  clearTimeout(syncTimer);
+  if (writing) return writing;
+  if (!cloud || cloud.conflict || !cloud.dirty) return Promise.resolve();
+  const c = cloud;
+  c.failed = false;
+  cloudButton.disabled = true;
+  writing = store(c).then(()=>{
+    cloudStatus("✓ ในคลัง","บันทึกแล้ว • เปิดต่อจากคลังงานด้วยบัญชีเดิม");
+  }).catch(error=>{
+    c.dirty = c.failed = true;
+    c.conflict = error.message.includes("ข้อมูลเปลี่ยน");
+    cloudStatus(c.conflict ? "เก็บสำเนา" : "ลองอีกครั้ง",error.message);
+    alert(c.conflict ? "งานนี้เปลี่ยนบนเครื่องอื่นแล้ว กดเก็บสำเนาเพื่อรักษางานทั้งสองฉบับ" :
+      "บันทึกเข้าคลังไม่สำเร็จ • "+error.message+" กรุณาลองอีกครั้งหรือดาวน์โหลด PDF");
+  }).finally(()=>{
+    writing = null;
+    cloudButton.disabled = !current;
+    if (c.dirty && !c.failed) queueCloud();
+  });
+  return writing;
+}
+cloudButton.onclick = () => {
+  if (!login || !current || writing) return;
+  if (!cloud || cloud.conflict) {
+    cloud = {id:crypto.randomUUID(),ver:0,copy:!!cloud,parts:cloud?.parts.slice() || [],dirty:true};
+  }
+  cloud.dirty = true;
+  sync();
+};
+async function finishCloud() {
+  while (writing || (cloud?.dirty && !cloud.failed)) await sync();
+  return !cloud?.dirty || confirm("ยังไม่ได้บันทึกการเปลี่ยนแปลงเข้าคลัง ออกโดยไม่บันทึกเข้าคลังหรือไม่");
+}
+window.addEventListener("beforeunload",e=>{
+  if (writing || cloud?.dirty) { e.preventDefault(); e.returnValue=""; }
+});
+async function openLibraryPdf(id) {
+  if (!login) { location.replace("/club/#books"); return; }
+  launch.disabled = true;
+  launch.textContent = "กำลังเปิดจากคลัง…";
+  try {
+    const b = await api("read",{id});
+    const v = b.body;
+    if (b.kind!=="bar" || b.sent || v?.tool!=="pdf" || v.owner!==login ||
+        !Array.isArray(v.parts) || !v.parts.length || v.parts.length!==Math.ceil(v.size/partBytes))
+      throw Error("ไม่พบ PDF ของบัญชีนี้");
+    const chunks = [];
+    for (const [i,part] of v.parts.entries()) {
+      launch.textContent = "กำลังเปิด "+(i+1)+"/"+v.parts.length;
+      const item = await api("read",{id:part});
+      if (item.owner_id!==b.owner_id || item.body?.tool!=="pdf-part" ||
+          item.body.owner!==login || item.body.index!==i) throw Error("ส่วนประกอบของ PDF ไม่ตรงกัน");
+      chunks.push(bytes(item.body.data));
+    }
+    const file = new File(chunks,v.name,{type:"application/pdf"});
+    if (file.size!==v.size) throw Error("ข้อมูลไฟล์ PDF ไม่ครบ");
+    const raw = new Blob([bytes(v.notes)]);
+    const notes = JSON.parse(await (v.gzip ? new Response(raw.stream().pipeThrough(new DecompressionStream("gzip"))) : raw).text());
+    if (!Array.isArray(notes) || !Number.isInteger(v.last)) throw Error("ข้อมูลรอยเขียนไม่ครบ");
+    await openPdf(file,{id,ver:b.ver,copy:b.title.startsWith("PDF • สำเนา • "),parts:v.parts,notes,last:v.last});
+  } catch (error) {
+    alert("เปิดงานจากคลังไม่ได้ • "+error.message);
+  } finally {
+    launch.disabled = false;
+    launch.textContent = "▶ นำเสนอ PDF";
+  }
+}
+const libraryId = new URLSearchParams(location.search).get("pdfBook");
+if (libraryId) openLibraryPdf(libraryId);
