@@ -596,3 +596,54 @@ dialog#soundLab{width:min(620px,96vw);max-height:94dvh;overflow:auto;padding:20p
 @media(max-width:500px){.mixer>div{grid-template-columns:1fr auto auto}.mixer input[type=range]{grid-row:2;grid-column:1/-1}.mixer label{font-size:15px}}
 
 #soundLab #class-levels{background:#4931ba;color:white;min-height:46px;font-size:17px;font-weight:800;padding:8px 14px;border-radius:14px;margin:4px}
+
+/* Classroom setup */
+#setup{background:radial-gradient(ellipse at left top,#312066,transparent 55%),#101331;border-color:#51477d}
+#setup-form{--mint:#4af1cd;--sun:#ffda4b;--pink:#ff9bc9;--sky:#60dcff;--violet:#c4a6ff;--lime:#bcef62}
+#setup-form .soloSwitch{background:#452598;font-size:clamp(21px,1.85vw,30px)}
+#setup-form :is(.modeRow,.settings-grid,#team-names,.op-filters)>:nth-child(1){--fill:var(--mint)}
+#setup-form :is(.modeRow,.settings-grid,#team-names,.op-filters)>:nth-child(2){--fill:var(--sun)}
+#setup-form :is(.settings-grid,#team-names,.op-filters)>:nth-child(3){--fill:var(--violet)}
+#setup-form :is(.settings-grid,#team-names,.op-filters)>:nth-child(4){--fill:var(--pink)}
+#setup-form .modeRow label:first-child{--fill:var(--sky)}
+#setup-form .modeRow label:last-child{--fill:var(--lime)}
+#setup-form :is(.settings-grid,.modeRow) label,#setup-form>label.lesson-setting,#setup-form legend,#setup-form #team-names label,#setup-form .groupTools label,#setup-form #practiceCount{
+ font-size:clamp(20px,1.8vw,30px);font-weight:700;line-height:1.45;color:#fff;min-width:0
+}
+#setup-form :is(select,input:not([type=checkbox])),#setup-form .settings-grid :is(select,input),#setup-form .modeRow select{
+ background-color:var(--fill,var(--sky));color:#151536;font-size:clamp(21px,1.7vw,28px);font-weight:800;
+ min-height:56px;min-width:0;max-width:100%;border:2px solid #ffffff96;border-radius:16px;box-shadow:inset 0 -4px #17133d24;
+ text-align:center;text-align-last:center;padding-block:7px
+}
+#setup-form .settings-grid :is(select,input){font-size:clamp(24px,2.1vw,34px)}
+#setup-form .modeRow #play-order{font-size:clamp(18px,1.52vw,26px)}
+#setup-form #lesson-mode{--fill:var(--sun)}
+#setup-form #track{--fill:var(--mint)}
+#setup-form :is(input,select,button):focus-visible{outline:4px solid white;outline-offset:3px}
+#setup-form .op-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#setup-form .op-filters label{display:flex;justify-content:center;align-items:center;gap:8px;background:var(--fill);color:#161634;font-size:clamp(20px,1.8vw,28px);border-radius:14px;padding:8px}
+#setup-form .op-filters label:has(:not(:checked)){background:#353658;color:white}
+#setup-form input[type=checkbox]{accent-color:#43229c;width:24px;height:24px;flex-shrink:0}
+.groupTools{display:flex;flex-wrap:wrap;align-items:end;gap:14px;margin:20px 0}
+.groupTools label,.groupTools button{flex:1 1 200px}
+#setup-form #room-name{background:white;width:100%}
+#random-groups,#setup-form button[type=submit]{background:linear-gradient(#ffeb60,#ffac26);color:#321951;font-weight:900;font-size:clamp(23px,2vw,34px);border:2px solid #fff18c;border-radius:18px;box-shadow:inset 0 -5px #d6541845;min-height:60px}
+#setup-form button[type=submit]{background:linear-gradient(#8effb0,#26efca);border-color:#b2ffcc;width:100%}
+#group-status{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+#setup.practising .groupTools{display:none}
+#setup-form #team-names>div{background:#242449;border:3px solid var(--fill);padding:12px;border-radius:20px;display:grid;grid-template-columns:1fr;gap:10px}
+#setup-form #team-names label{color:var(--fill);margin:0;text-align:center}
+#setup-form #team-names :is(input,select){width:100%;padding-inline:6px}
+#setup-form #team-names select{background:#fff}
+#setup .intro>p,#setup #bank-count,#setup .rules{font-size:clamp(18px,1.5vw,24px)}
+@media(max-width:1150px){
+ #setup-form .modeRow{grid-template-columns:minmax(0,1fr)}
+ #setup-form #team-names{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+ #setup{padding:12px}
+ #setup-form .modeRow #play-order{font-size:clamp(16px,4.6vw,20px)}
+ #setup-form .settings-grid{grid-template-columns:minmax(0,1fr)}
+ #setup-form .lesson-setting select{width:100%}
+ #setup-form .op-filters label{padding:6px 2px;gap:4px;font-size:18px}
+}
