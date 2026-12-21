@@ -750,3 +750,41 @@ dialog#soundLab{width:min(620px,96vw);max-height:94dvh;overflow:auto;padding:20p
  #lesson #skip{font-size:min(4dvh,2.25vw);font-weight:900;padding:1dvh 2vw;min-width:24%;border-radius:16px}
  #lesson progress{grid-row:7;height:6px}
 }
+
+/* Desktop competition results */
+@media(min-width:900px) and (min-height:400px) and (orientation:landscape){
+ body:has(#winner:not([hidden])){--results-top:clamp(44px,9dvh,72px)}
+ body:has(#winner:not([hidden])) header{height:var(--results-top);padding:0 1vw;gap:4px;flex-wrap:nowrap}
+ body:has(#winner:not([hidden])) header nav,body:has(#winner:not([hidden])) footer{display:none!important}
+ body:has(#winner:not([hidden])) header :is(button,.cloudBar a){font-size:clamp(12px,1.1vw,17px);padding:3px .4vw;min-height:0}
+ body:has(#winner:not([hidden])) main{max-width:1800px;padding:1dvh 1vw}
+ #winner:not([hidden]){
+  display:grid;grid-template-columns:minmax(0,36fr) minmax(0,64fr);
+  grid-template-rows:auto minmax(0,1fr) auto auto auto;align-items:center;
+  gap:1.6dvh 2vw;margin:0 auto;max-width:none;height:calc(98dvh - var(--results-top));
+  padding:2.4dvh 2vw;background:radial-gradient(ellipse at 17% 35%,#462388,transparent 50%),#0e1433;border-color:#554988
+ }
+ #winner>*{min-width:0;margin:0;line-height:1.35}
+ #winner .fireworks{clip-path:inset(0 64% 0 0)}
+ #winner .confetti{display:none}
+ #winner h1{grid-area:1/1;font-size:min(5.5dvh,3.2vw)}
+ #winner h1:before{content:'🏆 '}
+ #winner-mascot{grid-area:2/1;gap:0;min-height:0}
+ #winner #winner-mascot .mascot-wrap{width:22%;margin:0;transform:scale(clamp(.85,calc(100dvh / 420px),1.95))}
+ #winner #winner-mascot:has(>.mascot-wrap:nth-child(2)) .mascot-wrap{transform:scale(clamp(.6,calc(100vw / 1550px),1.2))}
+ #winner #winner-name{grid-area:3/1;font-size:min(6dvh,3.2vw);overflow-wrap:anywhere;color:#fff}
+ #winner:has(#winner-mascot>.mascot-wrap:nth-child(2)) #winner-name{font-size:min(3.6dvh,2vw)}
+ #winner #again{grid-area:4/1;justify-self:center;width:94%;max-width:none;margin:0;padding:1.2dvh 1vw;font-size:min(4.5dvh,2.65vw);color:#10213c;background:linear-gradient(#94ffbf,#2ce6cd);border-radius:18px}
+ #winner #back-setup{grid-area:5/1;justify-self:center}
+ #winner #winner-score{grid-area:1/2/4/3;font-size:min(3.6dvh,1.95vw);margin:0}
+ #winner-score>b{color:#9fffe7}
+ #winner-score .rank{width:100%;grid-template-columns:minmax(0,1fr) auto auto auto;gap:0;align-items:stretch;font-size:min(3.45dvh,1.92vw);margin:1.4dvh 0;border-radius:16px;overflow:hidden}
+ #winner-score .rank>*{display:grid;place-items:center;padding:1.05dvh 1vw;background:#222952;overflow-wrap:anywhere}
+ #winner-score .rank>:nth-child(8n+5),#winner-score .rank>:nth-child(8n+6),#winner-score .rank>:nth-child(8n+7),#winner-score .rank>:nth-child(8n+8){background:#303969}
+ #winner-score .rank>:nth-child(-n+4){background:#5736b8;color:white;font-weight:bold}
+ #winner-score .rank>:nth-child(4n+1){justify-items:start;text-align:left;font-weight:bold}
+ #winner-score small{display:block;font-size:clamp(12px,min(2.55dvh,1.35vw),21px);color:#ced5ff}
+ #winner #report-msg{grid-area:4/2;font-size:min(2.9dvh,1.5vw);overflow-wrap:anywhere}
+ #winner .downloads{grid-area:5/2;gap:.7vw}
+ #winner :is(.downloads button,#back-setup){padding:1dvh .9vw;font-size:clamp(12px,min(2.85dvh,1.46vw),24px);min-height:0}
+}
