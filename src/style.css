@@ -671,7 +671,7 @@ body.compact-header .problem-panel {
    problem text, and the bar-model drawing. Every editing control (the
    toolbar, buttons, the student answer-check box, etc.) is hidden. */
 @media print {
-  body.print-export-sheet { border: 0; padding: 0; }
+  body.print-export-sheet { display:block; min-height:0; border:0; padding:0; }
   body.print-export-sheet > :not(#printWorksheetImage) { display: none !important; }
   body.print-export-sheet #printWorksheetImage { display: block !important; width: 100%; height: auto; }
   body { border: 2px solid #daac80; padding: 12px; }
@@ -1297,7 +1297,7 @@ body.compact-header .problem-panel {
  #pdfShow :is(nav,.pdfTools,.pdfPages){
   display:grid;align-items:center;gap:var(--gap);padding:6px 10px
  }
- #pdfShow nav{grid-template-columns:minmax(0,1fr) repeat(5,minmax(94px,10vw))}
+ #pdfShow nav{grid-template-columns:minmax(0,1fr) repeat(7,minmax(0,11.8vw))}
  #pdfShow strong{font-size:var(--font)}
  #pdfShow .pdfTools{grid-template-columns:repeat(11,minmax(0,1fr));background:#1c3964}
  #pdfShow .pdfPages{grid-template-columns:1fr 1.6fr repeat(4,1fr);width:min(100%,900px);align-self:center}
@@ -1338,6 +1338,7 @@ body.compact-header .problem-panel {
 }
 @media screen and (max-width:1040px){
  #pdfShow{--font:16px;--gap:4px}
+ #pdfShow nav{grid-template-columns:repeat(4,minmax(0,1fr))}
  #pdfShow .pdfTools{grid-template-columns:repeat(6,minmax(0,1fr))}
 }
 @media screen and (max-width:650px){
@@ -1349,4 +1350,29 @@ body.compact-header .problem-panel {
 @media screen and (max-height:480px){
  #pdfShow{--h:32px;--font:14px}
  #pdfShow :is(nav,.pdfTools,.pdfPages){padding:2px 4px}
+}
+
+#pdfPrintSheets{display:none}
+@media screen {
+ #pdfDownload{--key:#ffe164}
+ #pdfPrint{--key:#ffbbd7}
+ #pdfShow #pdfOutput{width:min(430px,94vw);padding:22px;color:#152b54;text-align:center;font:18px/1.45 Kanit,sans-serif}
+ #pdfOutput h2{margin:0;font-size:25px}
+ #pdfOutput p{margin:6px 0 16px}
+ #pdfOutput button{display:block;width:100%;min-height:48px;margin-top:9px;border:0;border-radius:12px;color:inherit;background:#dfe7f7;font:600 20px Kanit,sans-serif;cursor:pointer}
+ #pdfOutput #outputOne{background:#87d9ff}
+ #pdfOutput #outputAll{background:#82edbe}
+ #pdfShow nav #pdfDownload{font-size:clamp(14px,1.28vw,21px)}
+}
+@media print {
+ @page pdfWide{size:A4 landscape;margin:10mm}
+ @page pdfTall{size:A4 portrait;margin:10mm}
+ body:has(#pdfPrintSheets:not(:empty)){display:block;min-height:0;padding:0;border:0}
+ body:has(#pdfPrintSheets:not(:empty)) > :not(#pdfPrintSheets){display:none!important}
+ #pdfPrintSheets:not(:empty){display:block!important}
+ #pdfPrintSheets img{display:block;width:100%;object-fit:contain;break-inside:avoid}
+ #pdfPrintSheets img:not(:last-child){break-after:page}
+ #pdfPrintSheets .landscape{page:pdfWide;height:189mm}
+ #pdfPrintSheets .portrait{page:pdfTall;height:276mm}
+ #pdfShow::backdrop,#pdfShow dialog::backdrop{display:none!important}
 }
