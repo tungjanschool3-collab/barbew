@@ -1259,3 +1259,64 @@ body.compact-header .problem-panel {
  #lessonClock.compact #clockFace button{width:100%}
 }
 
+/* Drawing shortcuts and presentation */
+@media screen {
+ .problem-panel label.problem-label{display:inline-block;vertical-align:middle}
+ #presentPdf,#pdfShow nav :is(button,a){
+  display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;
+  border:0;border-radius:11px;background:#78ebd0;color:#10254b;cursor:pointer;
+  padding:5px 14px;font:600 17px/1.5 Kanit,Sarabun,sans-serif;text-decoration:none;
+  box-shadow:inset 0 -3px #14264920
+ }
+ #presentPdf{margin:2px 0 6px 12px;background:#ffdb60}
+ #presentPdf:hover,#pdfShow nav :is(button,a):hover{filter:brightness(1.08)}
+ #pdfShow{width:100%;height:100dvh;max-width:none;max-height:none;padding:0;border:0;margin:0}
+ body:has(#pdfShow[open]){overflow:hidden}
+ #pdfShow section{display:flex;flex-direction:column;height:100%;background:#10254b}
+ #pdfShow nav{display:flex;align-items:center;padding:8px;gap:8px;color:white;flex-wrap:wrap}
+ #pdfShow strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:8px}
+ #pdfShow nav button:nth-of-type(2){background:#ffd172}
+ #pdfShow nav button[hidden]{display:none}
+ #pdfShow nav a{background:#9ddaff}
+ #pdfShow nav button:last-child{background:#ffaba9}
+ #pdfShow iframe{flex:1;width:100%;min-height:0;border:0}
+ #toolbar>.tool-btn span{font-size:15px;line-height:19px}
+ #toolbar #btnTextBorder.tool-btn span{font-size:12px;letter-spacing:-.3px;white-space:nowrap}
+ #toolbar #btnTextBorder span,#toolbar [data-tool^="scissors"] span,#toolbar #btnClear span{font-size:13px}
+ #pageBlocks .bar-tools{
+  display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;
+  container-type:inline-size
+ }
+ #pageBlocks .bar-tools button{
+  width:100%;height:46px;min-width:0;font:600 clamp(15px,2.1cqw,21px)/1.25 Kanit,Sarabun,sans-serif
+ }
+ #pageBlocks .bar-tools button:not([data-draw]){font:700 26px/1 Arial,sans-serif}
+ #pageBlocks [data-draw=select]{background:#ffda60}
+ #pageBlocks [data-draw=bar]{background:#bfe976}
+ #pageBlocks [data-draw=line]{background:#cab1ff}
+ #pageBlocks [data-draw=text]{background:#ffb980}
+ #pageBlocks [data-draw=ink]{background:#75e6ee}
+ #pageBlocks [data-draw=rubber]{background:#ffb5dc}
+ #pageBlocks .bar-tools [aria-pressed=true]{box-shadow:inset 0 0 0 3px #172950}
+ .writingMode #quickTools:not(.folded){gap:4px;padding:4px}
+ .writingMode #quickTools:not(.folded)>button{width:clamp(43px,14vw,56px);height:46px;color:#13294f}
+ .writingMode #quickTools .handle{background:#b5d7ff}
+ .writingMode #quickTools .colors{background:#ffe789}
+ .writingMode #quickTools [data-action=pen]{background:#81edc6}
+ .writingMode #quickTools [data-action=erase]{background:#ffb5da}
+ .writingMode #quickTools [data-action=undo]{background:#ffc194}
+ .writingMode #quickTools button.pencilMode{background:#d1b7ff;font-size:14px}
+ .writingMode #quickTools button.pencilMode span{font-size:14px}
+ .writingMode #quickTools button[aria-pressed=true]{box-shadow:inset 0 0 0 3px #172950}
+ .writingMode #quickTools svg{width:25px;height:25px}
+}
+@media screen and (max-width:1040px){
+ #pageBlocks .bar-tools{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #pageBlocks .bar-tools button{height:40px;font-size:17px}
+}
+@media screen and (max-width:680px){
+ #pdfShow strong{flex-basis:100%}
+ #pdfShow nav :is(button,a){font-size:14px;padding:6px;flex:auto}
+}
+@media print{#presentPdf,#pdfShow{display:none!important}}
+
