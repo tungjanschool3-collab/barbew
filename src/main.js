@@ -522,6 +522,7 @@ document.getElementById("btnScratch").addEventListener("click", () => scratchPad
 // before printing, whether triggered by our button or Ctrl+P/Cmd+P.
 const printProblemText = document.getElementById("printProblemText");
 function preparePrintSheet() {
+  if (document.querySelector("#pdfShow[open]")) return;
   printProblemText.textContent = `-ข้อ ${currentIndex + 1} ${problemText.value.trim()}`;
   editor.setPrintMode(true);
 }
@@ -532,11 +533,17 @@ const worksheetFonts = Promise.all([
   document.fonts.load('700 38px Sarabun', 'แบบฝึกหัด ๒.๕ × ๔'),
 ]).catch(() => []);
 document.getElementById("btnPrintPdf").addEventListener("click", async () => {
-  await worksheetFonts;
-  await worksheetLogoReady;
-  document.getElementById("printWorksheetImage").src = createWorksheetCanvas().toDataURL("image/png");
-  document.body.classList.add("print-export-sheet");
-  window.print();
+  const image = document.getElementById("printWorksheetImage");
+  try {
+    await Promise.all([worksheetFonts,worksheetLogoReady]);
+    image.src = createWorksheetCanvas().toDataURL("image/png");
+    await image.decode();
+    document.body.classList.add("print-export-sheet");
+    window.print();
+  } catch {
+    document.body.classList.remove("print-export-sheet");
+    alert("เตรียมพิมพ์ไม่สำเร็จ กรุณาลองส่งออก PDF");
+  }
 });
 window.addEventListener("afterprint", () => document.body.classList.remove("print-export-sheet"));
 
