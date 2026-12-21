@@ -49,7 +49,7 @@ export async function allBooks(pin) {
     const part = await api("books", { offset: result.length }, pin);
     result.push(...part);
     if (part.length < 200)
-      return [...new Map(result.filter(b=>!b.title?.startsWith('[TeamShow] ')).map((b) => [b.id, b])).values()];
+      return [...new Map(result.filter(b=>!b.title?.startsWith('[TeamShow] ') && !b.title?.startsWith('[PDFPart] ')).map((b) => [b.id, b])).values()];
   }
 }
 export function csvFile(rows, name) {
