@@ -508,7 +508,7 @@ function start(e) {
   if (!solo && (!Number.isInteger(target) || target < 1 || target > 20)) return;
   if(!solo && read('active') && !game?.finished && !confirm('เริ่มใหม่แทนเกมที่ยังไม่จบหรือไม่?'))return;
   $('continueGame').hidden=true;
-  if(filesOn)gameClip('tap');
+
   stopClock(); game = { solo,id:crypto.randomUUID(), pool, room:$("room-name").value.trim()||"ไม่ระบุห้อง", teams, target:solo?Math.ceil(solo*(onlyStages.has($('play-order').value)?1:3)/3):target, pace:solo?'auto':$('lesson-mode').value, seconds: Number($('seconds').value), deal:createDealer(pool,teams.length), active: 0, playOrder:$('play-order').value, askFirst:$('play-order').value==='ask', stage: 0, round: 0, paused: false, locked: false, finished: false };
   $('setup').hidden = true; $('winner').hidden = true; $('arena').hidden = false; $('setup-error').textContent = ''; nextQuestion(); syncMusic(); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -530,22 +530,22 @@ document.addEventListener('visibilitychange',()=>{
 
 function beep(remaining,output){
   const pitch=660+(5-remaining)*110;
-  tone(pitch,.24,0,.22,output);
-  if(remaining<=3)tone(pitch*1.25,.16,.21,.18,output);
+  tone(pitch,.24,0,.22,output,'clock');
+  if(remaining<=3)tone(pitch*1.25,.16,.21,.18,output,'clock');
 }
-function tone(freq, seconds, delay = 0, volume = .14, output) {
+function tone(freq, seconds, delay = 0, volume = .14, output, group) {
   if (!output && !$('effects').matches('[aria-pressed=true]') && volume !== .012 || !audio) return;
   const osc = audio.createOscillator(), gain = audio.createGain(), now = audio.currentTime + delay;
   osc.type = 'sine'; osc.frequency.value = freq; gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(volume, now + .025); gain.gain.exponentialRampToValueAtTime(.001, now + seconds);
-  osc.connect(gain); gain.connect(output || (volume===.012 ? audio.destination : effectBus())); osc.start(now); osc.stop(now + seconds + .03);
+  osc.connect(gain); gain.connect(output || (group ? channel(group) : volume===.012 ? channel('music') : effectBus())); osc.start(now); osc.stop(now + seconds + .03);
 }
-function sound(type,output) { if(filesOn&&!output)return gameClip(type); const notes = type === 'wrong' ? [330, 260] : type === 'tap' ? [660] : type === 'win' ? [523, 659, 784, 1046] : [523, 659, 784]; notes.forEach((n, i) => tone(n, .2, i * .12,.14,output)); }
+function sound(type,output) { if(filesOn&&!output)return gameClip(type); const notes = type === 'wrong' ? [330, 260] : type === 'tap' ? [660] : type === 'win' ? [523, 659, 784, 1046] : [523, 659, 784]; notes.forEach((n, i) => tone(n, .2, i * .12,.14,output,type==='win'?'win':undefined)); }
 let stopRally=null;
 $('track')?.addEventListener('change',syncMusic);
 function playRally(ctx,preview=false){
   const mix=ctx.createGain();
   mix.gain.value=.065;
-  mix.connect(ctx.destination);
+  mix.connect(channel('music'));
   const drums=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.1),ctx.sampleRate);
   const noise=drums.getChannelData(0);
   for(let i=0;i<noise.length;i++)noise[i]=Math.random()*2-1;
@@ -634,7 +634,55 @@ const mediaNode=()=>{
  el.preload='auto';el.setAttribute('playsinline','');
  return el;
 };
-const bg=mediaNode(),fx=mediaNode(),sample=mediaNode();
+const bg=mediaNode(),fx=mediaNode(),sample=mediaNode(),tapPlayer=mediaNode();
+const volumeKey='bb.game.volumes.v1';
+const levels={tap:100,music:100,clock:100,win:100};
+try{
+  const saved=JSON.parse(localStorage.getItem(volumeKey));
+  for(const k of Object.keys(levels))if(Number.isFinite(saved?.[k]))levels[k]=Math.min(100,Math.max(0,saved[k]));
+}catch{}
+const channels=new Map(),mediaGains=new Map();
+function channel(k){
+  if(!channels.has(k)){
+    const node=audio.createGain();
+    node.gain.value=levels[k]/100;
+    node.connect(k==='music'?audio.destination:effectBus());
+    channels.set(k,node);
+  }
+  return channels.get(k);
+}
+function mediaLevel(el){
+  const name=el.dataset.clip,key=['rally','classic'].includes(name)?'music':name;
+  const value=(levels[key]??100)/100;
+  // iPad may ignore HTMLMediaElement.volume. Route the file through a gain node there.
+  if(appleTouch && audio && !mediaGains.has(el)){
+    try{
+      const gain=audio.createGain();
+      gain.connect(audio.destination);
+      audio.createMediaElementSource(el).connect(gain);
+      mediaGains.set(el,gain);
+    }catch{}
+  }
+  if(mediaGains.has(el))mediaGains.get(el).gain.value=value;
+  else {el.muted=value===0;try{el.volume=value}catch{}}
+}
+function adjust(k,value){
+  levels[k]=Number(value);
+  $('vol-'+k).value=value;
+  $('pct-'+k).textContent=value+'%';
+  if(channels.has(k))channels.get(k).gain.setTargetAtTime(value/100,audio.currentTime,.01);
+  for(const el of [bg,fx,tapPlayer,sample])if(el.dataset.clip)mediaLevel(el);
+}
+function rememberLevels(){
+  try{localStorage.setItem(volumeKey,JSON.stringify(levels))}
+  catch{$('labStatus').textContent='ปรับแล้ว แต่เครื่องนี้ไม่อนุญาตให้บันทึกค่า'}
+}
+for(const k of Object.keys(levels)){
+  adjust(k,levels[k]);
+  $('vol-'+k).oninput=e=>{adjust(k,e.target.value);rememberLevels()};
+}
+$('reset-levels').onclick=()=>{for(const k of Object.keys(levels))adjust(k,100);rememberLevels()};
+
 const mediaURL=name=>'./sounds/'+name+'.wav';
 function useMedia(el,name){
  if(el.dataset.clip!==name){
@@ -657,6 +705,7 @@ function mediaError(el,e){
 function playMedia(el,name,loop=false,offset=0){
  stopMedia(el);
  useMedia(el,name);
+ mediaLevel(el);
  el.loop=loop;
  el.currentTime=offset;
  el.play()?.catch(e=>mediaError(el,e));
@@ -678,7 +727,7 @@ $('soundPath').onchange=()=>{
 };
 function fileSample(type,id){
  const name=type==='music'?'rally':type;
- $('labStatus').textContent={music:'♫ ลุ้นดาว • 15 วินาที',correct:'✓ ตอบถูก',wrong:'× ตอบผิด',clock:'⏱ 5 วินาที'}[type];
+ $('labStatus').textContent={tap:'เสียงกด',win:'เสียงเชียร์ตอนชนะ',music:'♫ ลุ้นดาว • 15 วินาที',correct:'✓ ตอบถูก',wrong:'× ตอบผิด',clock:'⏱ 5 วินาที'}[type];
  playMedia(sample,name,type==='music');
  const done=()=>{if(id===labId)stopSample('เล่นจบแล้ว • แตะเพื่อฟังอีกครั้ง')};
  sample.onended=done;
@@ -748,8 +797,15 @@ for(const b of document.querySelectorAll('[data-sample]')){
         stopSong=playRally(audio,true);
         labTimer=setTimeout(done,15000);
       }else{
-        previewBus=audio.createGain();previewBus.connect(effectBus());
-        if(type==='clock'){
+        previewBus=audio.createGain();previewBus.connect(Object.hasOwn(levels,type)?channel(type):effectBus());
+        if(type==='tap'){
+          $('labStatus').textContent='เสียงกด';
+          tone(880,.16,0,.30,previewBus);tone(1318,.22,.055,.28,previewBus);
+          labTimer=setTimeout(done,450);
+        }else if(type==='win'){
+          $('labStatus').textContent='เสียงเชียร์ตอนชนะ';
+          sound('win',previewBus);crowd(previewBus);labTimer=setTimeout(done,3200);
+        }else if(type==='clock'){
           let n=5;
           const tick=()=>{
             if(!n)return done();
@@ -857,15 +913,15 @@ document.addEventListener('click',e=>{
   const toggle=$('effects');
   if(e.target.closest('#effects')){
     const on=toggle.getAttribute('aria-pressed')!=='true';
-    if(!on)stopMedia(fx);else if(filesOn)playMedia(fx,'tap');
+    if(!on){stopMedia(fx);stopMedia(tapPlayer)}
     toggle.setAttribute('aria-pressed',String(on));toggle.textContent=on?'🔊 เสียง':'🔇 เสียง';
   }
   if(toggle.getAttribute('aria-pressed')!=='true')return;
   try{
     unlockSound();
-    if(filesOn)return;
+    if(filesOn){playMedia(tapPlayer,'tap');return}
     if(audio.state!=='running')audio.resume();
-    tone(880,.16,0,.30);tone(1318,.22,.055,.28);
+    tone(880,.16,0,.30,null,'tap');tone(1318,.22,.055,.28,null,'tap');
   }catch{}
 },true);
 
@@ -926,8 +982,8 @@ function fireworks(){
   }
   requestAnimationFrame(frame);
 }
-function crowd(){
-  if(!audio || $('effects').getAttribute('aria-pressed')!=='true')return;
+function crowd(output){
+  if(!audio || (!output && (filesOn || $('effects').getAttribute('aria-pressed')!=='true')))return;
   const rate=audio.sampleRate,buffer=audio.createBuffer(1,rate*3,rate),samples=buffer.getChannelData(0);
   // Overlapping rising and falling vowel-like calls, with staggered applause.
   for(let j=0;j<28;j++){
@@ -944,7 +1000,7 @@ function crowd(){
     const offset=Math.floor(Math.random()*rate*2.88);
     for(let i=0;i<rate*.09;i++)samples[offset+i]+=(Math.random()-.5)*.2*Math.exp(-i*55/rate);
   }
-  const source=audio.createBufferSource();source.buffer=buffer;source.connect(effectBus());source.start();
+  const source=audio.createBufferSource();source.buffer=buffer;source.connect(output||channel('win'));source.start();
   const stop=()=>source.stop();
   const buttons=[$('effects'),$('again'),$('back-setup')];
   buttons.forEach(b=>b.addEventListener('click',stop));
@@ -1103,13 +1159,13 @@ initCloud().then(()=>{
   $('continueGame').hidden=!read('active')
 }).finally(()=>{$('setup-form').inert=false})
 function unlockSound(){
-  if(filesOn)return;
+  if(filesOn&&(!appleTouch||!hasContext))return;
   try{
     if(navigator.audioSession && navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';
   }catch{}
   try{
     if(!audio || audio.state==='closed'){
-      bus=null;
+      bus=null;channels.clear();
       audio=new (window.AudioContext||window.webkitAudioContext)();
     }else if(audio.state==='running')return;
     audio.resume().catch(()=>{});
