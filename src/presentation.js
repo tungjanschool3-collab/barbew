@@ -1,3 +1,4 @@
+import { member } from "./member.js";
 import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
 const label = document.querySelector(".problem-label");
@@ -17,7 +18,7 @@ dialog.setAttribute("aria-label", "นำเสนอ PDF");
 dialog.innerHTML = `
 <section>
   <nav>
-    <strong></strong>
+    <strong><span id="pdfName" style="display:block;overflow:hidden;text-overflow:ellipsis"></span><small id="pdfStorage" style="display:block;font:500 clamp(11px,1vw,15px)/1.3 Kanit,sans-serif" aria-live="polite"></small></strong>
     <button id="pdfGrid" aria-haspopup="dialog">▦ ดูทุกหน้า</button>
     <button id="pdfFile">เปลี่ยนไฟล์</button>
     <button id="pdfFull">เต็มจอ</button>
@@ -83,8 +84,81 @@ const editor = $("dialog"), words = $("textarea"), status = $('[role="status"]')
 let pdf, url, sequence = 0, render, current, number, zoom, action, mode;
 const pages = new Map();
 const clamp = (v, max) => Math.min(max, Math.max(0,v));
-const dirty = () => [...pages.values()].some(p => p.items.length && p.saved !== p.items);
-const discard = () => !dirty() || confirm("รอยเขียนที่ยังไม่ได้บันทึกจะหายไป ต้องการดำเนินการต่อหรือไม่");
+let notebook;
+const saveLabel = $("#pdfStorage");
+function reportSave() {
+  const failed = !notebook?.db || notebook.errors.size;
+  saveLabel.textContent = failed ? "บันทึกไม่ได้" : notebook.writes.size ? "กำลังบันทึก…" : "✓ บันทึกในเครื่อง";
+  saveLabel.style.color = failed ? "#ffae9f" : "#8ff5cc";
+  saveLabel.title = failed ? "กรุณาดาวน์โหลด PDF ก่อนปิด" : "บันทึกอัตโนมัติในเบราว์เซอร์นี้";
+}
+async function identify(bytes) {
+  try {
+    const digest = await crypto.subtle.digest("SHA-256",bytes);
+    const id = Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+    return JSON.stringify([member()?.login ?? null,id]);
+  } catch { return null; }
+}
+async function restore(key,count) {
+  const book = {key,writes:new Set(),errors:new Set(),last:1,notes:[]};
+  if (!key) return book;
+  try {
+    book.db = await new Promise((resolve,reject)=>{
+      const req = indexedDB.open("barbew.pdf.notes",1);
+      req.onupgradeneeded = () => req.result.createObjectStore("pages");
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    book.db.onversionchange = () => book.db.close();
+    const rows = await new Promise((resolve,reject)=>{
+      const tx = book.db.transaction("pages");
+      const req = tx.objectStore("pages").getAll(IDBKeyRange.bound([key,0],[key,count]));
+      tx.oncomplete = () => resolve(req.result);
+      tx.onabort = () => reject(tx.error);
+    });
+    for (const row of rows) {
+      if (Number.isInteger(row.last) && row.last>=1 && row.last<=count) book.last = row.last;
+      if (row.page && Array.isArray(row.items)) book.notes.push(row);
+    }
+  } catch {
+    book.db?.close();
+    book.db = null;
+  }
+  return book;
+}
+
+// Start a transaction immediately on each completed edit. Page zero stores the reading position.
+function persist(notes=false) {
+  const book = notebook;
+  if (!book?.db) return;
+  const n = number, row = notes ? n : 0;
+  const items = notes ? current.items : null;
+  const write = new Promise((resolve,reject)=>{
+    const tx = book.db.transaction("pages","readwrite");
+    tx.oncomplete = resolve;
+    tx.onabort = () => reject(tx.error);
+    const store = tx.objectStore("pages");
+    if (!notes) store.put({last:n},[book.key,0]);
+    else if (items.length) store.put({page:n,items},[book.key,n]);
+    else store.delete([book.key,n]);
+  }).then(()=>{
+    book.errors.delete(row);
+  },()=>book.errors.add(row)).finally(()=>{
+    book.writes.delete(write);
+    if (notebook===book) reportSave();
+  });
+  book.writes.add(write);
+  reportSave();
+}
+async function canLeave() {
+  const book = notebook;
+  if (!book) return true;
+  while (book.writes.size) await Promise.all(book.writes);
+  if (book !== notebook) return false;
+  const unsaved = book.db ? book.errors.size : [...pages.values()].some(p=>p.items.length && p.saved!==p.items);
+  return !unsaved || confirm("บันทึกอัตโนมัติไม่สำเร็จ การแก้ไขอาจหายไป กด ยกเลิก เพื่อดาวน์โหลด PDF ก่อน หรือ ตกลง เพื่อออก");
+}
+
 launch.onclick = $("#pdfFile").onclick = () => picker.click();
 const full = $("#pdfFull");
 full.hidden = !document.fullscreenEnabled;
@@ -97,9 +171,18 @@ full.onclick = async () => {
 document.addEventListener("fullscreenchange", () => {
   full.textContent = document.fullscreenElement === stage ? "ออกเต็มจอ" : "เต็มจอ";
 });
-dialog.oncancel = e => { if (e.target === dialog && !discard()) e.preventDefault(); };
-$("#pdfClose").onclick = () => { if (discard()) dialog.close(); };
+let switching = false;
+async function closePresentation() {
+  if (!switching && await canLeave()) dialog.close();
+}
+dialog.oncancel = e => {
+  if (e.target === dialog) { e.preventDefault(); closePresentation(); }
+};
+$("#pdfClose").onclick = closePresentation;
 function release() {
+  drawId++;
+  notebook?.db?.close();
+  notebook = null;
   render?.cancel();
   pdf?.destroy();
   URL.revokeObjectURL(url);
@@ -124,20 +207,31 @@ picker.onchange = async () => {
   try {
     const lib = await import("pdfjs-dist");
     lib.GlobalWorkerOptions.workerSrc = worker;
-    const next = await lib.getDocument({data: await file.arrayBuffer(), isEvalSupported:false}).promise;
-    if (revision !== sequence || !next.numPages || !discard()) { next.destroy(); return; }
+    const data = await file.arrayBuffer();
+    const key = await identify(data);
+    const next = await lib.getDocument({data, isEvalSupported:false}).promise;
+    if (revision !== sequence || !next.numPages) { next.destroy(); return; }
+    switching = stage.inert = true;
+    if (!await canLeave() || revision !== sequence) { next.destroy(); return; }
+    const book = await restore(key,next.numPages);
+    if (revision !== sequence) { book.db?.close(); next.destroy(); return; }
     release();
+    notebook = book;
+    for (const {page,items} of book.notes) pages.set(page,{items,undo:[],redo:[]});
+    book.notes = [];
+    reportSave();
     pdf = next;
     url = URL.createObjectURL(file.slice(0,file.size,"application/pdf"));
-    $("strong").textContent = $("strong").title = file.name;
+    $("#pdfName").textContent = $("strong").title = file.name;
     $("a").href = url;
     pageInput.max = $(".pdfPages span").textContent = pdf.numPages;
     if (!dialog.open) dialog.showModal();
     choose("pen");
-    show(1);
+    show(book.last);
   } catch {
     if (revision === sequence) alert("เปิดไฟล์ไม่ได้ กรุณาเลือก PDF ที่สมบูรณ์และไม่มีรหัสผ่าน");
   } finally {
+    switching = stage.inert = false;
     launch.disabled = $("#pdfFile").disabled = false;
     launch.textContent = "▶ นำเสนอ PDF";
   }
@@ -164,6 +258,7 @@ async function show(n) {
   render?.cancel();
   action = current = null;
   number = n;
+  persist();
   zoom = 1;
   pageInput.value = n;
   $("#pdfPrev").disabled = n === 1;
@@ -215,12 +310,14 @@ function change(items) {
   if (current.undo.length > 80) current.undo.shift();
   current.items = items;
   current.redo = [];
+  persist(true);
   paint();
 }
 function step(from,to) {
   if (!current?.[from].length || action) return;
   current[to].push(current.items);
   current.items = current[from].pop();
+  persist(true);
   paint();
 }
 $("#pdfUndo").onclick = () => step("undo","redo");
@@ -348,7 +445,7 @@ $("#pdfSave").onclick = () => {
   c.drawImage(base,0,0);
   c.drawImage(ink,0,0);
   const link = document.createElement("a");
-  link.download = $("strong").textContent.replace(/\.pdf$/i,"")+"-หน้า-"+number+".png";
+  link.download = $("#pdfName").textContent.replace(/\.pdf$/i,"")+"-หน้า-"+number+".png";
   link.href = output.toDataURL();
   link.click();
   current.saved = current.items;
@@ -408,7 +505,7 @@ async function downloadPages(indices,whole) {
   const bytes = await result.save();
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));
-  link.download = $("strong").textContent.replace(/\.pdf$/i,"") + (whole ? "-ทุกหน้า" : "-หน้า-"+number) + ".pdf";
+  link.download = $("#pdfName").textContent.replace(/\.pdf$/i,"") + (whole ? "-ทุกหน้า" : "-หน้า-"+number) + ".pdf";
   document.body.append(link);
   link.click();
   link.remove();
