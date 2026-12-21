@@ -1141,3 +1141,36 @@ body.compact-header .problem-panel {
  #toolbar>.tool-btn,#toolbar .zoom-group .tool-btn{flex:0 0 76px;width:76px;height:var(--key-h)}
 }
 
+
+/* Worksheet block buttons */
+@media screen {
+ .add-blocks{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:clamp(6px,.65vw,12px);margin-bottom:12px
+ }
+ .add-blocks #addEquationBlock{--block-color:#ffda64}
+ .add-blocks #addTextBlock{--block-color:#8bdcff}
+ .add-blocks #addDrawingBlock{--block-color:#75ebc5}
+ .add-blocks [data-prefix="ขั้นที่"]{--block-color:#cfb5ff}
+ .add-blocks [data-prefix="ตอบ"]{--block-color:#ffadcb}
+ .add-blocks [data-prefix="ชื่อ-นามสกุล"]{--block-color:#ffba83}
+ .add-blocks button{
+  width:100%;min-width:0;height:clamp(44px,3.6vw,56px);padding:0 3px;
+  background:var(--block-color,#dce7ff);color:#14244b;border:1px solid #17264a14;
+  border-radius:13px;font:600 clamp(13px,1.16vw,20px)/1.25 Kanit,Sarabun,sans-serif;
+  box-shadow:inset 0 -3px #14264917,0 2px 3px #13275012;
+  text-wrap:balance;transition:filter .15s,transform .15s
+ }
+ .add-blocks button:hover{filter:brightness(1.05);transform:translateY(-1px)}
+ .add-blocks button:active{transform:translateY(1px)}
+ .add-blocks button:focus-visible{outline:3px solid #234db3;outline-offset:1px}
+}
+@media screen and (max-width:1050px){
+ .add-blocks{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .add-blocks button{font-size:clamp(13px,1.8vw,16px)}
+}
+@media screen and (max-width:700px){
+ .add-blocks{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .add-blocks button{font-size:clamp(14px,3.7vw,16px)}
+}
+
