@@ -735,7 +735,7 @@ if(who){
  if(who.staff&&params.has('copy')){saveBtn.hidden=sendBtn.hidden=true;titleBox.readOnly=true;return}
  }
  for(const evt of ['input','change','pointerup','keyup'])document.addEventListener(evt,e=>{
- if(!e.target.closest('a,#sendBook,#btnSaveProblem')&&(evt!=='pointerup'||e.target.closest('canvas,button,svg,.block')))scheduleBook()
+ if(!e.target.closest('a,#sendBook,#btnSaveProblem,#pdfShow,#presentPdf,#pdfPicker')&&(evt!=='pointerup'||e.target.closest('canvas,button,svg,.block')))scheduleBook()
  })
  window.addEventListener('beforeunload',e=>{if(changed||saveBtn.textContent==='กำลังบันทึก…'){e.preventDefault();e.returnValue=''}})
  document.addEventListener('click',async e=>{
