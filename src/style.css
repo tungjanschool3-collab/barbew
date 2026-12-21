@@ -955,3 +955,63 @@ body.compact-header .problem-panel {
 }
 
 @media screen {#toolbar > .tool-btn{height:50px;min-height:50px;grid-template-rows:18px 28px;font-size:16px;gap:0}#toolbar > .tool-btn span{font-size:11px;line-height:14px}#toolbar #colorPalette{order:-1}.add-blocks{flex-wrap:wrap}}
+
+/* Homepage masthead */
+@media screen {
+ body:not(.compact-header):not(.writingMode) header.app-header{
+  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;
+  padding:9px 16px 13px;background:linear-gradient(110deg,#183f88,#2467b7);
+ }
+ .app-header .logo-wrap{position:absolute;left:16px;top:7px;width:50px;height:50px}
+ .app-header .title-block{grid-area:1/1/2/6;display:flex;align-items:center;gap:16px;min-height:46px;padding-left:62px}
+ .app-header h1{white-space:nowrap;font-size:28px;line-height:1.25}
+ .app-header .subtitle{font-size:15px;line-height:1.35;margin:0}
+ .app-header .credit{grid-area:1/6/2/8;padding-right:38px;font-size:14px}
+ .app-header .credit br{display:none}
+ .app-header .credit strong{margin-left:5px;color:#ffec91}
+ .app-header .slideActions{display:contents}
+ .app-header a[href="/decimal/"]{--chip:#ffdb62}
+ .app-header #toggleTools{--chip:#86dbff}
+ .app-header a[href="/board/"]{--chip:#69f0ce}
+ .app-header #clubLink{--chip:#cfb4ff;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ .app-header .reader-link{--chip:#ffa96d}
+ .app-header a[href="/stories/"]{--chip:#ffabcf}
+ .app-header a[href="/team-game/"]{--chip:#bcef72}
+ header.app-header :is(a,#toggleTools){
+  display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;
+  width:100%;height:clamp(44px,3.6vw,56px);padding:0 4px!important;
+  border:1px solid #ffffff94;border-radius:14px!important;
+  background:var(--chip)!important;color:#14244b!important;
+  font:600 clamp(14px,1.18vw,21px)/1.2 Kanit,Sarabun,sans-serif!important;
+  text-decoration:none;text-align:center;box-shadow:inset 0 -3px #12274a20,0 3px 6px #0b225033;
+  transition:filter .15s,transform .15s
+ }
+ header.app-header #clubLink{display:block;line-height:clamp(42px,calc(3.6vw - 2px),54px)!important}
+ .app-header .reader-link img{width:28px;height:28px}
+ .app-header .reader-link span{display:none}
+ header.app-header :is(a,#toggleTools):hover{transform:translateY(-2px);filter:brightness(1.06)}
+ header.app-header :is(a,#toggleTools):focus-visible{outline:3px solid white;outline-offset:2px}
+}
+@media screen and (max-width:1100px){
+ body:not(.compact-header):not(.writingMode) header.app-header{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:8px 10px 11px}
+ .app-header .title-block{grid-area:1/1/2/3;padding-left:57px;gap:10px}
+ .app-header .logo-wrap{left:10px;width:46px;height:46px}
+ .app-header .credit{display:none}
+ header.app-header #toggleTools{grid-area:1/3;position:relative;right:38px}
+ header.app-header :is(a,#toggleTools){font-size:16px!important}
+}
+@media screen and (max-width:680px){
+ body:not(.compact-header):not(.writingMode) header.app-header{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .app-header .title-block{grid-area:1/1;padding-left:44px;min-height:40px}
+ .app-header .logo-wrap{width:38px;height:38px;top:9px}
+ .app-header .title-block h1{font-size:clamp(17px,5.2vw,24px)}
+ .app-header .title-block .subtitle{display:none}
+ header.app-header #toggleTools{grid-area:1/2}
+ header.app-header :is(a,#toggleTools){font-size:clamp(13px,3.7vw,16px)!important}
+}
+@media screen and (max-width:370px){
+ .app-header .title-block{padding-left:33px}
+ .app-header .logo-wrap{width:30px;height:30px;top:13px}
+ .app-header .title-block h1{font-size:14px}
+}
+
