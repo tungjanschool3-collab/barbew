@@ -1077,3 +1077,67 @@ body.compact-header .problem-panel {
  .problem-panel-row .save-status{order:4}
 }
 
+
+/* Drawing tools */
+@media screen {
+ #toolbar{--key-h:clamp(44px,7.8dvh,56px);--space:clamp(4px,.8dvh,7px);gap:var(--space);background:#edf2ff;border-color:#c9d5ef;scrollbar-width:thin}
+ #toolbar [data-tool="select"]{--tile:#ffdc69}
+ #toolbar [data-tool="ink"]{--tile:#8ed9ff}
+ #toolbar [data-tool="rubber"]{--tile:#ffaecf}
+ #toolbar [data-tool="bar"]{--tile:#8ee4aa}
+ #toolbar [data-tool="line"]{--tile:#c5b4ff}
+ #toolbar [data-tool="dashed"]{--tile:#ffbc82}
+ #toolbar [data-tool="distance"]{--tile:#80eadf}
+ #toolbar [data-tool="bracket"]{--tile:#b5cbff}
+ #toolbar [data-tool="brace"]{--tile:#f3b5ff}
+ #toolbar [data-tool="text"]{--tile:#ffcd9e}
+ #toolbar [data-symbol="+"]{--tile:#a3f2cc}
+ #toolbar [data-symbol="−"]{--tile:#ffafb1}
+ #toolbar [data-symbol="×"]{--tile:#a5e5ff}
+ #toolbar [data-symbol="÷"]{--tile:#ffe789}
+ #toolbar [data-symbol="="]{--tile:#d8baff}
+ #toolbar [data-symbol="?"]{--tile:#ffb8e9}
+ #toolbar [data-tool="scissors"]{--tile:#92e3eb}
+ #toolbar [data-tool="scissors-solid"]{--tile:#c1eb83}
+ #toolbar #btnTextBorder{--tile:#b9c2ff}
+ #toolbar #btnRotateBrace{--tile:#ffd095}
+ #toolbar #btnCopy{--tile:#90edcf}
+ #toolbar #btnPaste{--tile:#c8e7ff}
+ #toolbar #btnDelete{--tile:#ff9a94}
+ #toolbar #btnUndo{--tile:#e8c2ff}
+ #toolbar #btnClear{--tile:#ffb678}
+ #toolbar #btnCalc{--tile:#acdfff}
+ #toolbar #btnScratch{--tile:#fff18b}
+ #toolbar #btnZoomOut{--tile:#cfdaff}
+ #toolbar #btnZoomIn{--tile:#acedd7}
+ #toolbar .tool-btn{
+  position:relative;min-width:0;height:var(--key-h);min-height:var(--key-h);
+  background:var(--tile,#fff);color:#14254b;border:1px solid #182d511c;border-radius:11px;
+  box-shadow:inset 0 -3px #17295b17,0 1px 2px #14264b12;
+  font:700 19px/1 Arial,sans-serif;transition:filter .15s,box-shadow .15s
+ }
+ #toolbar>.tool-btn{grid-template-rows:21px 17px;padding:0 1px;align-content:center;gap:0}
+ #toolbar>.tool-btn span{font:600 12px/17px Kanit,Sarabun,sans-serif;color:#14254b}
+ #toolbar #btnTextBorder span,#toolbar [data-tool^="scissors"] span,#toolbar #btnClear span{font-size:11px}
+ #toolbar>.symbol-btn{font-size:23px}
+ #toolbar .tool-btn:hover{filter:brightness(1.05);transform:none}
+ #toolbar .tool-btn.active{box-shadow:inset 0 0 0 3px #192d65}
+ #toolbar .tool-btn.active:after{content:'✓';position:absolute;top:0;right:0;border-radius:0 9px 0 8px;background:#192d65;color:white;font:700 12px/16px Arial;width:16px}
+ #toolbar .tool-btn:focus-visible{outline:2px solid #174bd8;outline-offset:1px}
+ #toolbar .zoom-label{color:#233963}
+ #toolbar #colorPalette{display:grid;grid-template-columns:repeat(5,1fr);place-items:center;gap:4px;padding:3px 0}
+ #toolbar .color-swatch{width:25px;height:25px}
+}
+@media screen and (min-width:641px){
+ #toolbar{width:244px;grid-template-columns:repeat(3,minmax(0,1fr));padding:6px}
+ #toolbar .zoom-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space)}
+ #toolbar .zoom-group .tool-btn{width:100%;height:var(--key-h);font-size:24px}
+ #toolbar .zoom-group .zoom-label{width:auto;min-width:0}
+}
+@media screen and (max-width:640px){
+ #toolbar{--key-h:52px}
+ body.compact-header #toolbar{padding-top:38px}
+ #toolbar #colorPalette{flex:none;width:155px}
+ #toolbar>.tool-btn,#toolbar .zoom-group .tool-btn{flex:0 0 76px;width:76px;height:var(--key-h)}
+}
+
