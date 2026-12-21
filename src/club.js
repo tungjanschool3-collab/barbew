@@ -843,7 +843,7 @@ async function library(filter) {
                 ? "เกาะยอดนักอ่าน"
                 : d.kind === "game"
                   ? "เกาะนักคิด"
-                  : kinds[d.kind]) +
+                  : d.kind === "bar" && d.title?.startsWith("PDF • ") ? "นำเสนอ PDF" : kinds[d.kind]) +
               " • " +
               state(d) +
               "</span><h3>" +
@@ -959,6 +959,12 @@ const itemPDF = async (items, profile) =>
 async function openDoc(d) {
   const b = await call("read", { id: d.id }),
     v = b.body;
+  if (b.kind==="bar" && v.tool==="pdf") {
+    if (admin || b.sent || !me?.login || d.login!==me.login || v.owner!==me.login)
+      return notify("เปิด PDF ได้เฉพาะบัญชีเจ้าของงาน");
+    location.href="/?pdfBook="+encodeURIComponent(b.id);
+    return;
+  }
   const visual=b.kind==="bar" && ["board","decimal"].includes(v.tool);
   if (visual && !b.sent) {
     if (admin || (staff() && d.login!==me.login)) return notify("งานร่างส่วนตัวของสมาชิก")
