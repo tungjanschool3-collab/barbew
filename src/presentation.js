@@ -18,6 +18,7 @@ dialog.innerHTML = `
 <section>
   <nav>
     <strong></strong>
+    <button id="pdfGrid" aria-haspopup="dialog">▦ ดูทุกหน้า</button>
     <button id="pdfFile">เปลี่ยนไฟล์</button>
     <button id="pdfFull">เต็มจอ</button>
     <a target="_blank" rel="noopener noreferrer">แท็บใหม่ ↗</a>
@@ -63,6 +64,13 @@ dialog.innerHTML = `
     <button id="outputOne"></button>
     <button id="outputAll"></button>
     <button id="outputCancel">ยกเลิก</button>
+  </dialog>
+  <dialog id="pdfGallery" aria-labelledby="pdfGalleryTitle">
+    <div class="galleryHeading">
+      <h2 id="pdfGalleryTitle"></h2>
+      <button id="pdfGridClose">ปิด ✕</button>
+    </div>
+    <div id="pdfTiles"></div>
   </dialog>
 </section>`;
 document.body.append(dialog);
@@ -316,6 +324,7 @@ ink.onlostpointercapture = ink.onpointercancel = e => {
 };
 dialog.onkeydown = e => {
   e.stopPropagation();
+  if (gallery.open) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="p") {
     e.preventDefault();
     if (!editor.open && !output.open && current && !action) $("#pdfPrint").click();
@@ -458,3 +467,96 @@ async function generate(whole) {
     busy = one.disabled = all.disabled = cancel.disabled = false;
   }
 }
+
+const gallery = $("#pdfGallery");
+const tiles = $("#pdfTiles");
+$("#pdfGrid").onclick = () => {
+  if (!pdf || action || gallery.open) return;
+  const group = document.createDocumentFragment();
+  let selected;
+  for (let n=1; n<=pdf.numPages; n++) {
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.dataset.page = n;
+    const preview = document.createElement("span");
+    preview.setAttribute("aria-hidden","true");
+    preview.textContent = "กำลังโหลด…";
+    const caption = document.createElement("b");
+    caption.textContent = "หน้า " + n;
+    if (pages.get(n)?.items.length) {
+      const note = document.createElement("small");
+      note.textContent = "✎ มีบันทึก";
+      caption.append(note);
+    }
+    if (n === number) {
+      tile.setAttribute("aria-current","page");
+      selected = tile;
+    }
+    tile.append(preview,caption);
+    tile.onclick = () => {
+      gallery.close();
+      if (n !== number || !current) show(n);
+    };
+    group.append(tile);
+  }
+  tiles.replaceChildren(group);
+  $("#pdfGalleryTitle").textContent = "ทุกหน้า (" + pdf.numPages + ")";
+  gallery.showModal();
+  selected.focus({preventScroll:true});
+  selected.scrollIntoView({block:"center",behavior:"instant"});
+
+  // Only rasterize cards near the visible rows, with one active PDF.js task.
+  const pending = new Set();
+  let stopped = false, running = false, task;
+  async function fill() {
+    if (running || stopped) return;
+    running = true;
+    while (pending.size && !stopped) {
+      const tile = pending.values().next().value;
+      pending.delete(tile);
+      const n = Number(tile.dataset.page);
+      const preview = tile.firstElementChild;
+      try {
+        const page = await pdf.getPage(n);
+        if (stopped) return;
+        const fullView = pageViewport(page);
+        const viewport = page.getViewport({scale:fullView.scale/4});
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1,Math.round(viewport.width));
+        canvas.height = Math.max(1,Math.round(viewport.height));
+        task = page.render({canvas,viewport});
+        await task.promise;
+        if (stopped) return;
+        const c = canvas.getContext("2d");
+        c.scale(canvas.width/Math.max(1,Math.round(fullView.width)),canvas.height/Math.max(1,Math.round(fullView.height)));
+        drawNotes(c,pages.get(n)?.items || []);
+        preview.replaceChildren(canvas);
+        page.cleanup();
+      } catch {
+        if (!stopped) preview.textContent = "แตะเพื่อเปิดหน้า";
+      } finally {
+        task = null;
+      }
+    }
+    running = false;
+  }
+  const observer = new IntersectionObserver(entries => {
+    for (const {target,isIntersecting} of entries) {
+      if (isIntersecting) pending.add(target);
+      else {
+        pending.delete(target);
+        if (target.querySelector("canvas")) target.firstElementChild.textContent = "กำลังโหลด…";
+      }
+    }
+    fill();
+  },{root:tiles,rootMargin:"300px 0px"});
+  gallery.onclose = () => {
+    stopped = true;
+    observer.disconnect();
+    task?.cancel();
+    pending.clear();
+    tiles.replaceChildren();
+  };
+  for (const tile of tiles.children) observer.observe(tile);
+};
+$("#pdfGridClose").onclick = () => gallery.close();
