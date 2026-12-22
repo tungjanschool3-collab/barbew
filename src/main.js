@@ -1,3 +1,4 @@
+import {setupSolution} from './bar-solution.js'
 import "./lesson-clock.js";
 import "./presentation.js";
 import { createPageBuilder } from "./page-builder.js";
@@ -177,8 +178,8 @@ const problemIndexLabel = document.getElementById("problemIndex");
 const fileUpload = document.getElementById("fileUpload");
 const saveStatus = document.getElementById("saveStatus");
 const featured = [
- {question:"ร้านค้ามีน้ำตาลทรายถุงใหญ่หนักถุงละ 2.4 กิโลกรัม จำนวน 3 ถุง นำมารวมกับน้ำตาลทรายที่เหลืออยู่เดิมอีก 1.8 กิโลกรัม นำน้ำตาลทรายทั้งหมดมาบรรจุใส่ถุงเล็ก ถุงละ 0.5 กิโลกรัม จะได้ทั้งหมดกี่ถุง",steps:["น้ำตาลในถุงใหญ่ 2.4 × 3 = 7.2 กิโลกรัม","น้ำตาลทั้งหมด 7.2 + 1.8 = 9 กิโลกรัม","จะได้ 9 ÷ 0.5 = 18 ถุง"]},
- {question:"ใบบัวมีริบบิ้นยาว 3.75 เมตร ซื้อเพิ่มมาอีก 2.45 เมตร จากนั้นนำไปผูกกล่องของขวัญ 2.6 เมตร ริบบิ้นที่เหลือนำมาตัดแบ่งเป็นเส้นยาวเส้นละ 0.45 เมตร จะได้ทั้งหมดกี่เส้น",steps:["ริบบิ้นทั้งหมด 3.75 + 2.45 = 6.2 เมตร","ริบบิ้นที่เหลือ 6.2 − 2.6 = 3.6 เมตร","จะได้ 3.6 ÷ 0.45 = 8 เส้น"]}
+ {model:"sugar",question:"ร้านค้ามีน้ำตาลทรายถุงใหญ่หนักถุงละ 2.4 กิโลกรัม จำนวน 3 ถุง นำมารวมกับน้ำตาลทรายที่เหลืออยู่เดิมอีก 1.8 กิโลกรัม นำน้ำตาลทรายทั้งหมดมาบรรจุใส่ถุงเล็ก ถุงละ 0.5 กิโลกรัม จะได้ทั้งหมดกี่ถุง",steps:["น้ำตาลในถุงใหญ่ 2.4 × 3 = 7.2 กิโลกรัม","น้ำตาลทั้งหมด 7.2 + 1.8 = 9 กิโลกรัม","จะได้ 9 ÷ 0.5 = 18 ถุง"]},
+ {model:"ribbon",question:"ใบบัวมีริบบิ้นยาว 3.75 เมตร ซื้อเพิ่มมาอีก 2.45 เมตร จากนั้นนำไปผูกกล่องของขวัญ 2.6 เมตร ริบบิ้นที่เหลือนำมาตัดแบ่งเป็นเส้นยาวเส้นละ 0.45 เมตร จะได้ทั้งหมดกี่เส้น",steps:["ริบบิ้นทั้งหมด 3.75 + 2.45 = 6.2 เมตร","ริบบิ้นที่เหลือ 6.2 − 2.6 = 3.6 เมตร","จะได้ 3.6 ÷ 0.45 = 8 เส้น"]}
 ]
 const DEFAULT_PROBLEMS = [
   ...featured.map(item=>item.question),
@@ -231,6 +232,7 @@ function refreshKey(){
   const item=featured.concat(practiceSets.flat()).find(row=>row.question===problemText.value.trim())
   keyPanel.open=false
   keyPanel.hidden=!item
+  setupSolution(keyPanel,item)
   keyPanel.querySelector('ol').replaceChildren(...(item?.steps||[]).map(text=>{
     const li=document.createElement('li')
     li.textContent=text

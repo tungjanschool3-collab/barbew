@@ -1,0 +1,15 @@
+#practiceKey:has(.bar-demo) summary {color:#174d83;padding:6px 0;font-size:18px}
+.bar-demo {box-sizing:border-box;max-width:680px;margin:4px auto;padding:12px;border:1px solid #b9d7ed;border-radius:16px;background:#f6fbff;text-align:center;font:500 clamp(16px,2.2vw,20px)/1.55 Kanit,Sarabun,sans-serif}
+.bar-demo strong {display:block;color:#153c71}
+.bar-parts,.bar-total {display:flex;min-height:38px;margin-top:8px;overflow:hidden;border-radius:7px;color:white;font:bold 18px/1.2 Arial,sans-serif}
+.bar-parts span,.bar-total {display:grid;place-items:center;background:#215caa;box-shadow:inset 0 0 0 1px #fff}
+.bar-parts span {transform-origin:left;animation:bar-enter .32s ease-out backwards}
+.bar-parts span:nth-child(even) {background:#007065}
+.bar-goal {margin:3px 0 8px;border:2px solid #435c7d;border-top:0;border-radius:0 0 8px 8px;font-weight:600}
+.bar-result {color:#066050}
+.bar-demo footer {display:flex;justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.bar-demo button {border:0;border-radius:10px;padding:6px 13px;min-height:44px;background:#deebff;color:#163f78;font:inherit;cursor:pointer}
+.bar-demo button:last-child {background:#075f56;color:white}
+.bar-demo button:disabled {opacity:.45;cursor:default}
+@keyframes bar-enter {from {transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){.bar-parts span{animation:none}}
