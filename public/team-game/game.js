@@ -46,7 +46,14 @@ function fitsClass(q){
   }
   return values.every(v=>v<=50 && Number.isInteger(v*10));
 }
+const featured = [
+ compose({id:'featured-sugar',mode:'decimal',problem:'ร้านค้ามีน้ำตาลทรายถุงใหญ่หนักถุงละ 2.4 กิโลกรัม จำนวน 3 ถุง นำมารวมกับน้ำตาลทรายที่เหลืออยู่เดิมอีก 1.8 กิโลกรัม นำน้ำตาลทรายทั้งหมดมาบรรจุใส่ถุงเล็ก ถุงละ 0.5 กิโลกรัม จะได้ทั้งหมดกี่ถุง',ask:'จะได้ทั้งหมดกี่ถุง',a:2.4,unit:'ถุง',givens:['ถุงใหญ่หนักถุงละ 2.4 กิโลกรัม','ถุงใหญ่ 3 ถุง','น้ำตาลเดิม 1.8 กิโลกรัม','ถุงเล็กหนักถุงละ 0.5 กิโลกรัม']},
+ [{op:'mul',b:3,unit:'กิโลกรัม',goal:'น้ำหนักน้ำตาลในถุงใหญ่รวมกัน'},{op:'add',b:1.8,unit:'กิโลกรัม',goal:'น้ำหนักน้ำตาลทั้งหมด'},{op:'div',b:0.5}]),
+ compose({id:'featured-ribbon',mode:'decimal',problem:'ใบบัวมีริบบิ้นยาว 3.75 เมตร ซื้อเพิ่มมาอีก 2.45 เมตร จากนั้นนำไปผูกกล่องของขวัญ 2.6 เมตร ริบบิ้นที่เหลือนำมาตัดแบ่งเป็นเส้นยาวเส้นละ 0.45 เมตร จะได้ทั้งหมดกี่เส้น',ask:'จะได้ทั้งหมดกี่เส้น',a:3.75,unit:'เส้น',givens:['ริบบิ้นเดิม 3.75 เมตร','ซื้อเพิ่ม 2.45 เมตร','ผูกกล่องของขวัญ 2.6 เมตร','ตัดเส้นละ 0.45 เมตร']},
+ [{op:'add',b:2.45,unit:'เมตร',goal:'ความยาวริบบิ้นรวม'},{op:'sub',b:2.6,unit:'เมตร',goal:'ความยาวริบบิ้นที่เหลือ'},{op:'div',b:0.45}])
+]
 function filteredBank() {
+  if ($('mode').value==='featured') return featured;
   const ops=selectedOps();
   const depth=Number($('depth').value);
   return bank.filter(q=>depthOf(q)===depth).map(q=>fitsClass(q)?q:basicBank.get(q.id))
@@ -62,7 +69,18 @@ if(!$('depth')){
   $('setup-form').prepend(label);
 }
 $('depth').onchange=countBank;
-function countBank() { $('bank-count').textContent = `พร้อมเล่น ${filteredBank().length} ข้อ · คลังระดับนี้ ${bank.filter(q=>depthOf(q)===Number($('depth').value)).length} ข้อ · เลขไม่เกิน 50 ทศนิยมไม่เกิน 1 ตำแหน่ง`; }
+function countBank() {
+  const special=$('mode').value==='featured';
+  $('depth').disabled=special;
+  const length=$('practiceLength');
+  if (special && !length.querySelector('[value="2"]')) {
+    length.add(new Option('2','2'),0);
+    length.value='2';
+  } else if (!special) length.querySelector('[value="2"]')?.remove();
+  length.disabled=special;
+  if(special) $('depth').value='3';
+  if(special){$('bank-count').textContent='2 ข้อ • 3 ขั้นตอน • เล่นตามลำดับโดยไม่ใช้ตัวกรองเครื่องหมาย';return}
+ $('bank-count').textContent = `พร้อมเล่น ${filteredBank().length} ข้อ · คลังระดับนี้ ${bank.filter(q=>depthOf(q)===Number($('depth').value)).length} ข้อ · เลขไม่เกิน 50 ทศนิยมไม่เกิน 1 ตำแหน่ง`; }
 function mascot(t, face = '•ᴗ•') { return `<div class="mascot-wrap" style="--team:${t.color}"><span class="hearts" aria-hidden="true">♥ ♥</span><div class="mascot"><span class="hat" aria-hidden="true">${HATS[t.hat]}</span><span class="face" aria-hidden="true">${face}</span><i aria-hidden="true"></i><i aria-hidden="true"></i></div><div class="pedestal"></div></div>`; }
 function scores(mood = '') {
   queueMicrotask(()=>document.dispatchEvent(new Event('portraits')));
@@ -116,7 +134,8 @@ function updatePlaySettings(){
 $('play-order').addEventListener('change',updatePlaySettings);
 updatePlaySettings();
 function dealRound() {
-  const dealt=game.deal();
+  const dealt=game.pool?.[0]?.id==='featured-sugar'
+    ? game.teams.map(()=>game.pool[game.round%2]) : game.deal();
   game.round++;
   game.questions=dealt;
   game.active=0;
@@ -256,9 +275,9 @@ function miniBar(q, op) {
   const label=(x,y,t,c='#16132f',space=270)=>`<text x="${x}" y="${y}" text-anchor="middle" font-weight="900" font-size="${Math.min(20,Math.max(1,space-3)/(.64*String(t).length))}" fill="${c}">${t}</text>`;
   let bar='',top='',bottom='';
   if(op==='add'||op==='sub'){
-    const add=op==='add', split=260*(add?a/(a+b):1-b/a);
+    const add=op==='add', split=260*(add?a/(a+b):b/a);
     const w=split;
-    bar=block(5,w,blue)+block(5+w,260-w,red)+label(5+w/2,45,add?fmt(a):'?','white',w)+label(135+w/2,45,fmt(b),'white',260-w);
+    bar=block(5,w,add?blue:red)+block(5+w,260-w,add?red:blue)+label(5+w/2,45,add?fmt(a):fmt(b),'white',w)+label(135+w/2,45,add?fmt(b):'?','white',260-w);
     top=add?fmt(a)+' + '+fmt(b)+' = ?':'ทั้งหมด '+fmt(a)+' ลบ '+fmt(b);
   }else{
     const mul=op==='mul',count=mul?b:calculate('div',a,b);
@@ -331,8 +350,8 @@ function lessonBar(q){
   }else if(q.op==='sub'){
     const cut=width*q.b/q.a;
     part(0,12,width,a,blue);
-    part(width-cut,86,cut,b,orange);
-    part(0,86,width-cut,'?','#087361');
+    part(0,86,cut,b,orange);
+    part(cut,86,width-cut,'?','#087361');
     caption='ส่วนที่เหลือ = ?';
   }else{
     const div=q.op==='div', n=div?calculate('div',q.a,q.b):q.b;
@@ -1062,7 +1081,7 @@ function restoreGame(){
     $('seconds').value=game.seconds
     $('lesson-mode').value=game.pace
     $('depth').value=String(game.pool[0].steps?.length||1)
-    $('mode').value=game.pool[0].mode
+    $('mode').value=game.pool[0].id==='featured-sugar'?'featured':game.pool[0].mode
     document.querySelectorAll('[name=op]').forEach(c=>c.checked=game.pool.some(q=>q.op===c.value))
     $('team-names').replaceChildren()
     game.teams.forEach((t,i)=>teamDraft[i]={name:t.name,hat:t.hat})
