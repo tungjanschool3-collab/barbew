@@ -108,10 +108,10 @@ function timeout() {
 const onlyStages = new Map([['ask-only',1],['facts-only',0],['answer-only',2]]);
 const stageOrder=()=>onlyStages.has(game.playOrder)
   ? [onlyStages.get(game.playOrder)] : game.askFirst?[1,0,2]:[0,1,2];
-let lessonAdmin=false
+let canShowLesson=false
 async function verifyLessonAccess(){
   const me=JSON.parse(sessionStorage.getItem('bb.account')||'null')
-  if(!me?.staff || !me.adminVerified || !me.token)return false
+  if(!me?.token || (me.login!=='sophitra' && !(me.staff && me.adminVerified)))return false
   try{
     const res=await fetch('/api/club',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({op:'teamLessonAccess',token:me.token}),signal:AbortSignal.timeout(10000)})
@@ -120,12 +120,12 @@ async function verifyLessonAccess(){
   }catch{return false}
 }
 window.addEventListener('pageshow',e=>{
-  if(e.persisted && lessonAdmin) location.reload()
+  if(e.persisted && canShowLesson) location.reload()
 })
 function updatePlaySettings(){
   const single=onlyStages.get($('play-order').value);
   for(const id of ['draw-mode','lesson-mode']){
-    $(id).closest('label').hidden=!lessonAdmin||single===0||single===1;
+    $(id).closest('label').hidden=!canShowLesson||single===0||single===1;
   }
 }
 $('play-order').addEventListener('change',updatePlaySettings);
@@ -185,7 +185,7 @@ function advance(){
 let autoTimer;
 function scheduleAdvance(){
   clearTimeout(autoTimer);
-  if(game.stage===2 && lessonAdmin){
+  if(game.stage===2 && canShowLesson){
     $('submit').hidden=true
     $('showLesson').hidden=false
     $('continue').hidden=false
@@ -220,7 +220,7 @@ function finishTurn(ok,reason='ยังไม่ถูก'){
   }
   const message=point?'ถูกครบทั้งข้อ รับ 1 ดาว ★':!ok?reason+' · ข้อนี้ไม่ได้ดาว':
     result==='miss'?'ขั้นนี้ถูก แต่ข้อนี้ไม่ได้ดาว':'ขั้นนี้ถูก · ทำต่อให้ครบข้อ';
-  feedback(message+(game.solo||lessonAdmin&&game.stage===2?'':game.lastLap?' · รอให้ครบทุกทีม':' · เปลี่ยนตาอัตโนมัติ'),ok?'good':'bad');
+  feedback(message+(game.solo||canShowLesson&&game.stage===2?'':game.lastLap?' · รอให้ครบทุกทีม':' · เปลี่ยนตาอัตโนมัติ'),ok?'good':'bad');
   $('submit').textContent=game.solo?'กำลังไปต่อ…':'กำลังเปลี่ยนตา…';
   game.exchange=point;
   if(point)awardStar(i);
@@ -381,17 +381,15 @@ function markedProblem(q){
 }
 $('continue').onclick=()=>{if(game?.locked && !game.paused)advance()}
 $('showLesson').onclick=async()=>{
-  if(!lessonAdmin||!game?.locked||game.stage!==2||game.paused)return
+  if(!canShowLesson||!game?.locked||game.stage!==2||game.paused)return
   const turn=game.questions, active=game.active
   $('showLesson').disabled=true
   const allowed=await verifyLessonAccess()
   $('showLesson').disabled=false
   if(!game || game.questions!==turn || game.active!==active || !game.locked || game.paused || game.finished)return
   if(!allowed){
-    lessonAdmin=false
-    clearLesson()
-    $('showLesson').hidden=true
-    feedback('กรุณาเข้าสู่ระบบ Admin อีกครั้งเพื่อดูเฉลย','bad')
+    $('showLesson').hidden=false
+    feedback('ตรวจสอบสิทธิ์เฉลยไม่สำเร็จ กรุณาเข้าสู่ระบบอีกครั้ง','bad')
     return
   }
   if(game.paintLesson){
@@ -401,7 +399,7 @@ $('showLesson').onclick=async()=>{
   $('hideLesson').focus()
 }
 function explain(index=0){
-  if(!lessonAdmin)return
+  if(!canShowLesson)return
   const {teams,active}=game;
   const chain=game.q.steps;
   const q=chain?chain[index]:game.q;
@@ -1119,7 +1117,8 @@ $('continueGame').onclick=restoreGame
 installReports()
 $('setup-form').inert=true
 Promise.all([initCloud(),verifyLessonAccess()]).then(([,allowed])=>{
-  lessonAdmin=allowed
+  canShowLesson=allowed
+  if(allowed) $('showLesson').textContent='💡 แสดงเฉลย'
   updatePlaySettings()
   if(isTeacher()){
     const saved=read('bank')
@@ -1181,7 +1180,7 @@ function finishPractice(){
   view.innerHTML='<h2>ผลฝึกของฉัน • '+score+' ดาว</h2><p>'+esc(lesson)+'</p><p>ตอบถูกครบทั้งข้อได้ 1 ดาว ตอบผิดหรือหมดเวลาไม่ได้ดาว</p>'+
     (practiceAccount?.token?'<button class="primary" id="sendPractice">ส่งคะแนนให้ครู</button>':'<a href="/club/">เข้าสู่ระบบเพื่อส่งคะแนนในการฝึกครั้งถัดไป</a>')+
     ' <button id="retryPractice">กลับไปเลือกบทเรียน</button><p role="status" id="practiceStatus"></p>'+
-    attempts.map(a=>'<article><b>ข้อ '+a.round+' • '+a.label+' • '+esc(a.status)+'</b><p>'+esc(a.problem)+'</p>เลือก '+esc(a.picked)+(lessonAdmin||a.stage!==2?'<br>เฉลย '+esc(a.answer):'')+'</article>').join('');
+    attempts.map(a=>'<article><b>ข้อ '+a.round+' • '+a.label+' • '+esc(a.status)+'</b><p>'+esc(a.problem)+'</p>เลือก '+esc(a.picked)+(canShowLesson||a.stage!==2?'<br>เฉลย '+esc(a.answer):'')+'</article>').join('');
   view.hidden=false;
   window.scrollTo(0,0);
   $('retryPractice').onclick=toSetup;
