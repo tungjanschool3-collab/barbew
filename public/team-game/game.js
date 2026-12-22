@@ -161,7 +161,7 @@ function nextQuestion(){
   turn.replaceChildren(heading,teamName);
   if(game.solo){
     turn.textContent='ฝึกคนเดียว • ข้อ '+game.round+'/'+game.solo;
-    $('goal-label').textContent='★ '+current.score+' จาก '+game.solo+' ดาว';
+    $('goal-label').textContent='ตอบถูกครบข้อ รับ 1 ดาว';
   }
   if(game.speaker){
     const badge=document.createElement('strong');
