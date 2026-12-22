@@ -123,12 +123,10 @@ body{font-family:"Thonburi","Leelawadee UI",Tahoma,sans-serif}
 .down .mascot{animation:tumble .78s both}
 .replay b{position:absolute;left:calc(50% - 12px);top:46%;z-index:3;opacity:0}
 .up b{font-size:42px;color:#ff3276;text-shadow:0 2px white;animation:loveRise .78s ease-out forwards}
-.down b{width:13px;height:21px;border-radius:75% 25% 65% 55%;background:#47caff;border:2px solid white;left:calc(50% - 6px);animation:tearDrop .62s .35s forwards}
 @keyframes replayFade{0%,100%{opacity:0}10%,85%{opacity:1}}
 @keyframes hopPodium{0%{transform:translateY(60px) scale(.65)}32%{transform:translateY(-72px) rotate(-12deg)}55%{transform:translateY(-9px) scale(1.12,.86)}72%{transform:translateY(-32px) rotate(7deg)}100%{transform:translateY(-16px)}}
 @keyframes tumble{0%{transform:translateY(-108px) rotate(-24deg)}65%{transform:translateY(15px) scale(1.13,.85)}85%{transform:translateY(-8px)}100%{transform:rotate(6deg)}}
 @keyframes loveRise{0%{opacity:0;transform:scale(.3)}30%{opacity:1}100%{opacity:0;transform:translate(var(--x),-160px) scale(1.35)}}
-@keyframes tearDrop{0%{opacity:0;transform:translate(var(--x),0)}30%{opacity:1}100%{opacity:0;transform:translate(var(--x),75px)}}
 .fireworks{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
 .winner .mascot-wrap{transform:scale(2);margin:70px auto}
 @media(prefers-reduced-motion:reduce){.replay{opacity:1}}
@@ -823,3 +821,8 @@ dialog#soundLab{width:min(620px,96vw);max-height:94dvh;overflow:auto;padding:20p
   #lesson .lesson-head{flex-wrap:wrap;gap:5px}
   #lesson .lesson-head button{font-size:14px;min-height:32px}
 }
+
+#setup .intro .game-brand{display:grid;place-items:center;align-content:center;aspect-ratio:1.58;line-height:1.34;font-weight:900;white-space:nowrap;background:radial-gradient(ellipse,#653cca66,transparent 72%);font-size:min(14.2cqi,78px);color:#ffda50;text-shadow:0 .07em #b8510c,0 .13em #50205c,0 5px 16px #190837}
+#setup .intro .game-brand em{font-style:normal;font-size:.84em;color:#64f6ff;text-shadow:0 .07em #1471bb,0 .13em #411752}
+#setup .intro .game-brand small{font-size:.47em;color:#fff2ff;text-shadow:0 2px #73288e;letter-spacing:.02em;margin-top:.65em}
+.game-brand small:before,.game-brand small:after{content:'✦';color:#ffe468;padding-inline:.5em}

@@ -1,12 +1,12 @@
-import {defaults,restoreBank,check,compose,depthOf,answerLine,exportRows,importRows} from './library.mjs?v=names30';
+import {defaults,restoreBank,check,compose,depthOf,answerLine,exportRows,importRows} from './library.mjs?v=decimal38';
 import {initCloud,isTeacher,installReports,put,read} from './cloud.js?v=4';
 let restoring=false;
-import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, respondent, individualRows } from './model.mjs?v=names30';
+import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, respondent, individualRows } from './model.mjs?v=decimal38';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COLORS = ['#9bded5', '#ffc48b', '#c9b7f5', '#ffacc3'];
 const TILES = ['#50edcb','#ffcf44','#c4a2ff','#ff96c2','#65d9ff','#ffab68','#b5ee56','#fa9bf5'];
-const HATS = ['🌱', '👑', '🎀', '⭐', '🎓', '🌸'];
+const HATS = ['🌱', '👑', '', '⭐', '🎓', '🌸'];
 const BANK_KEY = 'barbew-team-bank-v1';
 let bank = defaults(), storageIssue = '';
 
@@ -15,7 +15,7 @@ let teamDraft = Array.from({ length: 4 }, (_, i) => ({ name: ['ทีมใบ�
 function teamFields() {
   document.querySelectorAll('[data-name]').forEach(el => { teamDraft[Number(el.dataset.name)].name = el.value; });
   document.querySelectorAll('[data-hat]').forEach(el => { teamDraft[Number(el.dataset.hat)].hat = Number(el.value); });
-  $('team-names').innerHTML = teamDraft.slice(0, Number($('team-count').value)).map((t, i) => `<div><label>ชื่อทีม ${i + 1}<input data-name="${i}" maxlength="24" value="${esc(t.name)}" required></label><label>แต่งมาสคอตทีม ${i + 1}<select data-hat="${i}">${HATS.map((h, n) => `<option value="${n}" ${n === t.hat ? 'selected' : ''}>${h} ${['ต้นอ่อน', 'มงกุฎ', 'โบว์', 'ดาว', 'หมวกบัณฑิต', 'ดอกไม้'][n]}</option>`).join('')}</select></label></div>`).join('');
+  $('team-names').innerHTML = teamDraft.slice(0, Number($('team-count').value)).map((t, i) => `<div><label>ชื่อทีม ${i + 1}<input data-name="${i}" maxlength="24" value="${esc(t.name)}" required></label><label>แต่งมาสคอตทีม ${i + 1}<select data-hat="${i}">${HATS.map((h, n) => `<option value="${n}" ${n === t.hat ? 'selected' : ''}>${h} ${['ต้นอ่อน', 'มงกุฎ', 'ไม่ใส่เครื่องประดับ', 'ดาว', 'หมวกบัณฑิต', 'ดอกไม้'][n]}</option>`).join('')}</select></label></div>`).join('');
 }
 const groupNames = [
   'เสือสายฟ้า','โลมาสีฟ้า','หมีน้ำผึ้ง','กระต่ายจันทร์','มังกรไฟ','แพนด้าจิ๋ว',
@@ -46,14 +46,7 @@ function fitsClass(q){
   }
   return values.every(v=>v<=50 && Number.isInteger(v*10));
 }
-const featured = [
- compose({id:'featured-sugar',mode:'decimal',problem:'ร้านค้ามีน้ำตาลทรายถุงใหญ่หนักถุงละ 2.4 กิโลกรัม จำนวน 3 ถุง นำมารวมกับน้ำตาลทรายที่เหลืออยู่เดิมอีก 1.8 กิโลกรัม นำน้ำตาลทรายทั้งหมดมาบรรจุใส่ถุงเล็ก ถุงละ 0.5 กิโลกรัม จะได้ทั้งหมดกี่ถุง',ask:'จะได้ทั้งหมดกี่ถุง',a:2.4,unit:'ถุง',givens:['ถุงใหญ่หนักถุงละ 2.4 กิโลกรัม','ถุงใหญ่ 3 ถุง','น้ำตาลเดิม 1.8 กิโลกรัม','ถุงเล็กหนักถุงละ 0.5 กิโลกรัม']},
- [{op:'mul',b:3,unit:'กิโลกรัม',goal:'น้ำหนักน้ำตาลในถุงใหญ่รวมกัน'},{op:'add',b:1.8,unit:'กิโลกรัม',goal:'น้ำหนักน้ำตาลทั้งหมด'},{op:'div',b:0.5}]),
- compose({id:'featured-ribbon',mode:'decimal',problem:'ใบบัวมีริบบิ้นยาว 3.75 เมตร ซื้อเพิ่มมาอีก 2.45 เมตร จากนั้นนำไปผูกกล่องของขวัญ 2.6 เมตร ริบบิ้นที่เหลือนำมาตัดแบ่งเป็นเส้นยาวเส้นละ 0.45 เมตร จะได้ทั้งหมดกี่เส้น',ask:'จะได้ทั้งหมดกี่เส้น',a:3.75,unit:'เส้น',givens:['ริบบิ้นเดิม 3.75 เมตร','ซื้อเพิ่ม 2.45 เมตร','ผูกกล่องของขวัญ 2.6 เมตร','ตัดเส้นละ 0.45 เมตร']},
- [{op:'add',b:2.45,unit:'เมตร',goal:'ความยาวริบบิ้นรวม'},{op:'sub',b:2.6,unit:'เมตร',goal:'ความยาวริบบิ้นที่เหลือ'},{op:'div',b:0.45}])
-]
 function filteredBank() {
-  if ($('mode').value==='featured') return featured;
   const ops=selectedOps();
   const depth=Number($('depth').value);
   return bank.filter(q=>depthOf(q)===depth).map(q=>fitsClass(q)?q:basicBank.get(q.id))
@@ -70,22 +63,12 @@ if(!$('depth')){
 }
 $('depth').onchange=countBank;
 function countBank() {
-  const special=$('mode').value==='featured';
-  $('depth').disabled=special;
-  const length=$('practiceLength');
-  if (special && !length.querySelector('[value="2"]')) {
-    length.add(new Option('2','2'),0);
-    length.value='2';
-  } else if (!special) length.querySelector('[value="2"]')?.remove();
-  length.disabled=special;
-  if(special) $('depth').value='3';
-  if(special){$('bank-count').textContent='2 ข้อ • 3 ขั้นตอน • เล่นตามลำดับโดยไม่ใช้ตัวกรองเครื่องหมาย';return}
  $('bank-count').textContent = `พร้อมเล่น ${filteredBank().length} ข้อ · คลังระดับนี้ ${bank.filter(q=>depthOf(q)===Number($('depth').value)).length} ข้อ · เลขไม่เกิน 50 ทศนิยมไม่เกิน 1 ตำแหน่ง`; }
 function mascot(t, face = '•ᴗ•') { return `<div class="mascot-wrap" style="--team:${t.color}"><span class="hearts" aria-hidden="true">♥ ♥</span><div class="mascot"><span class="hat" aria-hidden="true">${HATS[t.hat]}</span><span class="face" aria-hidden="true">${face}</span><i aria-hidden="true"></i><i aria-hidden="true"></i></div><div class="pedestal"></div></div>`; }
 function scores(mood = '') {
   queueMicrotask(()=>document.dispatchEvent(new Event('portraits')));
   $('scoreboard').style.setProperty('--teams', game.teams.length);
-  $('scoreboard').innerHTML = game.teams.map((t, i) => `<div class="team ${i === game.active ? `active ${mood}` : ''}" style="--team:${t.color}" ${i === game.active ? 'aria-current="true"' : ''}>${mascot(t, i === game.active && mood === 'sad' ? 'ಥ﹏ಥ' : '•ᴗ•')}<div><h3>${esc(t.name)}</h3><div class="stars">★ ${t.score}/${game.target}</div><div class="meter" aria-label="${game.hits[i]} จาก 3 หัวใจ">${[0,1,2].map(n=>`<b class="${n<game.hits[i]?"lit":""}">♥</b>`).join("")}</div></div></div>`).join('');
+  $('scoreboard').innerHTML = game.teams.map((t, i) => `<div class="team ${i === game.active ? `active ${mood}` : ''}" style="--team:${t.color}" ${i === game.active ? 'aria-current="true"' : ''}>${mascot(t, i === game.active && mood === 'sad' ? '•﹏•' : '•ᴗ•')}<div><h3>${esc(t.name)}</h3><div class="stars">★ ${t.score}/${game.target}</div><div class="meter" aria-label="${game.hits[i]} จาก 3 หัวใจ">${[0,1,2].map(n=>`<b class="${n<game.hits[i]?"lit":""}">♥</b>`).join("")}</div></div></div>`).join('');
 }
 function feedback(text, tone = '') { $('feedback').textContent = text; $('feedback').dataset.tone = tone; }
 function stopClock() { if(fx.dataset.clip==='clock')stopMedia(fx); clearTimeout(autoTimer); if (timer) clearInterval(timer); timer = null; }
@@ -148,8 +131,7 @@ function updatePlaySettings(){
 $('play-order').addEventListener('change',updatePlaySettings);
 updatePlaySettings();
 function dealRound() {
-  const dealt=game.pool?.[0]?.id==='featured-sugar'
-    ? game.teams.map(()=>game.pool[game.round%2]) : game.deal();
+  const dealt=game.deal();
   game.round++;
   game.questions=dealt;
   game.active=0;
@@ -397,7 +379,7 @@ function lessonBar(q){
   </svg>`;
 }
 function markedProblem(q){
-  const matches=[...q.problem.matchAll(/\d+(?:\.\d+)?(?:\s*(?:กิโลกรัม|เซนติเมตร|เมตร|บาท|ถุง|เท่า))?/g)]
+  const matches=[...q.problem.matchAll(/\d+(?:\.\d+)?(?:\s*(?:กิโลกรัม|กิโลเมตร|เซนติเมตร|มิลลิเมตร|องศาเซลเซียส|เมตร|บาท|ถุง|เท่า|ลิตร|ขวด|ชั่วโมง|วินาที|นาที|วัน|แปลง|กล่อง|ฟอง|เล่ม|ชิ้น|ชั้น|แผ่น|ตัว|เที่ยว|ตู้|รอบ|ครั้ง))?/g)]
     .filter(m=>!/ที่\s*$/.test(q.problem.slice(0,m.index)));
   const keys=q.op==='mul' && q.problem.startsWith('มี')?['b','a']:['a','b'];
   const used=new Set();
@@ -1006,7 +988,7 @@ document.addEventListener('click',e=>{
 },true);
 
 $('cast').innerHTML=COLORS.map((color,hat)=>mascot({color,hat})).join('');
-import('./portraits.js?v=2').catch(()=>{/* Keep CSS faces on devices without WebGL. */});
+import('./portraits.js?v=3').catch(()=>{/* Keep CSS faces on devices without WebGL. */});
 
 // Show a larger replay without changing the size of the answer grid.
 function celebrateTurn(ok){
@@ -1014,13 +996,13 @@ function celebrateTurn(ok){
   const el=document.createElement('div');
   el.className='replay '+(ok?'up':'down');
   el.setAttribute('aria-hidden','true');
-  el.innerHTML=mascot(team,ok?'•ᴗ•':'ಥ﹏ಥ')+'<strong></strong>';
+  el.innerHTML=mascot(team,ok?'•ᴗ•':'•﹏•')+'<strong></strong>';
   el.lastChild.textContent=team.name+(ok?' · ถูกต้อง!':' · สู้ต่อไปนะ');
   el.querySelector('.mascot-wrap').classList.add(ok?'joy':'sad');
-  for(let i=0;i<6;i++){
+  if(ok) for(let i=0;i<6;i++){
     const bit=document.createElement('b');
-    bit.textContent=ok?'♥':'';
-    bit.style.setProperty('--x',(ok?(i-2.5)*32:(i%2?24:-24))+'px');
+    bit.textContent='♥';
+    bit.style.setProperty('--x',((i-2.5)*32)+'px');
     bit.style.animationDelay=(.22+i*.11)+'s';
     el.firstChild.append(bit);
   }
@@ -1130,7 +1112,7 @@ function restoreGame(){
     $('seconds').value=game.seconds
     $('lesson-mode').value=game.pace
     $('depth').value=String(game.pool[0].steps?.length||1)
-    $('mode').value=game.pool[0].id==='featured-sugar'?'featured':game.pool[0].mode
+    $('mode').value=game.pool[0].mode
     document.querySelectorAll('[name=op]').forEach(c=>c.checked=game.pool.some(q=>q.op===c.value))
     $('team-names').replaceChildren()
     game.teams.forEach((t,i)=>teamDraft[i]={name:t.name,hat:t.hat})
