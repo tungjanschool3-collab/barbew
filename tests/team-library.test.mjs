@@ -31,3 +31,20 @@ test('CSV escaping, duplicates, invalid calculations and deleted items',()=>{
  assert.throws(()=>importRows(exportRows([{...q,b:0}])))
  assert.equal(restoreBank({version:2,questions:bank.slice(1)}).length,479)
 })
+
+import {questionResult} from '../public/team-game/library.mjs'
+test('one star per fully correct question, no carry between rounds or stages',()=>{
+ for(const order of [[0],[1],[2],[1,0,2],[0,1,2]]){
+   for(let mask=0;mask<2**order.length;mask++){
+     const history=[{round:1,stage:0,ok:false},{round:1,stage:1,ok:true}]
+     let stars=0
+     for(const [i,stage] of order.entries()){
+       history.push({round:2,stage,ok:!(mask&(1<<i))})
+       if(questionResult(history,2,order)==='star')stars++
+     }
+     assert.equal(stars,mask===0?1:0)
+     for(const stage of order)history.push({round:3,stage,ok:true})
+     assert.equal(questionResult(history,3,order),'star')
+   }
+ }
+})
