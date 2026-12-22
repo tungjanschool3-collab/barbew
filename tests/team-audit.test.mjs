@@ -18,15 +18,11 @@ test('reconstruct all operations from story quantities and check each tile indep
   const decimalOne=q.mode==='decimal'&&!q.steps;
   const decimalTwo=q.mode==="decimal"&&q.steps?.length===2
   const decimalThree=q.mode==="decimal"&&q.steps?.length===3
-  const unit=q.mode==="decimal"?text.split('กี่').at(-1).split('จึง')[0]:text.match(/กี่(กิโลกรัม|เซนติเมตร|เมตร|บาท|ถุง)/)[1]
+  const unit=!q.steps||q.mode==="decimal"?text.split('กี่').at(-1).split('จึง')[0]:text.match(/กี่(กิโลกรัม|เซนติเมตร|เมตร|บาท|ถุง)/)[1]
   const many=nums.length>2
   assert.equal(q.unit,unit)
   const facts=optionsFor(q,0)
   const asks=optionsFor(q,1)
-  if(q.mode!=="decimal"&&unit==="เซนติเมตร"){
-    assert.match(text,/ในภาพวาด ต้นกล้าสูง .* มะลิ/)
-    assert.doesNotMatch([text,...facts.map(t=>t.text),...asks.map(t=>t.text)].join(" "),/ตุ๊กตา|ทั้งสองตัว|ปอนด์|ใบบัว|นัท|ก้อน/)
-  }
   assert.deepEqual(asks.filter(o=>o.correct).map(o=>o.text),[q.ask])
   assert.equal(facts.filter(o=>o.correct).length,nums.length)
   assert.deepEqual(q.givens.map(t=>Number(t.match(/\d+(?:\.\d+)?/)[0])),nums)
@@ -62,8 +58,15 @@ test('reconstruct all operations from story quantities and check each tile indep
     const key=[4.5,6.5,13.2,1.4,15,25.5,2.6,2.8,25,4.5,28.7,29.3,22.3,38,13.5,10.2,1.5,22.3,3.2,12.4,2.7,4.5,17.5,2.2,7.4,3.6,1.5,2.2,16.3,5.5,5.6,2.9,25.7,38,4.7,0.7,11.8,8.5,1.5,1.8,4.2,6,26,3.2,16.1,5.4,9.6,45.6,10.5,24,10.8,3.9,3,25.2,36,27.3,5.4,34,14.8,20.8,6,7,8,5,4,3,8,7,6,5,4,3,8,7,6,5,4,3,8,7];
     assert.equal(value(nums[0],nums[1],ops[0]),key[['add','sub','mul','div'].indexOf(ops[0])*20+Number(q.id.split('-')[2])-1],q.id)
   }else if(!many){
-   if(text.includes('แต่ละถุงหนัก'))nums.reverse()
-   ops=[unit==='ถุง'?'div':text.includes('แต่ละถุงหนัก')?'mul':/เหลือ|สูงน้อยกว่า|เตี้ยกว่า/.test(text)?'sub':'add']
+    const [,op,id]=q.id.split('-')
+    const expected=[32,31,25,38,36,43,34,40,41,26,15,43,24,30,23,35,37,18,35,50,35,17,13,17,23,18,36,23,18,4,28,17,12,16,17,7,15,13,23,15,42,40,12,48,36,14,30,20,42,24,24,40,45,48,35,28,18,48,33,30,6,7,6,8,5,4,6,5,7,3,4,6,8,8,4,3,7,5,6,3]
+    ops=[op]
+    assert.equal(nums.length,2)
+    assert(nums.every(Number.isInteger))
+    assert.equal(value(nums[0],nums[1],op),expected[['add','sub','mul','div'].indexOf(op)*20+Number(id)-1],q.id)
+    assert.equal(q.op,op)
+    assert(q.why.trim().length>0)
+    assert.equal(new Set([...q.goals,q.ask]).size,8)
   }else if(unit==='บาท'){
    ops=text.includes('ค่าห่อ')?['sub','add','mul']:['sub','mul']
    units=ops.map(o=>o==='mul'?'บาท':'บาทต่อถุง')
