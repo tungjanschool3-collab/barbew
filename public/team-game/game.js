@@ -1,7 +1,7 @@
-import {questionResult,defaults,restoreBank,check,compose,depthOf,answerLine,exportRows,importRows} from './library.mjs?v=decimal42';
+import {questionResult,defaults,restoreBank,check,compose,depthOf,answerLine,exportRows,importRows} from './library.mjs?v=integer43';
 import {initCloud,isTeacher,installReports,put,read} from './cloud.js?v=4';
 let restoring=false;
-import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, respondent, individualRows } from './model.mjs?v=decimal38';
+import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, respondent, individualRows } from './model.mjs?v=integer43';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COLORS = ['#9bded5', '#ffc48b', '#c9b7f5', '#ffacc3'];
