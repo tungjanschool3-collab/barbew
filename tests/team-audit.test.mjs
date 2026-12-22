@@ -16,9 +16,9 @@ test('reconstruct all operations from story quantities and check each tile indep
   const text=q.problem
   const nums=[...text.matchAll(/\d+(?:\.\d+)?/g)].map(m=>Number(m[0]))
   const decimalOne=q.mode==='decimal'&&!q.steps;
-  const decimalTwo=q.mode==="decimal"&&q.steps?.length===2
+  const two=q.steps?.length===2
   const decimalThree=q.mode==="decimal"&&q.steps?.length===3
-  const unit=!q.steps||q.mode==="decimal"?text.split('กี่').at(-1).split('จึง')[0]:text.match(/กี่(กิโลกรัม|เซนติเมตร|เมตร|บาท|ถุง)/)[1]
+  const unit=!q.steps||two||q.mode==="decimal"?text.split('กี่').at(-1).split('จึง')[0]:text.match(/กี่(กิโลกรัม|เซนติเมตร|เมตร|บาท|ถุง)/)[1]
   const many=nums.length>2
   assert.equal(q.unit,unit)
   const facts=optionsFor(q,0)
@@ -43,11 +43,13 @@ test('reconstruct all operations from story quantities and check each tile indep
     for(let i=0;i<3;i++)assert.equal(value(i?answers[i-1]:nums[0],nums[i+1],ops[i]),answers[i],q.id)
     assert.equal(ops[2],q.op)
     assert.equal(new Set([...q.goals,q.ask]).size,8,q.id)
-  }else if(decimalTwo){
+  }else if(two){
     const index=['add','sub','mul','div'].indexOf(q.op)*20+Number(q.id.split('-')[3])
-    const [first,last,midUnit,mid,result]=pairKey[index]
+    const [first,last,midUnit,mid,result]= (q.mode==="integer"?integerPairKey:pairKey)[index]
     assert.equal(nums.length,3)
-    assert(nums.some(n=>!Number.isInteger(n)))
+    assert.equal(nums.every(Number.isInteger),q.mode==='integer')
+    assert.equal(last,q.op)
+    assert.equal(new Set([...q.goals,q.ask]).size,8,q.id)
     assert.equal(value(nums[0],nums[1],first),mid,q.id)
     assert.equal(value(mid,nums[2],last),result,q.id)
     ops=[first,last]
@@ -267,4 +269,88 @@ const tripleKey=[
  ['++/','กิโลเมตร','กิโลเมตร',4.5,6,5],
  ['/-/','ซอง','ซอง',8,6,2],
  ['+-/','ลิตร','ลิตร',25.2,21,6],
+]
+
+// Independent answer key: operations, intermediate unit, both results.
+const integerPairKey=[
+ ['mul','add','แท่ง',30,34],
+ ['sub','add','คน',18,27],
+ ['add','add','ผล',29,44],
+ ['div','add','ใบ',6,14],
+ ['mul','add','บาท',32,39],
+ ['sub','add','เล่ม',25,37],
+ ['add','add','นาที',16,29],
+ ['mul','add','คน',35,39],
+ ['div','add','กำ',8,15],
+ ['sub','add','ฟอง',17,35],
+ ['mul','add','หน้า',24,37],
+ ['add','add','เซนติเมตร',24,35],
+ ['sub','add','คะแนน',26,31],
+ ['div','add','กลุ่ม',6,9],
+ ['mul','add','ถัง',36,41],
+ ['sub','add','บาท',23,38],
+ ['add','add','เล่ม',33,47],
+ ['div','add','ท่อน',6,19],
+ ['mul','add','ขีด',18,39],
+ ['sub','add','ขวด',22,39],
+ ['add','sub','ใบ',39,9],
+ ['mul','sub','ชิ้น',48,19],
+ ['sub','sub','ดวง',29,20],
+ ['div','sub','ขวด',8,3],
+ ['add','sub','บาท',39,27],
+ ['mul','sub','ที่นั่ง',42,7],
+ ['sub','sub','เมตร',28,13],
+ ['div','sub','ทีม',6,2],
+ ['add','sub','หน้า',33,5],
+ ['mul','sub','ฟอง',40,22],
+ ['sub','sub','นาที',42,18],
+ ['add','sub','เซนติเมตร',44,39],
+ ['div','sub','ชุด',7,4],
+ ['mul','sub','ต้น',48,41],
+ ['add','sub','กิโลกรัม',19,4],
+ ['sub','sub','ตัว',28,15],
+ ['mul','sub','บาท',45,37],
+ ['div','sub','ถุง',6,4],
+ ['add','sub','กิโลเมตร',31,5],
+ ['mul','sub','ดวง',35,19],
+ ['add','mul','บาทต่อชิ้น',9,45],
+ ['sub','mul','ลูกต่อถุง',9,36],
+ ['div','mul','กลุ่ม',6,42],
+ ['mul','mul','ชิ้นต่อกล่อง',12,24],
+ ['add','mul','หน้าต่อวัน',7,42],
+ ['sub','mul','บาทต่อแท่ง',11,33],
+ ['div','mul','ชุด',4,36],
+ ['add','mul','ต้นต่อแปลง',9,27],
+ ['mul','mul','คนต่อห้อง',6,42],
+ ['sub','mul','ลิตรต่อถัง',6,48],
+ ['div','mul','ชุด',5,45],
+ ['add','mul','กิโลเมตรต่อเที่ยว',8,16],
+ ['sub','mul','กิโลกรัมต่อตะกร้า',7,35],
+ ['mul','mul','ล้อต่อกล่อง',8,48],
+ ['div','mul','ช่อ',7,14],
+ ['add','mul','นาทีต่อรอบ',11,44],
+ ['sub','mul','เมตรต่อผืน',5,30],
+ ['div','mul','ชั้น',8,24],
+ ['add','mul','เล่มต่อชุด',5,40],
+ ['sub','mul','คนต่อโต๊ะ',3,21],
+ ['add','div','ลูก',30,6],
+ ['sub','div','ผล',28,7],
+ ['mul','div','เล่ม',24,8],
+ ['add','div','บาท',36,4],
+ ['sub','div','เมตร',36,6],
+ ['mul','div','ผล',40,4],
+ ['div','div','ทีม',8,4],
+ ['add','div','กล่อง',35,7],
+ ['sub','div','นาที',32,8],
+ ['mul','div','ลิตร',30,3],
+ ['add','div','คน',32,4],
+ ['sub','div','เม็ด',36,4],
+ ['mul','div','บาท',40,4],
+ ['div','div','กล่อง',6,3],
+ ['add','div','กิโลกรัม',40,8],
+ ['sub','div','หน้า',36,6],
+ ['mul','div','ผล',36,6],
+ ['add','div','เล่ม',45,5],
+ ['sub','div','ลัง',35,7],
+ ['mul','div','ชิ้น',48,4],
 ]
