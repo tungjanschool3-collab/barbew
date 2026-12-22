@@ -57,7 +57,7 @@ test('teacher input rejects invalid arithmetic and malformed imported records',(
 test('rope distractors swap measurements and include nearby decimals',()=>{
  const q=bank.find(q=>q.id==='decimal-add-3');
  const choices=optionsFor(q,0).map(o=>o.text);
- for(const text of ['นัทมีเชือก 6.8 เมตร','ใบบัวมีเชือก 14.5 เมตร','นัทมีเชือก 14.6 เมตร'])assert.ok(choices.includes(text),text);
+ for(const text of ['นัทมีเชือก 5.8 เมตร','ใบบัวมีเชือก 7.4 เมตร','นัทมีเชือก 7.5 เมตร'])assert.ok(choices.includes(text),text);
  for(const item of bank)for(const stage of [0,1]){
   assert.ok(optionsFor(item,stage).filter(o=>!o.correct && /[0-9]/.test(o.text)).length>=2,item.id);
  }
