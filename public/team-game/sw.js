@@ -1,6 +1,6 @@
-const cacheName='barbew-show-shell-38'
+const cacheName='barbew-show-shell-39'
 const base=new URL('./',self.location.href)
-const files=['./','library.mjs?v=decimal38','game.css?v=decimal38','game.js?v=decimal38','model.mjs?v=decimal38','cloud.js?v=4','stats.mjs','levels.mjs?v=decimal38','portraits.js?v=3','game.webmanifest','sarabun/files/sarabun-thai-700-normal.woff2','sarabun/files/sarabun-latin-700-normal.woff2']
+const files=['./','library.mjs?v=decimal39','game.css?v=decimal38','game.js?v=decimal39','model.mjs?v=decimal38','cloud.js?v=4','stats.mjs','levels.mjs?v=decimal39','portraits.js?v=3','game.webmanifest','sarabun/files/sarabun-thai-700-normal.woff2','sarabun/files/sarabun-latin-700-normal.woff2']
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(cacheName)
  await cache.addAll(files.map(f=>new Request(new URL(f,base),{cache:'reload'})))
