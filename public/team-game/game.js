@@ -1,4 +1,4 @@
-import {defaults,restoreBank,check,compose,depthOf,answerLine,exportRows,importRows} from './library.mjs?v=decimal39';
+import {questionResult,defaults,restoreBank,check,compose,depthOf,answerLine,exportRows,importRows} from './library.mjs?v=stars40';
 import {initCloud,isTeacher,installReports,put,read} from './cloud.js?v=4';
 let restoring=false;
 import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, respondent, individualRows } from './model.mjs?v=decimal38';
@@ -68,7 +68,7 @@ function mascot(t, face = '•ᴗ•') { return `<div class="mascot-wrap" style=
 function scores(mood = '') {
   queueMicrotask(()=>document.dispatchEvent(new Event('portraits')));
   $('scoreboard').style.setProperty('--teams', game.teams.length);
-  $('scoreboard').innerHTML = game.teams.map((t, i) => `<div class="team ${i === game.active ? `active ${mood}` : ''}" style="--team:${t.color}" ${i === game.active ? 'aria-current="true"' : ''}>${mascot(t, i === game.active && mood === 'sad' ? '•﹏•' : '•ᴗ•')}<div><h3>${esc(t.name)}</h3><div class="stars">★ ${t.score}/${game.target}</div><div class="meter" aria-label="${game.hits[i]} จาก 3 หัวใจ">${[0,1,2].map(n=>`<b class="${n<game.hits[i]?"lit":""}">♥</b>`).join("")}</div></div></div>`).join('');
+  $('scoreboard').innerHTML = game.teams.map((t, i) => `<div class="team ${i === game.active ? `active ${mood}` : ''}" style="--team:${t.color}" ${i === game.active ? 'aria-current="true"' : ''}>${mascot(t, i === game.active && mood === 'sad' ? '•﹏•' : '•ᴗ•')}<div><h3>${esc(t.name)}</h3><div class="stars">★ ${t.score}/${game.target}</div></div></div>`).join('');
 }
 function feedback(text, tone = '') { $('feedback').textContent = text; $('feedback').dataset.tone = tone; }
 function stopClock() { if(fx.dataset.clip==='clock')stopMedia(fx); clearTimeout(autoTimer); if (timer) clearInterval(timer); timer = null; }
@@ -136,7 +136,6 @@ function dealRound() {
   game.questions=dealt;
   game.active=0;
   game.stage=stageOrder()[0];
-  game.hits ??= dealt.map(()=>0);
 }
 function nextQuestion(){
   if(!game.questions) dealRound();
@@ -162,7 +161,7 @@ function nextQuestion(){
   turn.replaceChildren(heading,teamName);
   if(game.solo){
     turn.textContent='ฝึกคนเดียว • ข้อ '+game.round+'/'+game.solo;
-    $('goal-label').textContent='ถูก '+current.correct+' จาก '+current.turns+' ครั้ง';
+    $('goal-label').textContent='★ '+current.score+' จาก '+game.solo+' ดาว';
   }
   if(game.speaker){
     const badge=document.createElement('strong');
@@ -192,7 +191,7 @@ function scheduleAdvance(){
     $('continue').hidden=false
     return
   }
-  autoTimer=setTimeout(()=>{if(game && !game.paused && game.locked && !game.finished){advance()}},game.exchange?2600:1550);
+  autoTimer=setTimeout(()=>{if(game && !game.paused && game.locked && !game.finished){advance()}},game.exchange?1950:1550);
 }
 function finishTurn(ok,reason='ยังไม่ถูก'){
   stopClock();$('arena').classList.remove('rush');game.locked=true;lockChoices(true);
@@ -204,11 +203,11 @@ function finishTurn(ok,reason='ยังไม่ถูก'){
     answer:game.stage===2&&game.q.steps?game.q.steps.map(s=>fmt(s.a)+' '+OPS[s.op]+' '+fmt(s.b)+' = '+fmt(calculate(s.op,s.a,s.b))+' '+s.unit).join(' → '):game.options.filter(o=>o.correct).map(o=>o.text).join(' • ')});
   team.turns++;
   if(ok){
-    game.hits[i]++;
     team.correct++;
     team.ms+=Math.round(game.elapsed+performance.now()-game.began);
   }
-  const point=game.hits[i]===3;
+  const result=questionResult(team.history,game.round,stageOrder());
+  const point=result==='star';
   if(point){
     const earned=earnPoint(game.teams,i,game.solo?99:game.target);
     game.teams=earned.teams;if(earned.winner!=null)game.lastLap=true;
@@ -219,22 +218,18 @@ function finishTurn(ok,reason='ยังไม่ถูก'){
     button.classList.toggle('solution-tile',game.stage!==2 && option.correct);
     if(!option.correct && game.selected.includes(option.id))button.classList.add('miss');
   }
-  feedback((ok?'ถูกต้อง ♥ ':reason+' · ')+(point?'ครบ 3 หัวใจ รับ 1 ดาว ★':'สะสม '+game.hits[i]+'/3 หัวใจ')+(game.solo||lessonAdmin&&game.stage===2?'':game.lastLap?' · รอให้ครบทุกทีม':' · เปลี่ยนตาอัตโนมัติ'),ok?'good':'bad');
+  const message=point?'ถูกครบทั้งข้อ รับ 1 ดาว ★':!ok?reason+' · ข้อนี้ไม่ได้ดาว':
+    result==='miss'?'ขั้นนี้ถูก แต่ข้อนี้ไม่ได้ดาว':'ขั้นนี้ถูก · ทำต่อให้ครบข้อ';
+  feedback(message+(game.solo||lessonAdmin&&game.stage===2?'':game.lastLap?' · รอให้ครบทุกทีม':' · เปลี่ยนตาอัตโนมัติ'),ok?'good':'bad');
   $('submit').textContent=game.solo?'กำลังไปต่อ…':'กำลังเปลี่ยนตา…';
   game.exchange=point;
-  if(point){
-    game.hits[i]=0;
-    mergeHearts(i);
-  }
+  if(point)awardStar(i);
   checkpoint();
   celebrateTurn(ok);
   scheduleAdvance();
 }
-function mergeHearts(i){
+function awardStar(i){
   const team=$('scoreboard').children[i], star=team.querySelector('.stars');
-  const finalScore=star.textContent;
-  star.textContent='★ '+(game.teams[i].score-1)+'/'+game.target;
-  setTimeout(()=>{star.textContent=finalScore},2280);
   const box=star.getBoundingClientRect(), x=box.left+box.width/2, y=box.top+box.height/2;
   const layer=document.createElement('div');
   layer.className='exchange';
@@ -248,27 +243,17 @@ function mergeHearts(i){
     t.style.left=left+'px';t.style.top=top+'px';
     layer.append(t); return t;
   };
-  if(!reduced)team.querySelectorAll('.meter b').forEach((heart,j)=>{
-    const r=heart.getBoundingClientRect(),sx=r.left+r.width/2,sy=r.top+r.height/2;
-    const dx=cx-sx,dy=cy-sy;
-    token('♥',sx,sy).animate([
-      {transform:'scale(.48)'},
-      {transform:'translate('+(dx+(j-1)*86)+'px,'+(dy-44)+'px) scale(1.1)',offset:.58},
-      {transform:'translate('+dx+'px,'+dy+'px) scale(.25)',opacity:0}
-    ],{duration:880,delay:730+j*60,fill:'both',easing:'ease-in-out'});
-    heart.style.animation='spend .22s '+(730+j*60)+'ms forwards';
-  });
   const gold=token('★',cx,cy);
   gold.className='gold';
   gold.animate([{opacity:0,transform:'scale(.1)'},{opacity:1,transform:'scale(1.35)',offset:.32},
     {opacity:1,transform:'scale(1)',offset:.62},
     {opacity:0,transform:reduced?'none':'translate('+(x-cx)+'px,'+(y-cy)+'px) scale(.3)'}],
-    {delay:1540,duration:900,fill:'both',easing:'ease-in-out'});
+    {delay:850,duration:900,fill:'both',easing:'ease-in-out'});
   const round=game;
   [784,988,1319,1568].forEach((n,j)=>setTimeout(()=>{
     if(game===round && !game.paused && !document.hidden)tone(n,.38,0,.14);
-  },1260+j*140));
-  setTimeout(()=>layer.remove(),2480);
+  },750+j*140));
+  setTimeout(()=>layer.remove(),1800);
 }
 function miniBar(q, op) {
 
@@ -565,7 +550,7 @@ function start(e) {
   if(!solo && read('active') && !game?.finished && !confirm('เริ่มใหม่แทนเกมที่ยังไม่จบหรือไม่?'))return;
   $('continueGame').hidden=true;
 
-  stopClock(); game = { solo,id:crypto.randomUUID(), pool, room:$("room-name").value.trim()||"ไม่ระบุห้อง", teams, target:solo?Math.ceil(solo*(onlyStages.has($('play-order').value)?1:3)/3):target, pace:solo?'auto':$('lesson-mode').value, seconds: Number($('seconds').value), deal:createDealer(pool,teams.length), active: 0, playOrder:$('play-order').value, askFirst:$('play-order').value==='ask', stage: 0, round: 0, paused: false, locked: false, finished: false };
+  stopClock(); game = { solo,id:crypto.randomUUID(), pool, room:$("room-name").value.trim()||"ไม่ระบุห้อง", teams, target:solo?solo:target, pace:solo?'auto':$('lesson-mode').value, seconds: Number($('seconds').value), deal:createDealer(pool,teams.length), active: 0, playOrder:$('play-order').value, askFirst:$('play-order').value==='ask', stage: 0, round: 0, paused: false, locked: false, finished: false };
   $('setup').hidden = true; $('winner').hidden = true; $('arena').hidden = false; $('setup-error').textContent = ''; nextQuestion(); syncMusic(); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function toSetup() { $('practiceReview').hidden=true;if(!game?.solo)put("active",null);$('continueGame').hidden=!read('active');stopClock(); clearLesson(); game = null; $('setup').hidden = false; $('arena').hidden = true; $('winner').hidden = true; $('pause-overlay').hidden = true; countBank(); syncMusic(); }
@@ -1001,7 +986,7 @@ function celebrateTurn(ok){
   el.querySelector('.mascot-wrap').classList.add(ok?'joy':'sad');
   if(ok) for(let i=0;i<6;i++){
     const bit=document.createElement('b');
-    bit.textContent='♥';
+    bit.textContent='•';
     bit.style.setProperty('--x',((i-2.5)*32)+'px');
     bit.style.animationDelay=(.22+i*.11)+'s';
     el.firstChild.append(bit);
@@ -1091,10 +1076,10 @@ for(const format of ['pdf','png']){
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
 function checkpoint(){
   if(!game||game.solo||game.finished||restoring)return
-  const {id,teams,target,room,pace,seconds,active,stage,round,hits,questions,options,selected,locked,lastLap,pool}=game
+  const {id,teams,target,room,pace,seconds,active,stage,round,questions,options,selected,locked,lastLap,pool}=game
   const elapsed=game.elapsed+(game.paused?0:performance.now()-game.began)
   const remaining=game.paused?game.remaining:Math.max(0,game.deadline-performance.now())
-  put('active',{work:game.work,playOrder:game.playOrder,askFirst:!!game.askFirst,id,teams,target,room,pace,seconds,active,stage,round,hits,questions,options,selected,locked,lastLap,pool,elapsed,remaining,dealer:game.deal.state()})
+  put('active',{work:game.work,playOrder:game.playOrder,askFirst:!!game.askFirst,id,teams,target,room,pace,seconds,active,stage,round,questions,options,selected,locked,lastLap,pool,elapsed,remaining,dealer:game.deal.state()})
 }
 function restoreGame(){
   $('solo').checked=false;practiceSettings();
@@ -1191,9 +1176,9 @@ function finishPractice(){
   $('arena').hidden=true;
   const view=$('practiceReview'),id=game.id;
   const attempts=game.teams[0].history.map(a=>({...a,label:['โจทย์กำหนดอะไร','โจทย์ถามอะไร','หาคำตอบ'][a.stage]}));
-  const score=attempts.filter(a=>a.ok).length+'/'+attempts.length;
+  const score=game.teams[0].score+'/'+game.solo;
   const lesson=['mode','depth','play-order'].map(k=>$(k).selectedOptions[0].textContent).join(' • ');
-  view.innerHTML='<h2>ผลฝึกของฉัน • '+score+' คะแนน</h2><p>'+esc(lesson)+'</p><p>คิดคะแนนขั้นละ 1 คะแนน</p>'+
+  view.innerHTML='<h2>ผลฝึกของฉัน • '+score+' ดาว</h2><p>'+esc(lesson)+'</p><p>ตอบถูกครบทั้งข้อได้ 1 ดาว ตอบผิดหรือหมดเวลาไม่ได้ดาว</p>'+
     (practiceAccount?.token?'<button class="primary" id="sendPractice">ส่งคะแนนให้ครู</button>':'<a href="/club/">เข้าสู่ระบบเพื่อส่งคะแนนในการฝึกครั้งถัดไป</a>')+
     ' <button id="retryPractice">กลับไปเลือกบทเรียน</button><p role="status" id="practiceStatus"></p>'+
     attempts.map(a=>'<article><b>ข้อ '+a.round+' • '+a.label+' • '+esc(a.status)+'</b><p>'+esc(a.problem)+'</p>เลือก '+esc(a.picked)+(lessonAdmin||a.stage!==2?'<br>เฉลย '+esc(a.answer):'')+'</article>').join('');

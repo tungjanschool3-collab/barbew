@@ -85,3 +85,11 @@ export function importRows(source){
   return q
  })
 }
+
+// A team plays one problem per round. Check only its own submitted stages.
+export function questionResult(history,round,order){
+ const attempts=history.filter(a=>a.round===round)
+ if(attempts.some(a=>!a.ok))return 'miss'
+ return attempts.length===order.length && order.every((s,i)=>attempts[i].stage===s)
+   ? 'star' : 'pending'
+}
