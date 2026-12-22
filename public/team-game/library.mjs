@@ -1,8 +1,8 @@
 import {LABELS,OPS,validateQuestion,calculate,fmt,makeBank,upgradeBank} from './model.mjs?v=decimal38'
-import {levelBank,upgradeTwoStep} from './levels.mjs?v=decimal39'
+import {levelBank,upgradeLevels} from './levels.mjs?v=decimal42'
 export const depthOf=q=>q.steps?.length||1
 export const defaults=()=>[...makeBank(),...levelBank(2),...levelBank(3)]
-export const restoreBank=saved=>Array.isArray(saved)?[...upgradeBank(saved),...levelBank(2),...levelBank(3)]:upgradeTwoStep(upgradeBank(saved.questions))
+export const restoreBank=saved=>Array.isArray(saved)?[...upgradeBank(saved),...levelBank(2),...levelBank(3)]:upgradeLevels(upgradeBank(saved.questions))
 export const answerLine=q=>(q.steps||[q]).map(s=>fmt(s.a)+' '+OPS[s.op]+' '+fmt(s.b)+' = '+fmt(calculate(s.op,s.a,s.b))+' '+s.unit).join(' → ')
 export function compose(base,parts,goals=[]){
  const steps=[]
