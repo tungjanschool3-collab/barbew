@@ -1,4 +1,4 @@
-import {questionResult,defaults,restoreBank,check,compose,depthOf,answerLine,exportRows,importRows} from './library.mjs?v=integer44';
+import {questionResult,defaults,restoreBank,check,compose,depthOf,answerLine,exportRows,importRows} from './library.mjs?v=integer45';
 import {initCloud,isTeacher,installReports,put,read} from './cloud.js?v=4';
 let restoring=false;
 import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, respondent, individualRows } from './model.mjs?v=integer43';

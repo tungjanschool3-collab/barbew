@@ -1,5 +1,5 @@
 import {LABELS,OPS,validateQuestion,calculate,fmt,makeBank,upgradeBank} from './model.mjs?v=integer43'
-import {levelBank,upgradeLevels} from './levels.mjs?v=integer44'
+import {levelBank,upgradeLevels} from './levels.mjs?v=integer45'
 export const depthOf=q=>q.steps?.length||1
 export const defaults=()=>[...makeBank(),...levelBank(2),...levelBank(3)]
 export const restoreBank=saved=>Array.isArray(saved)?[...upgradeBank(saved),...levelBank(2),...levelBank(3)]:upgradeLevels(upgradeBank(saved.questions))
