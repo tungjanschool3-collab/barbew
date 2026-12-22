@@ -178,8 +178,8 @@ const problemIndexLabel = document.getElementById("problemIndex");
 const fileUpload = document.getElementById("fileUpload");
 const saveStatus = document.getElementById("saveStatus");
 const featured = [
- {model:"sugar",question:"ร้านค้ามีน้ำตาลทรายถุงใหญ่หนักถุงละ 2.4 กิโลกรัม จำนวน 3 ถุง นำมารวมกับน้ำตาลทรายที่เหลืออยู่เดิมอีก 1.8 กิโลกรัม นำน้ำตาลทรายทั้งหมดมาบรรจุใส่ถุงเล็ก ถุงละ 0.5 กิโลกรัม จะได้ทั้งหมดกี่ถุง",steps:["น้ำตาลในถุงใหญ่ 2.4 × 3 = 7.2 กิโลกรัม","น้ำตาลทั้งหมด 7.2 + 1.8 = 9 กิโลกรัม","จะได้ 9 ÷ 0.5 = 18 ถุง"]},
- {model:"ribbon",question:"ใบบัวมีริบบิ้นยาว 3.75 เมตร ซื้อเพิ่มมาอีก 2.45 เมตร จากนั้นนำไปผูกกล่องของขวัญ 2.6 เมตร ริบบิ้นที่เหลือนำมาตัดแบ่งเป็นเส้นยาวเส้นละ 0.45 เมตร จะได้ทั้งหมดกี่เส้น",steps:["ริบบิ้นทั้งหมด 3.75 + 2.45 = 6.2 เมตร","ริบบิ้นที่เหลือ 6.2 − 2.6 = 3.6 เมตร","จะได้ 3.6 ÷ 0.45 = 8 เส้น"]}
+ {model:"sugar",question:"ร้านค้ามีน้ำตาลทรายถุงใหญ่หนักถุงละ 2.4 กิโลกรัม จำนวน 3 ถุง นำมารวมกับน้ำตาลทรายที่เหลืออยู่เดิมอีก 1.8 กิโลกรัม นำน้ำตาลทรายทั้งหมดมาบรรจุใส่ถุงเล็ก ถุงละ 0.5 กิโลกรัม จะได้ทั้งหมดกี่ถุง"},
+ {model:"ribbon",question:"ใบบัวมีริบบิ้นยาว 3.75 เมตร ซื้อเพิ่มมาอีก 2.45 เมตร จากนั้นนำไปผูกกล่องของขวัญ 2.6 เมตร ริบบิ้นที่เหลือนำมาตัดแบ่งเป็นเส้นยาวเส้นละ 0.45 เมตร จะได้ทั้งหมดกี่เส้น"}
 ]
 const DEFAULT_PROBLEMS = [
   ...featured.map(item=>item.question),
@@ -209,6 +209,33 @@ import { practiceSets } from './practice.js'
 const practiceIndex=['natural','decimal'].indexOf(new URLSearchParams(location.search).get('practice'))
 const practice=practiceSets[practiceIndex]
 const keyPanel=document.getElementById('practiceKey')
+let verifiedKeys = null
+let keyRequest = 0
+function clearKeys() {
+  keyRequest++
+  verifiedKeys = null
+  keyPanel.hidden = true
+  keyPanel.open = false
+  keyPanel.ontoggle = null
+  keyPanel.querySelector('.bar-demo')?.remove()
+  keyPanel.querySelector('ol').replaceChildren()
+}
+async function loadKeys() {
+  clearKeys()
+  const request = keyRequest
+  const account = member()
+  if (!account?.adminVerified || !account.staff || !account.token) return
+  try {
+    const keys = await api('barKeys')
+    if (request !== keyRequest || member()?.token !== account.token) return
+    verifiedKeys = keys
+    refreshKey()
+  } catch {
+    if (request === keyRequest) clearKeys()
+  }
+}
+window.addEventListener('pagehide',clearKeys)
+window.addEventListener('pageshow',loadKeys)
 if(practice) document.getElementById('bookTitle').value=['จำนวนนับ','ทศนิยม'][practiceIndex]+' 3 ขั้นตอน'
 let problems=practice?.map(item=>item.question) ?? DEFAULT_PROBLEMS.slice(),drawings=[],currentIndex=0;
 
@@ -229,11 +256,13 @@ problemText.addEventListener("input", () => {
 });
 
 function refreshKey(){
+  if (!verifiedKeys) return
   const item=featured.concat(practiceSets.flat()).find(row=>row.question===problemText.value.trim())
   keyPanel.open=false
   keyPanel.hidden=!item
-  setupSolution(keyPanel,item)
-  keyPanel.querySelector('ol').replaceChildren(...(item?.steps||[]).map(text=>{
+  const solution = item?.model ? {...item,...verifiedKeys[item.model]} : item
+  setupSolution(keyPanel,solution)
+  keyPanel.querySelector('ol').replaceChildren(...(solution?.steps||[]).map(text=>{
     const li=document.createElement('li')
     li.textContent=text
     return li
@@ -742,7 +771,7 @@ if(who){
  if(who.staff&&params.has('copy')){saveBtn.hidden=sendBtn.hidden=true;titleBox.readOnly=true;return}
  }
  for(const evt of ['input','change','pointerup','keyup'])document.addEventListener(evt,e=>{
- if(!e.target.closest('a,#sendBook,#btnSaveProblem,#pdfShow,#presentPdf,#pdfPicker')&&(evt!=='pointerup'||e.target.closest('canvas,button,svg,.block')))scheduleBook()
+ if(!e.target.closest('a,#practiceKey,#sendBook,#btnSaveProblem,#pdfShow,#presentPdf,#pdfPicker')&&(evt!=='pointerup'||e.target.closest('canvas,button,svg,.block')))scheduleBook()
  })
  window.addEventListener('beforeunload',e=>{if(changed||saveBtn.textContent==='กำลังบันทึก…'){e.preventDefault();e.returnValue=''}})
  document.addEventListener('click',async e=>{

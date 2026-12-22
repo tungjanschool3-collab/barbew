@@ -1,18 +1,5 @@
 import './bar-solution.css'
 
-const lessons = {
-  sugar: [
-    ['หาน้ำหนักน้ำตาลในถุงใหญ่ 3 ถุง', 'ถุงละ 2.4 กก.', [2.4, 2.4, 2.4], 'น้ำหนักรวม', '7.2 กก.'],
-    ['รวมน้ำตาลที่มีอยู่เดิม', 'ถุงใหญ่รวม 7.2 กก. และของเดิม 1.8 กก.', [7.2, 1.8], 'น้ำหนักทั้งหมด', '9 กก.'],
-    ['แบ่งน้ำตาลใส่ถุงเล็ก', '9 กก. แบ่งถุงละ 0.5 กก.', Array(18).fill(0.5), 'จำนวนถุงเล็ก', '18 ถุง']
-  ],
-  ribbon: [
-    ['รวมริบบิ้นเดิมกับที่ซื้อเพิ่ม', 'เดิม 3.75 ม. ซื้อเพิ่ม 2.45 ม.', [3.75, 2.45], 'ความยาวรวม', '6.2 ม.'],
-    ['หาความยาวริบบิ้นที่เหลือ', 'ยาว 6.2 ม. ใช้ผูกกล่อง 2.6 ม.', [2.6, 3.6], 'ริบบิ้นที่เหลือ', '3.6 ม.'],
-    ['ตัดริบบิ้นเป็นเส้นเท่า ๆ กัน', '3.6 ม. ตัดเส้นละ 0.45 ม.', Array(8).fill(0.45), 'จำนวนเส้น', '8 เส้น']
-  ]
-}
-
 export function setupSolution(panel, item) {
   const summary = panel.querySelector('summary')
   const list = panel.querySelector('ol')
@@ -22,7 +9,7 @@ export function setupSolution(panel, item) {
   summary.textContent = 'ดูเฉลย 3 ขั้นตอน'
   if (!item?.model) return
 
-  const steps = lessons[item.model]
+  const steps = item.lesson
   const demo = document.createElement('section')
   demo.className = 'bar-demo'
   demo.innerHTML = `<div aria-live="polite" aria-atomic="true"></div>

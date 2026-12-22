@@ -289,7 +289,9 @@ function auth(mode = "signin") {
       if (master) {
         const p = val("adminPin");
         if (!/^\d{9}$/.test(p)) throw Error("กรอกรหัสครูให้ครบ");
-        await api("edit", {}, p);
+        await signIn({ login: "admin", password: p });
+        me = member();
+        if (!me?.staff || !me.adminVerified) throw Error("กรุณาเข้าสู่ระบบ Admin");
         admin = p;
         dashboard();
         return;

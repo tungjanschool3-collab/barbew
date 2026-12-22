@@ -1439,3 +1439,5 @@ body.compact-header .problem-panel {
  #pdfShow .pdfPages:has(#pdfLibrary:not([hidden])) input{width:2.6em;padding:0;appearance:textfield}
  #pdfShow .pdfPages:has(#pdfLibrary:not([hidden])) input::-webkit-inner-spin-button{appearance:none}
 }
+
+#practiceKey[hidden] { display:none !important }

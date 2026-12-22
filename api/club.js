@@ -1,3 +1,4 @@
+import { barKeys } from '../server/bar-keys.js'
 import {teamStore} from "../server/team-store.js";
 import { validateReading, weights } from "../src/reading-rules.js";
 import { score } from "../src/score.js";
@@ -83,6 +84,15 @@ export default async function handler(req, res) {
       }
     } else if (typeof token !== "string" || !/^[a-f0-9]{32}$/.test(token))
       return denied();
+    if (op === "barKeys") {
+      if (pin !== undefined) return denied();
+      const account = await call("me", {});
+      // The teacher's unique member ID is the verified Admin login used by signin.
+      if (account?.staff !== true || !validAdminPin(account.login)) return denied();
+      const expected = scryptSync(account.login, "bb2:" + account.login, 16);
+      if (!timingSafeEqual(expected, Buffer.from(token, "hex"))) return denied();
+      return res.json(barKeys);
+    }
     if(op==="teamStore")return await teamStore(call,arg,fail,res);
     if (op === "liveWat") {
       const seen = {};
