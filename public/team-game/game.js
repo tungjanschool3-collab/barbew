@@ -116,7 +116,7 @@ function pause() {
   if(!game.locked)game.elapsed+=performance.now()-game.began;
   game.paused = true; game.remaining = Math.max(0, game.deadline - performance.now()); stopClock(); $('pause-overlay').hidden = false; checkpoint();syncMusic();
 }
-function resume() { if (!game || !game.paused) return; game.paused = false; $('pause-overlay').hidden = true; if (!game.locked) startClock(game.remaining); else if(game.paintLesson)runLesson(); else scheduleAdvance(); syncMusic(); }
+function resume() { if (!game || !game.paused) return; game.paused = false; $('pause-overlay').hidden = true; if (!game.locked) startClock(game.remaining); else if(game.paintLesson&&!$('lesson').hidden)runLesson(); else scheduleAdvance(); syncMusic(); }
 function timeout() {
   if(!game || game.locked || game.paused)return;
   finishTurn(false,'หมดเวลา');
@@ -125,10 +125,24 @@ function timeout() {
 const onlyStages = new Map([['ask-only',1],['facts-only',0],['answer-only',2]]);
 const stageOrder=()=>onlyStages.has(game.playOrder)
   ? [onlyStages.get(game.playOrder)] : game.askFirst?[1,0,2]:[0,1,2];
+let lessonAdmin=false
+async function verifyLessonAccess(){
+  const me=JSON.parse(sessionStorage.getItem('bb.account')||'null')
+  if(!me?.staff || !me.adminVerified || !me.token)return false
+  try{
+    const res=await fetch('/api/club',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({op:'teamLessonAccess',token:me.token}),signal:AbortSignal.timeout(10000)})
+    return res.ok && (await res.json()).allowed===true &&
+      JSON.parse(sessionStorage.getItem('bb.account')||'null')?.token===me.token
+  }catch{return false}
+}
+window.addEventListener('pageshow',e=>{
+  if(e.persisted && lessonAdmin) location.reload()
+})
 function updatePlaySettings(){
   const single=onlyStages.get($('play-order').value);
   for(const id of ['draw-mode','lesson-mode']){
-    $(id).closest('label').hidden=single===0||single===1;
+    $(id).closest('label').hidden=!lessonAdmin||single===0||single===1;
   }
 }
 $('play-order').addEventListener('change',updatePlaySettings);
@@ -190,7 +204,13 @@ function advance(){
 let autoTimer;
 function scheduleAdvance(){
   clearTimeout(autoTimer);
-  autoTimer=setTimeout(()=>{if(game && !game.paused && game.locked && !game.finished){if(game.stage===2)explain();else advance()}},game.exchange?2600:1550);
+  if(game.stage===2 && lessonAdmin){
+    $('submit').hidden=true
+    $('showLesson').hidden=false
+    $('continue').hidden=false
+    return
+  }
+  autoTimer=setTimeout(()=>{if(game && !game.paused && game.locked && !game.finished){advance()}},game.exchange?2600:1550);
 }
 function finishTurn(ok,reason='ยังไม่ถูก'){
   stopClock();$('arena').classList.remove('rush');game.locked=true;lockChoices(true);
@@ -214,11 +234,11 @@ function finishTurn(ok,reason='ยังไม่ถูก'){
   scores(ok?'happy':'sad');sound(ok?'correct':'wrong');
   for(const button of $('choices').querySelectorAll('.choice')){
     const option=game.options.find(o=>o.id===button.dataset.id);
-    button.classList.toggle('solution-tile',option.correct);
+    button.classList.toggle('solution-tile',game.stage!==2 && option.correct);
     if(!option.correct && game.selected.includes(option.id))button.classList.add('miss');
   }
-  feedback((ok?'ถูกต้อง ♥ ':reason+' · ')+(point?'ครบ 3 หัวใจ รับ 1 ดาว ★':'สะสม '+game.hits[i]+'/3 หัวใจ')+(game.solo?'':game.lastLap?' · รอให้ครบทุกทีม':' · เปลี่ยนตาอัตโนมัติ'),ok?'good':'bad');
-  $('submit').textContent=game.stage===2?'กำลังเฉลย…':game.solo?'กำลังไปต่อ…':'กำลังเปลี่ยนตา…';
+  feedback((ok?'ถูกต้อง ♥ ':reason+' · ')+(point?'ครบ 3 หัวใจ รับ 1 ดาว ★':'สะสม '+game.hits[i]+'/3 หัวใจ')+(game.solo||lessonAdmin&&game.stage===2?'':game.lastLap?' · รอให้ครบทุกทีม':' · เปลี่ยนตาอัตโนมัติ'),ok?'good':'bad');
+  $('submit').textContent=game.solo?'กำลังไปต่อ…':'กำลังเปลี่ยนตา…';
   game.exchange=point;
   if(point){
     game.hits[i]=0;
@@ -309,7 +329,7 @@ function renderStage() {
   document.querySelectorAll('.steps span').forEach((el, i) => { el.hidden=i>=order.length; if(el.hidden)return; el.textContent=(i+1)+' · '+['โจทย์กำหนดอะไร','โจทย์ถามอะไร','คำตอบ'][order[i]]; el.className = i === step ? 'current' : i < step ? 'done' : ''; });
   $('choices').innerHTML = game.options.map((o, i) => `<div class="tile-slot" id="slot-${o.id}"><button class="choice" data-id="${o.id}" style="--tile:${TILES[i]}" aria-pressed="false"><span class="tile-number" aria-hidden="true">${i + 1}</span>${game.stage === 2 ? miniBar(o.a==null?part:o, o.op) : ''}<span>${esc(o.text)}</span></button></div>`).join('');
   $('choices').querySelectorAll('.choice').forEach(button => button.addEventListener('click', () => choose(button.dataset.id)));
-  $('submit').textContent='ส่งคำตอบและตรวจ ✓'; $('submit').hidden = false; $('submit').disabled = false; $('continue').hidden = true; feedback(game.solo?'เลือกคำตอบแล้วกดส่ง': 'คุยกันในทีม แล้วเลือกคำตอบได้เลย'); startClock();
+  $('submit').textContent='ส่งคำตอบและตรวจ ✓'; $('submit').hidden = false; $('submit').disabled = false; $('continue').hidden = true; $('showLesson').hidden=true; feedback(game.solo?'เลือกคำตอบแล้วกดส่ง': 'คุยกันในทีม แล้วเลือกคำตอบได้เลย'); startClock();
 }
 function choose(id) {
   if (game.locked || game.paused) return;
@@ -392,7 +412,29 @@ function markedProblem(q){
   if(!used.size)return '<mark data-fact="all">'+esc(q.problem)+'</mark>';
   return out+'<mark data-fact="ask">'+esc(q.problem.slice(pos))+'</mark>';
 }
+$('continue').onclick=()=>{if(game?.locked && !game.paused)advance()}
+$('showLesson').onclick=async()=>{
+  if(!lessonAdmin||!game?.locked||game.stage!==2||game.paused)return
+  const turn=game.questions, active=game.active
+  $('showLesson').disabled=true
+  const allowed=await verifyLessonAccess()
+  $('showLesson').disabled=false
+  if(!game || game.questions!==turn || game.active!==active || !game.locked || game.paused || game.finished)return
+  if(!allowed){
+    lessonAdmin=false
+    clearLesson()
+    $('showLesson').hidden=true
+    feedback('กรุณาเข้าสู่ระบบ Admin อีกครั้งเพื่อดูเฉลย','bad')
+    return
+  }
+  if(game.paintLesson){
+    $('lesson').hidden=false
+    runLesson()
+  }else explain()
+  $('hideLesson').focus()
+}
 function explain(index=0){
+  if(!lessonAdmin)return
   const {teams,active}=game;
   const chain=game.q.steps;
   const q=chain?chain[index]:game.q;
@@ -407,7 +449,7 @@ function explain(index=0){
   }[q.op];
   const panel=$('lesson');
   panel.innerHTML=`<section>
-    <div class="lesson-head"><strong>เฉลย${chain?" ลำดับ "+(index+1)+"/"+chain.length:"ข้อ "+game.round} · ${esc(game.speaker||teams[active].name)}</strong><select id="pace" aria-label="เปลี่ยนทีมหลังเฉลย"><option value="auto">อัตโนมัติ</option><option value="manual">ครูกดเอง</option></select><button id="hold">Ⅱ พักเฉลย</button></div>
+    <div class="lesson-head"><strong>เฉลย${chain?" ลำดับ "+(index+1)+"/"+chain.length:"ข้อ "+game.round} · ${esc(game.speaker||teams[active].name)}</strong><select id="pace" aria-label="เปลี่ยนทีมหลังเฉลย"><option value="auto">อัตโนมัติ</option><option value="manual">ครูกดเอง</option></select><button id="hideLesson">ซ่อนเฉลย</button><button id="hold">Ⅱ พักเฉลย</button></div>
     <p>${chain?esc(game.q.problem):markedProblem(q)}</p>
     ${lessonBar(q)}
     <div class="why">${chain?esc(q.goal)+" · ":""}${why}</div>
@@ -417,6 +459,13 @@ function explain(index=0){
     <progress max="1" value="0"></progress>
   </section>`;
   panel.hidden=false;
+  $('hideLesson').onclick=()=>{
+    stopClock()
+    $('lesson').hidden=true
+    $('showLesson').hidden=false
+    $('continue').hidden=false
+    $('showLesson').focus()
+  }
   game.lessonMs=0;
 
   const pieces=[...panel.querySelectorAll('.piece')];
@@ -506,7 +555,7 @@ function clearLesson(){
   $('lesson').hidden=true;
   $('lesson').replaceChildren();
   $('lesson').classList.remove('solved');
-  game.paintLesson=null; game.hold=false;
+  game.paintLesson=null; game.hold=false; $('showLesson').hidden=true; $('continue').hidden=true;
 }
 function showWinner({rows,champions}) {
   stopClock(); game.finished = true; const t=champions[0]; $('arena').hidden = true; $('winner').hidden = false;
@@ -1102,7 +1151,9 @@ setInterval(()=>{if(game&&!game.paused&&!game.locked&&!game.finished)checkpoint(
 $('continueGame').onclick=restoreGame
 installReports()
 $('setup-form').inert=true
-initCloud().then(()=>{
+Promise.all([initCloud(),verifyLessonAccess()]).then(([,allowed])=>{
+  lessonAdmin=allowed
+  updatePlaySettings()
   if(isTeacher()){
     const saved=read('bank')
     if(saved?.version===2&&Array.isArray(saved.questions)||Array.isArray(saved)&&saved.length)bank=restoreBank(saved)
@@ -1163,7 +1214,7 @@ function finishPractice(){
   view.innerHTML='<h2>ผลฝึกของฉัน • '+score+' คะแนน</h2><p>'+esc(lesson)+'</p><p>คิดคะแนนขั้นละ 1 คะแนน</p>'+
     (practiceAccount?.token?'<button class="primary" id="sendPractice">ส่งคะแนนให้ครู</button>':'<a href="/club/">เข้าสู่ระบบเพื่อส่งคะแนนในการฝึกครั้งถัดไป</a>')+
     ' <button id="retryPractice">กลับไปเลือกบทเรียน</button><p role="status" id="practiceStatus"></p>'+
-    attempts.map(a=>'<article><b>ข้อ '+a.round+' • '+a.label+' • '+esc(a.status)+'</b><p>'+esc(a.problem)+'</p>เลือก '+esc(a.picked)+'<br>เฉลย '+esc(a.answer)+'</article>').join('');
+    attempts.map(a=>'<article><b>ข้อ '+a.round+' • '+a.label+' • '+esc(a.status)+'</b><p>'+esc(a.problem)+'</p>เลือก '+esc(a.picked)+(lessonAdmin||a.stage!==2?'<br>เฉลย '+esc(a.answer):'')+'</article>').join('');
   view.hidden=false;
   window.scrollTo(0,0);
   $('retryPractice').onclick=toSetup;

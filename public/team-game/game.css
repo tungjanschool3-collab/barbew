@@ -814,3 +814,12 @@ dialog#soundLab{width:min(620px,96vw);max-height:94dvh;overflow:auto;padding:20p
  #archive .matchView table{min-width:640px}
  #archive .cloudBar #matchFilter{flex-basis:100%}
 }
+
+#arena .answer-toolbar [hidden],#setup-form .lesson-setting[hidden]{display:none!important}
+#arena .answer-toolbar :is(#showLesson,#continue){padding-inline:1.2em;font-size:clamp(14px,2vw,22px)}
+#arena #showLesson,#lesson #hideLesson{background:#90f2df;color:#12264a}
+#lesson #hideLesson{white-space:nowrap;padding-inline:.7em}
+@media(max-width:680px){
+  #lesson .lesson-head{flex-wrap:wrap;gap:5px}
+  #lesson .lesson-head button{font-size:14px;min-height:32px}
+}
