@@ -36,7 +36,6 @@ function portrait(color,sad){
    ball(0xffffff,s*.39-.035,.16,.918,.043,.05,.025);
    part='body';
    ball(0xff8098,s*.64,-.14,.707,.155,.082,.046);
-   if(sad)ball(0x57bdff,s*.4,-.23,.86,.077,.19,.055);
  }
  for(let j=-10;j<=10;j++){
    const x=j*.019;
