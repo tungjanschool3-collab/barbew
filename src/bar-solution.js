@@ -1,6 +1,6 @@
 import './bar-solution.css'
 
-function model({a,b,op,result,mode,remainder=0}, shown) {
+export function model({a,b,op,result,mode,remainder=0}, shown) {
   const unknown = shown ? result : '?'
   if (op === '+') return {parts:[a,b], labels:[a,b], hint:'นำสองส่วนมาต่อกันเพื่อหาผลรวม'}
   if (op === '−') return {parts:[b,result], labels:[b,unknown], total:a, hint:'นำ '+b+' ออกจาก '+a+' แล้วหาส่วนที่เหลือ'}
@@ -24,7 +24,7 @@ function model({a,b,op,result,mode,remainder=0}, shown) {
   return {parts,labels,hint,total,ticks:count>=25 ? Math.floor(count):0}
 }
 
-function weightLesson(person, value) {
+export function weightLesson(person, value) {
   const grams = Math.round(value*1000)
   if(person===2) return [{title:'น้ำหนักข้าวสาร',a:value,op:'×',b:3,result:grams*3/1000,unit:'กิโลกรัม'}]
   return [{title:'จำนวนถุงเต็ม',a:value,op:'÷',b:0.5,result:Math.floor(grams/500),

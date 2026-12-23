@@ -17,3 +17,14 @@
 .bar-demo input{font:inherit;width:8em;max-width:100%;border:1px solid #83aacd;border-radius:8px;padding:4px}
 .bar-parts span{min-width:0;overflow:hidden;white-space:nowrap;background-image:repeating-linear-gradient(to right,transparent 0 calc(100% / var(--ticks,1) - 1px),white calc(100% / var(--ticks,1) - 1px) calc(100% / var(--ticks,1)))}
 .bar-demo .bar-stage{overflow-wrap:anywhere}
+.key-print{text-align:center;margin:10px auto}
+.key-print dialog{box-sizing:border-box;width:min(92vw,450px);max-height:90dvh;overflow:auto;border:0;border-radius:18px;padding:20px;color:#153c71;font:500 17px/1.6 Sarabun,sans-serif;text-align:left}
+.key-print dialog::backdrop{background:#12274499}
+.key-print label{display:block;margin:10px 0}
+.key-print select,.key-print input{box-sizing:border-box;display:block;width:100%;padding:8px;border:1px solid #8daeca;border-radius:8px;font:inherit}
+.key-print button,.key-print a{background:#174d83;color:white;border:none;border-radius:10px;padding:9px 14px;min-height:42px;font:600 16px/1.5 Sarabun,sans-serif;cursor:pointer}
+.key-print button:disabled{opacity:.55;cursor:wait}
+.key-print .key-close{color:#153c71;background:#dfedfa}
+.key-print .print-actions,.key-print .print-links:not(:empty){display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.key-print a{background:#07675e;display:inline-flex;align-items:center;box-sizing:border-box}
+@media print{.key-print,.key-print dialog{display:none!important}}

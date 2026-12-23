@@ -1,3 +1,4 @@
+import { mountKeyPrint } from './bar-key-print.js'
 import {setupSolution} from './bar-solution.js'
 import "./lesson-clock.js";
 import "./presentation.js";
@@ -215,6 +216,7 @@ let keyRequest = 0
 function clearKeys() {
   keyRequest++
   verifiedKeys = null
+  keyPanel.querySelector('.key-print')?.dispose()
   keyPanel.hidden = true
   keyPanel.open = false
   keyPanel.ontoggle = null
@@ -263,6 +265,8 @@ function refreshKey(){
   const solution = item && verifiedKeys[item.model]
   keyPanel.hidden = !solution
   setupSolution(keyPanel,solution)
+  keyPanel.querySelector('.key-print')?.dispose()
+  if (solution) mountKeyPrint(keyPanel,worksheetItems,item,verifiedKeys)
 
 }
 function renderProblem() {
