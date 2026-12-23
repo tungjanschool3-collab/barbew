@@ -212,3 +212,26 @@ export function installReports(){
   }
   el('syncNote').onclick=flush
 }
+
+// Poll only the small team list. A local write always takes precedence over an in-flight read.
+export function watchLineups(onChange){
+  if(!account)return
+  let busy=false
+  async function refresh(){
+    if(busy||document.hidden||!navigator.onLine||pending.has('lineups'))return
+    const previous=state.get('lineups')
+    busy=true
+    try{
+      const next=await request('lineups')
+      if(state.get('lineups')!==previous||pending.has('lineups')||next.rev<=(previous?.rev||0))return
+      state.set('lineups',next)
+      store('lineups')
+      onChange()
+    }catch{ /* Retain the cached copy until connectivity returns. */ }
+    finally{busy=false}
+  }
+  setInterval(refresh,10000)
+  document.addEventListener('visibilitychange',refresh)
+  window.addEventListener('online',refresh)
+  window.addEventListener('focus',refresh)
+}

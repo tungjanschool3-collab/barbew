@@ -843,3 +843,10 @@ dialog#soundLab{width:min(620px,96vw);max-height:94dvh;overflow:auto;padding:20p
 #lineup-form>div{display:flex;justify-content:flex-end;gap:10px}
 #lineups button{font-size:18px;padding:8px 16px}
 @media(max-width:380px){#setup-form .team-actions #random-groups{font-size:14px}}
+
+#lineups #manage-lineup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#manage-lineup button{font-size:16px;min-height:44px;padding:6px;background:#c9e6ff;color:#162847}
+#manage-lineup #delete-set{grid-column:1/-1;color:#811429;background:#ffd8df}
+#team-editor label{display:block;margin:10px 0}
+#lineup-form>div{flex-wrap:wrap}
+#lineup-form :is(label,select,input){min-width:0;max-width:100%}

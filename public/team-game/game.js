@@ -1,5 +1,5 @@
 import {questionResult,defaults,restoreBank,check,compose,depthOf,answerLine,exportRows,importRows} from './library.mjs?v=integer45';
-import {initCloud,isTeacher,installReports,put,read} from './cloud.js?v=5';
+import {watchLineups,initCloud,isTeacher,installReports,put,read} from './cloud.js?v=6';
 let restoring=false;
 import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, respondent, individualRows } from './model.mjs?v=integer43';
 const $ = id => document.getElementById(id);
@@ -42,7 +42,14 @@ function savedLineups(){
     Array.isArray(s.teams) && s.teams.length>=2 && s.teams.length<=4 &&
     s.teams.every(t=>typeof t?.name==='string' && Number.isInteger(t.hat) && HATS[t.hat]!==undefined))
 }
+let loadedSet=null, editing=null
+function matchesSetup(s){
+  return s && $('room-name').value===s.room && Number($('team-count').value)===s.teams.length &&
+    s.teams.every((t,i)=>document.querySelector('[data-name="'+i+'"]')?.value===t.name &&
+      document.querySelector('[data-hat="'+i+'"]')?.value===String(t.hat))
+}
 function useLineup(saved){
+  loadedSet=saved
   $('team-count').value=String(saved.teams.length)
   $('room-name').value=saved.room
   $('team-names').replaceChildren()
@@ -57,9 +64,13 @@ let draftToSave
 function previewLineup(){
   const selected=draftToSave||savedLineups()[list.value]
   $('lineup-preview').textContent=selected?selected.teams.map(t=>HATS[t.hat]+' '+t.name).join('  •  '):'ยังไม่มีชุดทีม กรุณาบันทึกทีมก่อน'
+  $('manage-lineup').hidden=!!draftToSave||!selected||!!editing
   $('apply-lineup').disabled=!selected
 }
 function openLineups(save){
+  editing=null
+  $('team-editor').replaceChildren()
+  $('team-editor').hidden=true
   const teams=Array.from($('team-names').querySelectorAll('[data-name]'),el=>({
     name:el.value.trim(),hat:Number($('team-names').querySelector('[data-hat="'+el.dataset.name+'"]').value)
   }))
@@ -84,11 +95,86 @@ function openLineups(save){
 $('save-lineup').onclick=()=>openLineups(true)
 $('load-lineup').onclick=()=>openLineups(false)
 $('close-lineup').onclick=()=>lineupDialog.close()
+
+function refreshSets(){
+  const all=savedLineups()
+  if(loadedSet){
+    const updated=all.find(s=>s.label===loadedSet.label)
+    if(!updated){
+      loadedSet=null
+      $('group-status').textContent='ชุดเดิมถูกลบหรือเปลี่ยนชื่อแล้ว • ชื่อบนจอยังใช้เล่นได้'
+    }else if(!game && !draftToSave && !$('solo').checked && matchesSetup(loadedSet) &&
+      JSON.stringify(updated)!==JSON.stringify(loadedSet))useLineup(updated)
+  }
+  if(!lineupDialog.open||draftToSave)return
+  if(editing){
+    if(!all.some(s=>JSON.stringify(s)===JSON.stringify(editing))){
+      $('lineup-error').textContent='ชุดนี้เปลี่ยนจากเครื่องอื่นแล้ว กรุณายกเลิกและเลือกใหม่'
+      $('apply-lineup').disabled=true
+    }
+    return
+  }
+  const old=list.selectedOptions[0]?.textContent
+  list.replaceChildren(...all.map((s,i)=>new Option(s.label+' ('+s.teams.length+' ทีม)',String(i))))
+  const idx=[...list.options].findIndex(o=>o.textContent===old)
+  if(idx>=0)list.selectedIndex=idx
+  previewLineup()
+  $('lineup-note').textContent='อัปเดตรายการชุดทีมแล้ว'
+}
+lineupDialog.onclose=()=>{editing=null;draftToSave=null}
+function editSet(names){
+  editing=savedLineups()[list.value]
+  if(!editing)return
+  list.disabled=list.parentElement.hidden=true
+  $('manage-lineup').hidden=true
+  $('lineup-title').textContent=names?'แก้ไขชื่อทีม':'เปลี่ยนชื่อชุดทีม'
+  $('apply-lineup').textContent='บันทึก'
+  $('lineup-note').textContent='การแก้ไขจะใช้กับชุดนี้ทุกโหมด'
+  labelField.value=editing.label
+  labelField.disabled=labelField.parentElement.hidden=names
+  if(!names){labelField.select();return}
+  const editor=$('team-editor')
+  editor.hidden=false
+  editing.teams.forEach((t,i)=>{
+    const label=document.createElement('label'), field=document.createElement('input')
+    label.textContent='ชื่อทีม '+(i+1)
+    field.maxLength=24
+    field.value=t.name
+    label.append(field)
+    editor.append(label)
+  })
+  editor.querySelector('input').select()
+}
+$('edit-teams').onclick=()=>editSet(true)
+$('rename-set').onclick=()=>editSet(false)
+$('delete-set').onclick=()=>{
+  const all=savedLineups(), item=all[list.value]
+  if(!item||!confirm('ลบชุดทีม “'+item.label+'” '+(practiceAccount?'ออกจากบัญชีทุกอุปกรณ์':'จากเครื่องนี้')+' หรือไม่?'))return
+  if(!put('lineups',all.filter(s=>s!==item))){$('lineup-error').textContent='ลบไม่สำเร็จ';return}
+  refreshSets()
+  $('lineup-note').textContent='ลบชุด '+item.label+' แล้ว'
+}
 list.onchange=previewLineup
 $('lineup-form').onsubmit=e=>{
   e.preventDefault()
   const saved=savedLineups()
-  if(draftToSave){
+  if(editing){
+    const index=saved.findIndex(s=>JSON.stringify(s)===JSON.stringify(editing))
+    if(index<0)return
+    const label=labelField.value.trim()
+    const fields=$('team-editor').querySelectorAll('input')
+    const teams=editing.teams.map((t,i)=>({...t,name:fields[i]?fields[i].value.trim():t.name}))
+    if(!label||saved.some((s,i)=>i!==index&&s.label===label)){
+      $('lineup-error').textContent='กรุณาใช้ชื่อชุดที่ไม่ว่างและไม่ซ้ำ';return
+    }
+    if(teams.some(t=>!t.name)||new Set(teams.map(t=>t.name)).size!==teams.length){
+      $('lineup-error').textContent='ตั้งชื่อทีมให้ครบ และไม่ซ้ำกัน';return
+    }
+    saved[index]={...editing,label,teams}
+    if(!put('lineups',saved)){$('lineup-error').textContent='แก้ไขไม่สำเร็จ';return}
+    if(matchesSetup(editing))useLineup(saved[index])
+    $('group-status').textContent='แก้ไขชุด '+label+' แล้ว'
+  }else if(draftToSave){
     const label=labelField.value.trim()
     if(!label){$('lineup-error').textContent='กรุณาตั้งชื่อชุดทีม';return}
     if(saved.some(x=>x.label===label)&&!confirm('บันทึกทับชุด '+label+' หรือไม่?'))return
@@ -96,6 +182,7 @@ $('lineup-form').onsubmit=e=>{
     if(!put('lineups',[lineup,...saved.filter(x=>x.label!==label)])){
       $('lineup-error').textContent='บันทึกชุดทีมไม่สำเร็จ';return
     }
+    loadedSet=lineup
     $('group-status').textContent='บันทึกชุด '+label+' แล้ว'
   }else if(saved[list.value])useLineup(saved[list.value])
   lineupDialog.close()
@@ -1188,6 +1275,7 @@ $('setup-form').inert=true
 Promise.all([initCloud(),verifyLessonAccess()]).then(([,allowed])=>{
   const last=savedLineups()[0]
   if(last)useLineup(last)
+  watchLineups(refreshSets)
   lessonAdmin=allowed
   updatePlaySettings()
   if(isTeacher()){
