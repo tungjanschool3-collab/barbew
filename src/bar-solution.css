@@ -13,3 +13,7 @@
 .bar-demo button:disabled {opacity:.45;cursor:default}
 @keyframes bar-enter {from {transform:scaleX(0)}}
 @media(prefers-reduced-motion:reduce){.bar-parts span{animation:none}}
+.bar-demo footer[hidden]{display:none}
+.bar-demo input{font:inherit;width:8em;max-width:100%;border:1px solid #83aacd;border-radius:8px;padding:4px}
+.bar-parts span{min-width:0;overflow:hidden;white-space:nowrap;background-image:repeating-linear-gradient(to right,transparent 0 calc(100% / var(--ticks,1) - 1px),white calc(100% / var(--ticks,1) - 1px) calc(100% / var(--ticks,1)))}
+.bar-demo .bar-stage{overflow-wrap:anywhere}

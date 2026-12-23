@@ -208,6 +208,7 @@ const DEFAULT_PROBLEMS = [
 import { practiceSets } from './practice.js'
 const practiceIndex=['natural','decimal'].indexOf(new URLSearchParams(location.search).get('practice'))
 const practice=practiceSets[practiceIndex]
+const worksheetItems = DEFAULT_PROBLEMS.map((question,i)=>({question,model:featured[i]?.model || 'home'+(i+1)})).concat(practiceSets.flat())
 const keyPanel=document.getElementById('practiceKey')
 let verifiedKeys = null
 let keyRequest = 0
@@ -257,16 +258,12 @@ problemText.addEventListener("input", () => {
 
 function refreshKey(){
   if (!verifiedKeys) return
-  const item=featured.concat(practiceSets.flat()).find(row=>row.question===problemText.value.trim())
+  const item=worksheetItems.find(row=>row.question===problemText.value.trim())
   keyPanel.open=false
-  keyPanel.hidden=!item
-  const solution = item?.model ? {...item,...verifiedKeys[item.model]} : item
+  const solution = item && verifiedKeys[item.model]
+  keyPanel.hidden = !solution
   setupSolution(keyPanel,solution)
-  keyPanel.querySelector('ol').replaceChildren(...(solution?.steps||[]).map(text=>{
-    const li=document.createElement('li')
-    li.textContent=text
-    return li
-  }))
+
 }
 function renderProblem() {
   problemText.value = problems[currentIndex] || "";
