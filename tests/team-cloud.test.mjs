@@ -35,3 +35,18 @@ test('recover a committed answer whose acknowledgement was lost without acceptin
  assert.equal((await save(b,[a])).rev,2)
  assert.equal(await save(c,[a]),409)
 })
+test('saved team configurations are private per member and do not replace progress',async()=>{
+ const docs=new Map()
+ const request=(login,slot,data)=>teamStore(async(op,arg)=>{
+   if(op==='me')return {login,staff:false}
+   if(op==='read')return docs.get(arg.id)
+   docs.set(arg.id,{...arg,ver:1})
+   return {ver:1}
+ },{slot,data,rev:0},s=>s,{json:x=>x})
+ const teams=[{label:'ป.6',room:'6',teams:[{name:'ฟ้า',hat:1},{name:'ทอง',hat:2}]}]
+ await request('first','active',{round:3})
+ assert.equal((await request('first','lineups',teams)).rev,1)
+ assert.deepEqual((await request('first','lineups')).data,teams)
+ assert.equal((await request('second','lineups')).data,null)
+ assert.equal((await request('first','active')).data.round,3)
+})

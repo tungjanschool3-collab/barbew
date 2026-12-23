@@ -30,7 +30,7 @@ export async function teamStore(call,arg,fail,res){
     }
     return res.json({teacher:!!who.staff,items})
   }
-  if(!match && !['bank','rooms','active'].includes(slot))return fail(400,'รายการไม่ถูกต้อง')
+  if(!match && !['bank','rooms','active','lineups'].includes(slot))return fail(400,'รายการไม่ถูกต้อง')
   if(['bank','rooms'].includes(slot)&&!who.staff)return fail(403,'เฉพาะบัญชีครู')
   const id=docId(who.login,slot)
   // A reload may interrupt the response after the previous write committed.

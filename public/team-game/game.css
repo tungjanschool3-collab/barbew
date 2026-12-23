@@ -826,3 +826,20 @@ dialog#soundLab{width:min(620px,96vw);max-height:94dvh;overflow:auto;padding:20p
 #setup .intro .game-brand em{font-style:normal;font-size:.84em;color:#64f6ff;text-shadow:0 .07em #1471bb,0 .13em #411752}
 #setup .intro .game-brand small{font-size:.47em;color:#fff2ff;text-shadow:0 2px #73288e;letter-spacing:.02em;margin-top:.65em}
 .game-brand small:before,.game-brand small:after{content:'✦';color:#ffe468;padding-inline:.5em}
+/* Team presets are independent of the selected game mode. */
+#setup-form .team-actions{display:grid;grid-template-columns:1.2fr 1fr 1.1fr;gap:6px;min-width:0;flex:1 1 100%}
+#setup-form .team-actions button{border:0;border-radius:12px;min-height:44px;padding:6px 3px;color:#152954;font-size:clamp(14px,1.6vw,21px);font-weight:800;line-height:1.2}
+#save-lineup{background:#8cf3d8}
+#load-lineup{background:#c9d9ff}
+#setup-form #group-status:not(:empty){position:static;clip-path:none;width:auto;height:auto;max-width:100%;font-size:15px;color:#15325b;overflow-wrap:anywhere;line-height:1.25}
+#lineups{box-sizing:border-box;width:min(94vw,470px);max-height:90dvh;overflow:auto;background:#172450;color:#fff;border:2px solid #93aeff;border-radius:20px;padding:20px}
+#lineups::backdrop{background:#081538bd}
+#lineups [hidden]{display:none!important}
+#lineups h2{margin:0 0 12px;color:#ffde68}
+#lineups :is(input,select){display:block;width:100%;box-sizing:border-box;padding:10px;margin-top:5px;border-radius:10px;background:white;color:#162847;font-size:18px}
+#lineup-preview{background:#253973;padding:12px;border-radius:12px;overflow-wrap:anywhere;color:#b8ffec}
+#lineup-note{color:#dbe7ff;font-size:16px}
+#lineup-error{color:#ffc7c7}
+#lineup-form>div{display:flex;justify-content:flex-end;gap:10px}
+#lineups button{font-size:18px;padding:8px 16px}
+@media(max-width:380px){#setup-form .team-actions #random-groups{font-size:14px}}

@@ -13,7 +13,7 @@ async function request(slot,body={}){
   return data
 }
 function store(k){
-  try{localStorage.setItem(prefix+k,JSON.stringify(state.get(k)))}
+  try{localStorage.setItem(prefix+k,JSON.stringify(state.get(k)));return true}
   catch{tell('พื้นที่ไม่พอ • โปรดส่งออกข้อมูลสำรอง')}
 }
 export const read=k=>state.get(k)?.data
@@ -23,7 +23,10 @@ export function put(k,data){
   const pendingIds=prev?.dirty?[...(prev.pendingIds||[]),prev.writeId].filter(Boolean).slice(-32):[]
   const item={data:structuredClone(data),rev:prev?.rev||0,dirty:!!account,writeId:crypto.randomUUID(),pendingIds}
   state.set(k,item)
-  store(k)
+  if(!store(k) && !account && k==='lineups'){
+    if(prev)state.set(k,prev);else state.delete(k)
+    return false
+  }
   if(account){pending.add(k);flush()}else tell('เก็บในเครื่องนี้')
   return true
 }
@@ -47,7 +50,7 @@ async function flush(){
   }catch(e){
     if(e.status===409){
       const k=pending.values().next().value
-      if(confirm('ข้อมูล '+({bank:'คลังโจทย์',rooms:'ห้องเรียน',active:'การแข่งขัน'}[k]||'ประวัติ')+' ถูกเปลี่ยนจากเครื่องอื่น ต้องการละทิ้งเฉพาะการแก้ไขบนเครื่องนี้ และโหลดฉบับในคลังเมื่อเปิดใหม่หรือไม่?')){
+      if(confirm('ข้อมูล '+({bank:'คลังโจทย์',rooms:'ห้องเรียน',lineups:'ชุดทีม',active:'การแข่งขัน'}[k]||'ประวัติ')+' ถูกเปลี่ยนจากเครื่องอื่น ต้องการละทิ้งเฉพาะการแก้ไขบนเครื่องนี้ และโหลดฉบับในคลังเมื่อเปิดใหม่หรือไม่?')){
         pending.delete(k)
         localStorage.removeItem(prefix+k)
         window.dispatchEvent(new Event('team-reload'))
@@ -79,7 +82,7 @@ export async function initCloud(){
       state.delete(key)
       localStorage.removeItem(prefix+key)
     }
-    const keys=['active',...(teacher?['rooms','bank']:[]),...list.items.filter(k=>!read(k))]
+    const keys=['active','lineups',...(teacher?['rooms','bank']:[]),...list.items.filter(k=>!read(k))]
     for(let i=0;i<keys.length;i+=5)await Promise.all(keys.slice(i,i+5).map(async k=>{
       if(pending.has(k))return
       const item=await request(k)

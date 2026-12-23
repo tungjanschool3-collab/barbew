@@ -1,5 +1,5 @@
 import {questionResult,defaults,restoreBank,check,compose,depthOf,answerLine,exportRows,importRows} from './library.mjs?v=integer45';
-import {initCloud,isTeacher,installReports,put,read} from './cloud.js?v=4';
+import {initCloud,isTeacher,installReports,put,read} from './cloud.js?v=5';
 let restoring=false;
 import { OPS, LABELS, fmt, calculate, makeBank, validateQuestion, createDealer, optionsFor, assess, earnPoint, standings, respondent, individualRows } from './model.mjs?v=integer43';
 const $ = id => document.getElementById(id);
@@ -15,7 +15,7 @@ let teamDraft = Array.from({ length: 4 }, (_, i) => ({ name: ['ทีมใบ�
 function teamFields() {
   document.querySelectorAll('[data-name]').forEach(el => { teamDraft[Number(el.dataset.name)].name = el.value; });
   document.querySelectorAll('[data-hat]').forEach(el => { teamDraft[Number(el.dataset.hat)].hat = Number(el.value); });
-  $('team-names').innerHTML = teamDraft.slice(0, Number($('team-count').value)).map((t, i) => `<div><label>ชื่อทีม ${i + 1}<input data-name="${i}" maxlength="24" value="${esc(t.name)}" required></label><label>แต่งมาสคอตทีม ${i + 1}<select data-hat="${i}">${HATS.map((h, n) => `<option value="${n}" ${n === t.hat ? 'selected' : ''}>${h} ${['ต้นอ่อน', 'มงกุฎ', 'ไม่ใส่เครื่องประดับ', 'ดาว', 'หมวกบัณฑิต', 'ดอกไม้'][n]}</option>`).join('')}</select></label></div>`).join('');
+  $('team-names').innerHTML = teamDraft.slice(0, Number($('team-count').value)).map((t, i) => `<div><label>ชื่อทีม ${i + 1}<input placeholder="พิมพ์ชื่อทีม" data-name="${i}" maxlength="24" value="${esc(t.name)}" required></label><label>แต่งมาสคอตทีม ${i + 1}<select data-hat="${i}">${HATS.map((h, n) => `<option value="${n}" ${n === t.hat ? 'selected' : ''}>${h} ${['ต้นอ่อน', 'มงกุฎ', 'ไม่ใส่เครื่องประดับ', 'ดาว', 'หมวกบัณฑิต', 'ดอกไม้'][n]}</option>`).join('')}</select></label></div>`).join('');
 }
 const groupNames = [
   'เสือสายฟ้า','โลมาสีฟ้า','หมีน้ำผึ้ง','กระต่ายจันทร์','มังกรไฟ','แพนด้าจิ๋ว',
@@ -34,6 +34,73 @@ $('random-groups').onclick = () => {
   $('setup-error').textContent = '';
   $('group-status').textContent = fields.map(field => field.value).join(' · ');
 };
+// Store the team configuration independently of game progress and question mode.
+function savedLineups(){
+  const saved=read('lineups')
+  if(!Array.isArray(saved))return []
+  return saved.filter(s=>typeof s?.label==='string' && typeof s.room==='string' &&
+    Array.isArray(s.teams) && s.teams.length>=2 && s.teams.length<=4 &&
+    s.teams.every(t=>typeof t?.name==='string' && Number.isInteger(t.hat) && HATS[t.hat]!==undefined))
+}
+function useLineup(saved){
+  $('team-count').value=String(saved.teams.length)
+  $('room-name').value=saved.room
+  $('team-names').replaceChildren()
+  saved.teams.forEach((t,i)=>teamDraft[i]={name:t.name,hat:t.hat})
+  teamFields()
+  practiceSettings()
+  $('group-status').textContent='ใช้ชุด '+saved.label
+  $('setup-error').textContent=''
+}
+const lineupDialog=$('lineups'),list=$('lineup-list'),labelField=$('lineup-name')
+let draftToSave
+function previewLineup(){
+  const selected=draftToSave||savedLineups()[list.value]
+  $('lineup-preview').textContent=selected?selected.teams.map(t=>HATS[t.hat]+' '+t.name).join('  •  '):'ยังไม่มีชุดทีม กรุณาบันทึกทีมก่อน'
+  $('apply-lineup').disabled=!selected
+}
+function openLineups(save){
+  const teams=Array.from($('team-names').querySelectorAll('[data-name]'),el=>({
+    name:el.value.trim(),hat:Number($('team-names').querySelector('[data-hat="'+el.dataset.name+'"]').value)
+  }))
+  if(save && (teams.some(t=>!t.name)||new Set(teams.map(t=>t.name)).size!==teams.length)){
+    $('setup-error').textContent='ตั้งชื่อทีมให้ครบ และไม่ซ้ำกัน'
+    return
+  }
+  $('setup-error').textContent=$('lineup-error').textContent=''
+  const room=$('room-name').value.trim()
+  draftToSave=save?{room,teams}:null
+  labelField.disabled=labelField.parentElement.hidden=!save
+  list.disabled=list.parentElement.hidden=save
+  labelField.value=room||teams.map(t=>t.name).join(' · ').slice(0,48)
+  list.replaceChildren(...savedLineups().map((s,i)=>new Option(s.label+' ('+s.teams.length+' ทีม)',String(i))))
+  $('lineup-title').textContent=save?'บันทึกชุดทีม':'เลือกทีมเดิม'
+  $('apply-lineup').textContent=save?'บันทึก':'ใช้ชุดนี้'
+  $('lineup-note').textContent=save?(practiceAccount?'บันทึกแยกตามบัญชี ดูสถานะการซิงก์ที่ด้านบน':'บันทึกในเบราว์เซอร์นี้ ผู้ใช้เครื่องเดียวกันอาจเห็นชื่อทีม'):'ใช้ชื่อทีม มาสคอต และห้องเดิม โดยคงโหมดที่เลือกไว้'
+  previewLineup()
+  lineupDialog.showModal()
+  if(save)labelField.select()
+}
+$('save-lineup').onclick=()=>openLineups(true)
+$('load-lineup').onclick=()=>openLineups(false)
+$('close-lineup').onclick=()=>lineupDialog.close()
+list.onchange=previewLineup
+$('lineup-form').onsubmit=e=>{
+  e.preventDefault()
+  const saved=savedLineups()
+  if(draftToSave){
+    const label=labelField.value.trim()
+    if(!label){$('lineup-error').textContent='กรุณาตั้งชื่อชุดทีม';return}
+    if(saved.some(x=>x.label===label)&&!confirm('บันทึกทับชุด '+label+' หรือไม่?'))return
+    const lineup={...draftToSave,label}
+    if(!put('lineups',[lineup,...saved.filter(x=>x.label!==label)])){
+      $('lineup-error').textContent='บันทึกชุดทีมไม่สำเร็จ';return
+    }
+    $('group-status').textContent='บันทึกชุด '+label+' แล้ว'
+  }else if(saved[list.value])useLineup(saved[list.value])
+  lineupDialog.close()
+}
+$('team-names').addEventListener('input',()=>{$('group-status').textContent=''})
 function selectedOps() { return [...document.querySelectorAll('[name=op]:checked')].map(el => el.value); }
 const basicBank=new Map(makeBank().map(q=>[q.id,q]));
 function fitsClass(q){
@@ -1119,6 +1186,8 @@ $('continueGame').onclick=restoreGame
 installReports()
 $('setup-form').inert=true
 Promise.all([initCloud(),verifyLessonAccess()]).then(([,allowed])=>{
+  const last=savedLineups()[0]
+  if(last)useLineup(last)
   lessonAdmin=allowed
   updatePlaySettings()
   if(isTeacher()){
